@@ -1,0 +1,295 @@
+<?php
+/**
+ * Tables, installation et données de départ (cartes Chance, titres de propriété).
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class LP_DB {
+
+	const DB_VERSION = '1';
+
+	public static function t( $name ) {
+		global $wpdb;
+		return $wpdb->prefix . 'lp_' . $name;
+	}
+
+	public static function activate() {
+		self::create_tables();
+		self::seed();
+		LP_Front::rewrite();
+		flush_rewrite_rules();
+	}
+
+	public static function maybe_upgrade() {
+		if ( get_option( 'lp_db_version' ) !== self::DB_VERSION ) {
+			self::create_tables();
+			self::seed();
+		}
+	}
+
+	public static function create_tables() {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		$c = $wpdb->get_charset_collate();
+
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'parties' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			groupe varchar(32) NOT NULL DEFAULT '',
+			code varchar(8) NOT NULL DEFAULT '',
+			nom varchar(190) NOT NULL DEFAULT '',
+			modules text,
+			table_no int(11) NOT NULL DEFAULT 1,
+			tour bigint(20) unsigned NOT NULL DEFAULT 0,
+			effets text,
+			auteur bigint(20) unsigned NOT NULL DEFAULT 0,
+			created datetime NOT NULL,
+			expires datetime NOT NULL,
+			statut varchar(20) NOT NULL DEFAULT 'active',
+			PRIMARY KEY  (id),
+			KEY code (code),
+			KEY groupe (groupe)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'joueurs' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			ordre int(11) NOT NULL DEFAULT 1,
+			prenom varchar(60) NOT NULL DEFAULT '',
+			couleur varchar(20) NOT NULL DEFAULT '',
+			jeton varchar(64) NOT NULL DEFAULT '',
+			sauter tinyint(3) unsigned NOT NULL DEFAULT 0,
+			quarantaine tinyint(3) unsigned NOT NULL DEFAULT 0,
+			q_attente tinyint(1) NOT NULL DEFAULT 0,
+			created datetime NOT NULL,
+			vu datetime DEFAULT NULL,
+			PRIMARY KEY  (id),
+			KEY partie (partie_id),
+			KEY jeton (jeton)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'tirages' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			joueur_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			type varchar(10) NOT NULL DEFAULT 'question',
+			item_id bigint(20) NOT NULL DEFAULT 0,
+			contexte varchar(20) NOT NULL DEFAULT '',
+			chrono int(11) NOT NULL DEFAULT 0,
+			meta text,
+			drawn_at datetime NOT NULL,
+			verdict varchar(10) NOT NULL DEFAULT '',
+			PRIMARY KEY  (id),
+			KEY partie (partie_id),
+			KEY joueur (joueur_id)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'main' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			joueur_id bigint(20) unsigned NOT NULL,
+			carte_id bigint(20) unsigned NOT NULL,
+			statut varchar(10) NOT NULL DEFAULT 'main',
+			created datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY partie (partie_id),
+			KEY joueur (joueur_id)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'possessions' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			joueur_id bigint(20) unsigned NOT NULL,
+			titre_id bigint(20) unsigned NOT NULL,
+			hypotheque tinyint(1) NOT NULL DEFAULT 0,
+			created datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY partie (partie_id)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'journal' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			joueur_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			texte varchar(255) NOT NULL DEFAULT '',
+			created datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY partie (partie_id)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'cartes' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			titre varchar(190) NOT NULL DEFAULT '',
+			texte text,
+			action varchar(40) NOT NULL DEFAULT '',
+			exemplaires int(11) NOT NULL DEFAULT 1,
+			actif tinyint(1) NOT NULL DEFAULT 1,
+			ordre int(11) NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'titres' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			nom varchar(190) NOT NULL DEFAULT '',
+			groupe varchar(100) NOT NULL DEFAULT '',
+			couleur varchar(20) NOT NULL DEFAULT '#8A8F98',
+			type varchar(20) NOT NULL DEFAULT 'entreprise',
+			prix int(11) NOT NULL DEFAULT 0,
+			frais int(11) NOT NULL DEFAULT 0,
+			hypotheque int(11) NOT NULL DEFAULT 0,
+			bareme varchar(190) NOT NULL DEFAULT '',
+			actif tinyint(1) NOT NULL DEFAULT 1,
+			ordre int(11) NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id)
+			) $c;"
+		);
+		update_option( 'lp_db_version', self::DB_VERSION );
+	}
+
+	/**
+	 * Données de départ, seulement si les tables sont vides.
+	 */
+	public static function seed() {
+		global $wpdb;
+		if ( ! (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::t( 'cartes' ) ) ) { // phpcs:ignore
+			self::import_cards( self::default_cards() );
+		}
+		if ( ! get_option( 'lp_titres_seeded' ) && ! (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::t( 'titres' ) ) ) { // phpcs:ignore
+			$file = LP_DIR . 'data/titres.json';
+			$rows = file_exists( $file ) ? json_decode( file_get_contents( $file ), true ) : array();
+			self::import_titles( is_array( $rows ) ? $rows : array() );
+			update_option( 'lp_titres_seeded', 1 );
+		}
+	}
+
+	public static function default_cards() {
+		$file = LP_DIR . 'data/cartes.json';
+		$rows = file_exists( $file ) ? json_decode( file_get_contents( $file ), true ) : array();
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Ajoute des cartes Chance (tableaux titre, texte, action, exemplaires).
+	 */
+	public static function import_cards( $rows ) {
+		global $wpdb;
+		$t     = self::t( 'cartes' );
+		$ordre = (int) $wpdb->get_var( "SELECT MAX(ordre) FROM $t" ); // phpcs:ignore
+		$n     = 0;
+		foreach ( $rows as $r ) {
+			$titre = sanitize_text_field( $r['titre'] ?? '' );
+			$texte = sanitize_textarea_field( $r['texte'] ?? '' );
+			if ( '' === $titre && '' === $texte ) {
+				continue;
+			}
+			$action = (string) ( $r['action'] ?? '' );
+			if ( ! isset( lp_actions()[ $action ] ) ) {
+				$action = '';
+			}
+			$wpdb->insert(
+				$t,
+				array(
+					'titre'       => $titre,
+					'texte'       => $texte,
+					'action'      => $action,
+					'exemplaires' => max( 1, min( 9, (int) ( $r['exemplaires'] ?? 1 ) ) ),
+					'actif'       => isset( $r['actif'] ) ? ( (int) $r['actif'] ? 1 : 0 ) : 1,
+					'ordre'       => ++$ordre,
+				)
+			);
+			++$n;
+		}
+		return $n;
+	}
+
+	public static function import_titles( $rows ) {
+		global $wpdb;
+		$t     = self::t( 'titres' );
+		$ordre = (int) $wpdb->get_var( "SELECT MAX(ordre) FROM $t" ); // phpcs:ignore
+		$n     = 0;
+		foreach ( $rows as $r ) {
+			$nom = sanitize_text_field( $r['nom'] ?? '' );
+			if ( '' === $nom ) {
+				continue;
+			}
+			$wpdb->insert( $t, array_merge( self::clean_title( $r ), array( 'ordre' => ++$ordre ) ) );
+			++$n;
+		}
+		return $n;
+	}
+
+	public static function clean_title( $r ) {
+		$couleur = sanitize_hex_color( (string) ( $r['couleur'] ?? '' ) );
+		return array(
+			'nom'        => sanitize_text_field( $r['nom'] ?? '' ),
+			'groupe'     => sanitize_text_field( $r['groupe'] ?? '' ),
+			'couleur'    => $couleur ? $couleur : '#8A8F98',
+			'type'       => 'service' === ( $r['type'] ?? '' ) ? 'service' : 'entreprise',
+			'prix'       => max( 0, (int) ( $r['prix'] ?? 0 ) ),
+			'frais'      => max( 0, (int) ( $r['frais'] ?? 0 ) ),
+			'hypotheque' => max( 0, (int) ( $r['hypotheque'] ?? 0 ) ),
+			'bareme'     => preg_replace( '/[^0-9,]/', '', str_replace( ';', ',', (string) ( $r['bareme'] ?? '' ) ) ),
+			'actif'      => isset( $r['actif'] ) ? ( (int) $r['actif'] ? 1 : 0 ) : 1,
+		);
+	}
+
+	public static function cards( $active_only = false ) {
+		global $wpdb;
+		$where = $active_only ? 'WHERE actif = 1' : '';
+		return (array) $wpdb->get_results( 'SELECT * FROM ' . self::t( 'cartes' ) . " $where ORDER BY ordre, id", ARRAY_A ); // phpcs:ignore
+	}
+
+	public static function titles( $active_only = false ) {
+		global $wpdb;
+		$where = $active_only ? 'WHERE actif = 1' : '';
+		return (array) $wpdb->get_results( 'SELECT * FROM ' . self::t( 'titres' ) . " $where ORDER BY ordre, id", ARRAY_A ); // phpcs:ignore
+	}
+
+	/**
+	 * Plateau actif par code.
+	 */
+	public static function partie_by_code( $code ) {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'parties' ) . ' WHERE code = %s ORDER BY id DESC LIMIT 1', $code ), ARRAY_A ); // phpcs:ignore
+		return self::check( $row );
+	}
+
+	public static function partie( $id ) {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'parties' ) . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore
+		return self::check( $row );
+	}
+
+	private static function check( $row ) {
+		if ( ! $row ) {
+			return null;
+		}
+		if ( 'active' !== $row['statut'] || strtotime( $row['expires'] . ' UTC' ) < time() ) {
+			$row['expired'] = true;
+		}
+		return $row;
+	}
+
+	public static function log( $partie_id, $joueur_id, $texte ) {
+		global $wpdb;
+		$wpdb->insert(
+			self::t( 'journal' ),
+			array(
+				'partie_id' => (int) $partie_id,
+				'joueur_id' => (int) $joueur_id,
+				'texte'     => mb_substr( $texte, 0, 255 ),
+				'created'   => gmdate( 'Y-m-d H:i:s' ),
+			)
+		);
+	}
+}

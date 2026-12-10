@@ -1,0 +1,553 @@
+<?php
+/**
+ * API REST de l'appli : logipoly/v1.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class LP_REST {
+
+	const NS = 'logipoly/v1';
+
+	public static function routes() {
+		$open   = '__return_true';
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter' );
+		foreach ( $routes as $r ) {
+			register_rest_route(
+				self::NS,
+				'/' . $r,
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( __CLASS__, 'r_' . $r ),
+					'permission_callback' => $open,
+				)
+			);
+		}
+	}
+
+	private static function out( $data ) {
+		$r = rest_ensure_response( $data );
+		if ( $r instanceof WP_REST_Response ) {
+			$r->header( 'Cache-Control', 'no-store' );
+			$r->header( 'X-Robots-Tag', 'noindex' );
+		}
+		return $r;
+	}
+
+	private static function rate( $key, $factor = 1 ) {
+		$k = 'lp_rl_' . substr( md5( $key ), 0, 16 ) . '_' . gmdate( 'YmdHi' );
+		$n = (int) get_transient( $k );
+		if ( $n >= (int) lp_settings()['rate_per_min'] * $factor ) {
+			return new WP_Error( 'lp_rate', 'Trop de demandes : patiente quelques secondes.', array( 'status' => 429 ) );
+		}
+		set_transient( $k, $n + 1, 120 );
+		return true;
+	}
+
+	/**
+	 * Plateau par code (rejoindre).
+	 */
+	private static function by_code( WP_REST_Request $req ) {
+		$code = strtoupper( preg_replace( '/[^A-Za-z]/', '', (string) $req->get_param( 'code' ) ) );
+		if ( strlen( $code ) !== 4 ) {
+			return new WP_Error( 'lp_code', 'Le code compte 4 lettres.', array( 'status' => 400 ) );
+		}
+		$ok = self::rate( 'ip' . ( $_SERVER['REMOTE_ADDR'] ?? '' ) . $code ); // phpcs:ignore
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		$p = LP_DB::partie_by_code( $code );
+		if ( ! $p ) {
+			return new WP_Error( 'lp_code', 'Code inconnu : vérifie-le sur la fiche du plateau.', array( 'status' => 404 ) );
+		}
+		if ( ! empty( $p['expired'] ) ) {
+			return new WP_Error( 'lp_fin', 'Cette partie est terminée.', array( 'status' => 410 ) );
+		}
+		return $p;
+	}
+
+	/**
+	 * Joueur et plateau par jeton.
+	 *
+	 * @return array|WP_Error [ partie, joueur ]
+	 */
+	private static function me( WP_REST_Request $req, $polling = false ) {
+		global $wpdb;
+		$jeton = preg_replace( '/[^a-f0-9]/', '', (string) $req->get_param( 'jeton' ) );
+		if ( strlen( $jeton ) < 32 ) {
+			return new WP_Error( 'lp_jeton', 'Session perdue : rejoins le plateau à nouveau.', array( 'status' => 401 ) );
+		}
+		$ok = self::rate( $jeton . ( $polling ? 's' : '' ), $polling ? 2 : 1 );
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		$j = LP_Game::by_jeton( $jeton );
+		if ( ! $j ) {
+			return new WP_Error( 'lp_jeton', 'Session perdue : rejoins le plateau à nouveau.', array( 'status' => 401 ) );
+		}
+		$p = LP_DB::partie( $j['partie_id'] );
+		if ( ! $p || ! empty( $p['expired'] ) ) {
+			return new WP_Error( 'lp_fin', 'Cette partie est terminée.', array( 'status' => 410 ) );
+		}
+		if ( ! $j['vu'] || strtotime( $j['vu'] . ' UTC' ) < time() - 20 ) {
+			$wpdb->update( LP_DB::t( 'joueurs' ), array( 'vu' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $j['id'] ) );
+		}
+		return array( $p, $j );
+	}
+
+	private static function public_partie( $p ) {
+		$mods  = LP_Draw::modules_of( $p );
+		return array(
+			'nom'     => $p['nom'],
+			'code'    => $p['code'],
+			'table'   => (int) $p['table_no'],
+			'modules' => $mods,
+		);
+	}
+
+	private static function joueurs_public( $p, $me_id = 0, $pos = array() ) {
+		global $wpdb;
+		$codes = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT joueur_id, COUNT(*) AS n FROM ' . LP_DB::t( 'main' ) . " WHERE partie_id = %d AND statut IN ('main','active') GROUP BY joueur_id", $p['id'] ), ARRAY_A ) as $r ) { // phpcs:ignore
+			$codes[ (int) $r['joueur_id'] ] = (int) $r['n'];
+		}
+		$nt = array();
+		foreach ( $pos as $o ) {
+			$nt[ (int) $o['joueur_id'] ] = ( $nt[ (int) $o['joueur_id'] ] ?? 0 ) + 1;
+		}
+		$cols = lp_couleurs();
+		$out  = array();
+		foreach ( LP_Game::joueurs( $p['id'] ) as $j ) {
+			$out[] = array(
+				'id'          => (int) $j['id'],
+				'prenom'      => $j['prenom'],
+				'couleur'     => $j['couleur'],
+				'hex'         => $cols[ $j['couleur'] ]['hex'] ?? '#888',
+				'ordre'       => (int) $j['ordre'],
+				'quarantaine' => (int) $j['quarantaine'],
+				'sauter'      => (int) $j['sauter'],
+				'titres'      => $nt[ (int) $j['id'] ] ?? 0,
+				'codes'       => $codes[ (int) $j['id'] ] ?? 0,
+				'moi'         => (int) $j['id'] === (int) $me_id,
+				'actif'       => $j['vu'] && strtotime( $j['vu'] . ' UTC' ) > time() - 90,
+			);
+		}
+		return $out;
+	}
+
+	/* ------------------------------------------------------------ Entrée */
+
+	public static function r_join( WP_REST_Request $req ) {
+		$p = self::by_code( $req );
+		if ( is_wp_error( $p ) ) {
+			return $p;
+		}
+		$couleurs = array();
+		foreach ( lp_couleurs() as $k => $c ) {
+			$couleurs[] = array( 'key' => $k, 'label' => $c['label'], 'hex' => $c['hex'] );
+		}
+		return self::out(
+			array(
+				'partie'   => self::public_partie( $p ),
+				'joueurs'  => self::joueurs_public( $p ),
+				'couleurs' => $couleurs,
+				'max'      => LP_Game::MAX_JOUEURS,
+			)
+		);
+	}
+
+	public static function r_register( WP_REST_Request $req ) {
+		$p = self::by_code( $req );
+		if ( is_wp_error( $p ) ) {
+			return $p;
+		}
+		$j = LP_Game::add( $p, (string) $req->get_param( 'prenom' ), sanitize_key( (string) $req->get_param( 'couleur' ) ) );
+		if ( is_wp_error( $j ) ) {
+			return $j;
+		}
+		return self::out( array( 'jeton' => $j['jeton'] ) );
+	}
+
+	public static function r_reclaim( WP_REST_Request $req ) {
+		$p = self::by_code( $req );
+		if ( is_wp_error( $p ) ) {
+			return $p;
+		}
+		$j = LP_Game::reclaim( $p, (int) $req->get_param( 'joueur' ) );
+		if ( is_wp_error( $j ) ) {
+			return $j;
+		}
+		return self::out( array( 'jeton' => $j['jeton'] ) );
+	}
+
+	/* ------------------------------------------------------------- État */
+
+	public static function r_state( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req, true );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$s       = lp_settings();
+		$pos     = LP_Game::possessions( $p );
+		$joueurs = self::joueurs_public( $p, $j['id'], $pos );
+		$names   = array_column( $joueurs, 'prenom', 'id' );
+		$owned   = array();
+		foreach ( $pos as $o ) {
+			$owned[ (int) $o['id'] ] = true;
+		}
+		$catalogue = array();
+		foreach ( LP_DB::titles( true ) as $t ) {
+			$catalogue[] = array(
+				'id'      => (int) $t['id'],
+				'nom'     => $t['nom'],
+				'groupe'  => $t['groupe'],
+				'couleur' => $t['couleur'],
+				'type'    => $t['type'],
+				'prix'    => (int) $t['prix'],
+				'libre'   => empty( $owned[ (int) $t['id'] ] ),
+			);
+		}
+		$plateau = array();
+		foreach ( $pos as $o ) {
+			$plateau[] = array(
+				'nom'         => $o['nom'],
+				'couleur'     => $o['couleur'],
+				'joueur'      => (int) $o['joueur_id'],
+				'prenom'      => $names[ (int) $o['joueur_id'] ] ?? '',
+				'hypothequee' => (bool) (int) $o['hypotheque_flag'],
+			);
+		}
+		$journal = array();
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT texte, created FROM ' . LP_DB::t( 'journal' ) . ' WHERE partie_id = %d ORDER BY id DESC LIMIT 8', $p['id'] ), ARRAY_A ) as $r ) { // phpcs:ignore
+			$journal[] = array( 'texte' => $r['texte'], 'il_y_a' => max( 0, time() - strtotime( $r['created'] . ' UTC' ) ) );
+		}
+		$pending = LP_Draw::pending( $j );
+		$q       = (int) $j['quarantaine'];
+		return self::out(
+			array(
+				'partie'    => self::public_partie( $p ),
+				'joueurs'   => $joueurs,
+				'tour'      => (int) ( LP_Game::current( $p )['id'] ?? 0 ),
+				'effets'    => LP_Game::effets( $p ),
+				'moi'       => array(
+					'id'          => (int) $j['id'],
+					'prenom'      => $j['prenom'],
+					'couleur'     => $j['couleur'],
+					'quarantaine' => $q,
+					'q_attente'   => (bool) (int) $j['q_attente'],
+					'peut_payer'  => $q >= 3 || ( $q > 1 && $q >= (int) $s['quarantaine_max'] ),
+					'prix_sortie' => (int) $s['quarantaine_prix'],
+					'q_max'       => (int) $s['quarantaine_max'],
+					'sauter'      => (int) $j['sauter'],
+					'main'        => LP_Game::main( $j['id'] ),
+					'titres'      => LP_Game::titles_of( $p, $j['id'], $pos ),
+				),
+				'en_cours'  => $pending ? LP_Draw::result( $pending, false ) : null,
+				'catalogue' => $catalogue,
+				'plateau'   => $plateau,
+				'journal'   => $journal,
+			)
+		);
+	}
+
+	/* --------------------------------------------------------- Questions */
+
+	public static function r_question( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$ctx = sanitize_key( (string) $req->get_param( 'contexte' ) );
+		if ( ! in_array( $ctx, array( 'normal', 'quarantaine', 'chance' ), true ) ) {
+			$ctx = 'normal';
+		}
+		if ( 'quarantaine' === $ctx ) {
+			if ( ! (int) $j['quarantaine'] ) {
+				return new WP_Error( 'lp_q', 'Tu n\'es pas en quarantaine.', array( 'status' => 400 ) );
+			}
+			if ( (int) $j['q_attente'] ) {
+				return new WP_Error( 'lp_q', 'Attends ton prochain tour pour tenter de sortir de quarantaine.', array( 'status' => 400 ) );
+			}
+		}
+		$extra = array();
+		$label = sanitize_text_field( (string) $req->get_param( 'label' ) );
+		if ( '' !== $label ) {
+			$extra['label'] = mb_substr( $label, 0, 80 );
+		}
+		$r = LP_Draw::question( $p, $j, $ctx, $extra );
+		return is_wp_error( $r ) ? $r : self::out( $r );
+	}
+
+	private static function own_question( $p, $j, $id ) {
+		$t = LP_Draw::tirage( $p, (int) $id );
+		if ( ! $t || 'question' !== $t['type'] || (int) $t['joueur_id'] !== (int) $j['id'] ) {
+			return new WP_Error( 'lp_tirage', 'Question introuvable.', array( 'status' => 404 ) );
+		}
+		return $t;
+	}
+
+	public static function r_answer( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$t = self::own_question( $p, $j, $req->get_param( 'tirage' ) );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$r = LP_Draw::result( $t, true );
+		return self::out(
+			array(
+				'tirage'      => $r['tirage'],
+				'reponse'     => $r['question']['reponse'] ?? array(),
+				'explication' => $r['question']['explication'] ?? '',
+			)
+		);
+	}
+
+	public static function r_owner( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$t = self::own_question( $p, $j, $req->get_param( 'tirage' ) );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		LP_Draw::set_meta( $t, array( 'proprietaire' => true ) );
+		return self::out( array( 'ok' => true ) );
+	}
+
+	public static function r_verdict( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$t = self::own_question( $p, $j, $req->get_param( 'tirage' ) );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		$v = (string) $req->get_param( 'verdict' );
+		if ( ! in_array( $v, array( 'juste', 'faux' ), true ) ) {
+			return new WP_Error( 'lp_param', 'Verdict invalide.', array( 'status' => 400 ) );
+		}
+		if ( '' !== $t['verdict'] ) {
+			return new WP_Error( 'lp_deja', 'Le verdict a déjà été donné.', array( 'status' => 409 ) );
+		}
+		$wpdb->update( LP_DB::t( 'tirages' ), array( 'verdict' => $v ), array( 'id' => $t['id'] ) );
+		$meta  = json_decode( (string) $t['meta'], true );
+		$meta  = is_array( $meta ) ? $meta : array();
+		$juste = 'juste' === $v;
+		$out   = array( 'ok' => true, 'verdict' => $v );
+
+		switch ( $t['contexte'] ) {
+			case 'quarantaine':
+				$r              = LP_Game::quarantine_result( $p, $j, $juste );
+				$out['message'] = $r['message'];
+				$out['libre']   = $r['libre'];
+				break;
+			case 'chance':
+				$out['message'] = $juste ? 'Réponse juste !' : 'Réponse fausse.';
+				break;
+			default:
+				if ( ! empty( $meta['proprietaire'] ) ) {
+					$out['message'] = $juste ? 'Le propriétaire a répondu juste : le joueur de passage paie les frais logistiques du titre.' : 'Le propriétaire s\'est trompé : il verse 100 $ au joueur de passage.';
+				} elseif ( $juste ) {
+					$out['message'] = ! empty( $meta['promo'] ) ? 'Bravo ! Code promo : le propriétaire te verse le double des frais logistiques indiqués sur son titre.' : ( 'seconde' === $t['contexte'] ? 'Rattrapage réussi : ta première erreur est effacée, tu ne paies aucun frais.' : 'Bonne réponse : tu ne paies aucun frais.' );
+				} else {
+					$out['message'] = 'Mauvaise réponse : tu paies les frais logistiques indiqués sur le titre.';
+				}
+		}
+		if ( $juste && ! empty( $meta['flux_tendu'] ) ) {
+			$out['message'] .= ' Flux tendu réussi : la banque te verse 100 $ en plus.';
+		}
+		return self::out( $out );
+	}
+
+	/* ------------------------------------------------------------ Chance */
+
+	public static function r_chance( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$r = LP_Draw::chance( $p, $j );
+		return is_wp_error( $r ) ? $r : self::out( $r );
+	}
+
+	public static function r_apply( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$r = LP_Draw::apply_chance( $p, $j, (int) $req->get_param( 'tirage' ) );
+		return is_wp_error( $r ) ? $r : self::out( $r );
+	}
+
+	/**
+	 * Cartes en main : activer, utiliser, céder.
+	 */
+	public static function r_code( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$op  = sanitize_key( (string) $req->get_param( 'op' ) );
+		$mid = (int) $req->get_param( 'main' );
+		if ( 'ceder' === $op ) {
+			$r = LP_Game::give_card( $p, $j, $mid, (int) $req->get_param( 'to' ) );
+			return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true, 'message' => 'Carte cédée.' ) );
+		}
+		$row = LP_Game::hand_row( $mid, $j['id'] );
+		if ( ! $row || ! in_array( $row['statut'], array( 'main', 'active' ), true ) ) {
+			return new WP_Error( 'lp_carte', 'Cette carte n\'est plus dans ta main.', array( 'status' => 404 ) );
+		}
+		if ( 'annuler' === $op ) {
+			if ( 'active' === $row['statut'] ) {
+				LP_Game::use_card( $mid, 'main' );
+			}
+			return self::out( array( 'ok' => true ) );
+		}
+		$out = array( 'ok' => true, 'message' => '' );
+		switch ( $row['action'] ) {
+			case 'code_promo':
+			case 'code_heures_sup':
+				LP_Game::use_card( $mid, 'active' );
+				$out['message'] = 'code_promo' === $row['action'] ? 'Code promo activé : il s\'applique à ta prochaine Carte Question.' : 'Heures supplémentaires activées : ta prochaine question aura le chrono doublé.';
+				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' active « ' . $row['titre'] . ' ».' );
+				break;
+			case 'code_autre_question':
+				$t = LP_Draw::pending( $j );
+				if ( ! $t ) {
+					return new WP_Error( 'lp_carte', 'Utilise cette carte pendant une Carte Question, avant de répondre.', array( 'status' => 400 ) );
+				}
+				LP_Game::use_card( $mid );
+				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' utilise « ' . $row['titre'] . ' » et change de question.' );
+				$q = LP_Draw::question( $p, $j, 'autre' === $t['contexte'] ? 'autre' : $t['contexte'] );
+				if ( is_wp_error( $q ) ) {
+					return $q;
+				}
+				$out['question'] = $q;
+				break;
+			case 'code_seconde_chance':
+				$last = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'tirages' ) . " WHERE joueur_id = %d AND type = 'question' AND verdict IN ('juste','faux') ORDER BY id DESC LIMIT 1", $j['id'] ), ARRAY_A ); // phpcs:ignore
+				if ( ! $last || 'faux' !== $last['verdict'] ) {
+					return new WP_Error( 'lp_carte', 'Utilise cette carte juste après une mauvaise réponse.', array( 'status' => 400 ) );
+				}
+				LP_Game::use_card( $mid );
+				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' utilise « ' . $row['titre'] . ' ».' );
+				$q = LP_Draw::question( $p, $j, 'seconde' );
+				if ( is_wp_error( $q ) ) {
+					return $q;
+				}
+				$out['question'] = $q;
+				break;
+			case 'code_sortie_quarantaine':
+				if ( ! (int) $j['quarantaine'] ) {
+					return new WP_Error( 'lp_carte', 'Garde cette carte : tu n\'es pas en quarantaine.', array( 'status' => 400 ) );
+				}
+				LP_Game::use_card( $mid );
+				$wpdb->update( LP_DB::t( 'joueurs' ), array( 'quarantaine' => 0, 'q_attente' => 0 ), array( 'id' => $j['id'] ) );
+				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' sort de quarantaine grâce à sa carte.' );
+				$out['message'] = 'Tu sors de quarantaine. Lance les dés !';
+				break;
+			default:
+				LP_Game::use_card( $mid );
+				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' utilise « ' . $row['titre'] . ' ».' );
+				$out['message'] = 'Carte utilisée : montre-la aux autres joueurs et appliquez la consigne.';
+		}
+		return self::out( $out );
+	}
+
+	/* --------------------------------------------------- Tours et titres */
+
+	public static function r_tour( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$op = sanitize_key( (string) $req->get_param( 'op' ) );
+		if ( 'ordre' === $op ) {
+			LP_Game::reorder( $p, array_map( 'intval', (array) $req->get_param( 'ids' ) ) );
+			return self::out( array( 'ok' => true ) );
+		}
+		$cur = LP_Game::current( $p );
+		if ( ! $cur ) {
+			return new WP_Error( 'lp_tour', 'Aucun joueur sur le plateau.', array( 'status' => 400 ) );
+		}
+		if ( 'choisir' === $op ) {
+			$to = LP_Game::joueur( (int) $req->get_param( 'joueur' ) );
+			if ( ! $to || (int) $to['partie_id'] !== (int) $p['id'] ) {
+				return new WP_Error( 'lp_joueur', 'Joueur introuvable.', array( 'status' => 404 ) );
+			}
+			global $wpdb;
+			$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => (int) $to['id'] ), array( 'id' => $p['id'] ) );
+			LP_DB::log( $p['id'], $j['id'], 'C\'est au tour de ' . $to['prenom'] . '.' );
+			return self::out( array( 'ok' => true ) );
+		}
+		$next = LP_Game::next_turn( $p, $cur['id'] );
+		return self::out( array( 'ok' => true, 'tour' => (int) ( $next['id'] ?? 0 ) ) );
+	}
+
+	public static function r_quarantaine( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$op = sanitize_key( (string) $req->get_param( 'op' ) );
+		if ( 'entrer' === $op ) {
+			if ( ! (int) $j['quarantaine'] ) {
+				LP_Game::enter_quarantine( $p, $j );
+			}
+			return self::out( array( 'ok' => true, 'message' => 'Tu es en Zone quarantaine. À ton prochain tour, réponds juste à une question pour sortir.' ) );
+		}
+		if ( 'payer' === $op ) {
+			if ( ! (int) $j['quarantaine'] ) {
+				return new WP_Error( 'lp_q', 'Tu n\'es pas en quarantaine.', array( 'status' => 400 ) );
+			}
+			LP_Game::quarantine_pay( $p, $j );
+			return self::out( array( 'ok' => true, 'message' => 'Tu sors de quarantaine. Lance les dés !' ) );
+		}
+		return new WP_Error( 'lp_param', 'Action inconnue.', array( 'status' => 400 ) );
+	}
+
+	public static function r_titre( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$op = sanitize_key( (string) $req->get_param( 'op' ) );
+		if ( 'acheter' === $op ) {
+			$r = LP_Game::buy( $p, $j, (int) $req->get_param( 'titre' ) );
+		} else {
+			$r = LP_Game::title_action( $p, $j, (int) $req->get_param( 'possession' ), $op, (int) $req->get_param( 'to' ) );
+		}
+		return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true ) );
+	}
+
+	public static function r_quitter( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		LP_Game::remove( $p, $j['id'] );
+		return self::out( array( 'ok' => true ) );
+	}
+}

@@ -1,0 +1,676 @@
+<?php
+/**
+ * Administration : parties et fiches des plateaux, résultats, cartes Chance, titres de propriété, réglages.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class LP_Admin {
+
+	public static function init() {
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'notice_logitour' ) );
+		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'save_settings' );
+		foreach ( $posts as $a ) {
+			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
+		}
+	}
+
+	private static function cap() {
+		return lp_settings()['capability'];
+	}
+
+	public static function menu() {
+		$cap = self::cap();
+		add_menu_page( 'LogiPoly', 'LogiPoly', $cap, 'logipoly', array( __CLASS__, 'page_list' ), 'dashicons-money-alt', 32 );
+		add_submenu_page( 'logipoly', 'Mes parties', 'Mes parties', $cap, 'logipoly', array( __CLASS__, 'page_list' ) );
+		add_submenu_page( 'logipoly', 'Nouvelle partie', 'Nouvelle partie', $cap, 'logipoly-nouvelle', array( __CLASS__, 'page_new' ) );
+		add_submenu_page( 'logipoly', 'Cartes Chance', 'Cartes Chance', $cap, 'logipoly-cartes', array( __CLASS__, 'page_cards' ) );
+		add_submenu_page( 'logipoly', 'Titres de propriété', 'Titres de propriété', $cap, 'logipoly-titres', array( __CLASS__, 'page_titles' ) );
+		add_submenu_page( 'logipoly', 'Guide de l’enseignant', 'Guide de l’enseignant', $cap, 'logipoly-guide', array( __CLASS__, 'page_guide' ) );
+		add_submenu_page( 'logipoly', 'Réglages', 'Réglages', 'manage_options', 'logipoly-reglages', array( __CLASS__, 'page_settings' ) );
+	}
+
+	public static function assets( $hook ) {
+		if ( false === strpos( (string) $hook, 'logipoly' ) ) {
+			return;
+		}
+		wp_enqueue_style( 'lp-admin', LP_URL . 'assets/admin.css', array(), LP_VERSION );
+	}
+
+	public static function notice_logitour() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || false === strpos( (string) $screen->id, 'logipoly' ) || lp_logitour_ok() ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> la banque de questions vient de l’extension <strong>LogiTour</strong>. Activez LogiTour pour que les cartes Question fonctionnent.</p></div>';
+	}
+
+	private static function check( $action ) {
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( $action );
+	}
+
+	private static function back( $page, $msg, $args = array() ) {
+		wp_safe_redirect( add_query_arg( array_merge( array( 'page' => $page, 'lp_msg' => rawurlencode( $msg ) ), $args ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	private static function header( $title, $sub = '' ) {
+		echo '<div class="wrap lp-wrap"><div class="lp-head"><div class="lp-logo"><span class="lp-logi">logi</span><span class="lp-poly">POLY</span><img src="' . esc_url( LP_URL . 'assets/asfl.png' ) . '" alt="ASFL SVBL" width="34" height="33"></div><div><h1>' . esc_html( $title ) . '</h1>';
+		if ( $sub ) {
+			echo '<p class="lp-sub">' . esc_html( $sub ) . '</p>';
+		}
+		echo '</div></div><hr class="wp-header-end">';
+		if ( ! empty( $_GET['lp_msg'] ) ) { // phpcs:ignore
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( wp_unslash( $_GET['lp_msg'] ) ) . '</p></div>'; // phpcs:ignore
+		}
+	}
+
+	/* =============================================================== Parties */
+
+	public static function page_list() {
+		global $wpdb;
+		if ( ! empty( $_GET['groupe'] ) ) { // phpcs:ignore
+			self::page_groupe( sanitize_key( wp_unslash( $_GET['groupe'] ) ) ); // phpcs:ignore
+			return;
+		}
+		self::header( 'Mes parties', 'Chaque partie a un plateau par table, avec son code de 4 lettres et sa fiche A5 à QR code.' );
+		$tp   = LP_DB::t( 'parties' );
+		$tt   = LP_DB::t( 'tirages' );
+		$tj   = LP_DB::t( 'joueurs' );
+		$rows = (array) $wpdb->get_results( "SELECT groupe, MIN(nom) AS nom, MIN(modules) AS modules, MIN(created) AS created, MAX(expires) AS expires, COUNT(*) AS tables, MIN(statut) AS statut, MAX(auteur) AS auteur FROM $tp GROUP BY groupe ORDER BY created DESC LIMIT 100", ARRAY_A ); // phpcs:ignore
+		echo '<div class="lp-card"><div class="lp-card-head"><h2>Parties</h2><a class="button button-primary lp-yellow" href="' . esc_url( admin_url( 'admin.php?page=logipoly-nouvelle' ) ) . '">Nouvelle partie</a></div>';
+		if ( ! $rows ) {
+			echo '<p class="lp-muted">Aucune partie pour le moment : créez-en une avec « Nouvelle partie ».</p></div></div>';
+			return;
+		}
+		$in    = "'" . implode( "','", array_map( 'esc_sql', wp_list_pluck( $rows, 'groupe' ) ) ) . "'";
+		$stats = $wpdb->get_results( "SELECT p.groupe, SUM(t.verdict='juste') AS j, SUM(t.verdict IN ('juste','faux')) AS q FROM $tp p JOIN $tt t ON t.partie_id = p.id AND t.type = 'question' WHERE p.groupe IN ($in) GROUP BY p.groupe", OBJECT_K ); // phpcs:ignore
+		$nbj   = $wpdb->get_results( "SELECT p.groupe, COUNT(j.id) AS n FROM $tp p JOIN $tj j ON j.partie_id = p.id WHERE p.groupe IN ($in) GROUP BY p.groupe", OBJECT_K ); // phpcs:ignore
+		echo '<table class="widefat striped lp-table"><thead><tr><th>Partie</th><th>Modules</th><th>Plateaux</th><th>Résultats</th><th>État</th><th>Actions</th></tr></thead><tbody>';
+		foreach ( $rows as $g ) {
+			$active = 'active' === $g['statut'] && strtotime( $g['expires'] . ' UTC' ) > time();
+			$link   = add_query_arg( array( 'page' => 'logipoly', 'groupe' => $g['groupe'] ), admin_url( 'admin.php' ) );
+			$print  = wp_nonce_url( admin_url( 'admin-post.php?action=lp_fiches&groupe=' . $g['groupe'] ), 'lp_fiches' );
+			$mods   = LP_Draw::modules_of( $g );
+			$st     = $stats[ $g['groupe'] ] ?? null;
+			$q      = (int) ( $st->q ?? 0 );
+			$j      = (int) ( $st->j ?? 0 );
+			echo '<tr><td><a href="' . esc_url( $link ) . '"><strong>' . esc_html( $g['nom'] ) . '</strong></a><br><span class="lp-muted">' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y H:i' ) ) . '</span></td>';
+			echo '<td>' . esc_html( $mods ? implode( ', ', array_slice( $mods, 0, 8 ) ) . ( count( $mods ) > 8 ? '…' : '' ) : 'Tous les modules' ) . '</td>';
+			echo '<td>' . (int) $g['tables'] . '<br><span class="lp-muted">' . (int) ( $nbj[ $g['groupe'] ]->n ?? 0 ) . ' joueurs</span></td>';
+			echo '<td>' . ( $q ? '<strong>' . round( 100 * $j / $q ) . ' %</strong><br><span class="lp-muted">' . $j . ' / ' . $q . ' questions</span>' : '<span class="lp-muted">Pas encore jouée</span>' ) . '</td>';
+			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
+			echo '<td><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A5</a></td></tr>';
+		}
+		echo '</tbody></table></div></div>';
+	}
+
+	private static function page_groupe( $groupe ) {
+		global $wpdb;
+		$tp     = LP_DB::t( 'parties' );
+		$tt     = LP_DB::t( 'tirages' );
+		$tables = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tp WHERE groupe = %s ORDER BY table_no", $groupe ), ARRAY_A ); // phpcs:ignore
+		if ( ! $tables ) {
+			self::header( 'Partie introuvable' );
+			echo '</div>';
+			return;
+		}
+		$g      = $tables[0];
+		$active = 'active' === $g['statut'] && strtotime( $g['expires'] . ' UTC' ) > time();
+		self::header( $g['nom'], 'Créée le ' . get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) . ( $active ? ' · ouverte jusqu’au ' . get_date_from_gmt( $g['expires'], 'd.m.Y à H:i' ) : ' · terminée' ) );
+		$print = wp_nonce_url( admin_url( 'admin-post.php?action=lp_fiches&groupe=' . $groupe ), 'lp_fiches' );
+		$csv   = wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_bilan&groupe=' . $groupe ), 'lp_export_bilan' );
+		echo '<div class="lp-actions"><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Imprimer les fiches A5</a> <a class="button" href="' . esc_url( $csv ) . '">Exporter le bilan (CSV)</a> ';
+		if ( $active ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">';
+			wp_nonce_field( 'lp_end_partie' );
+			echo '<input type="hidden" name="action" value="lp_end_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button" onclick="return confirm(\'Terminer la partie ? Les téléphones ne pourront plus tirer de cartes.\')">Terminer la partie</button></form>';
+		}
+		echo ' <a class="button-link" href="' . esc_url( admin_url( 'admin.php?page=logipoly' ) ) . '">← Toutes les parties</a></div>';
+
+		$mods = LP_Draw::modules_of( $g );
+		echo '<p class="lp-muted"><strong>Modules :</strong> ' . esc_html( $mods ? implode( ', ', $mods ) : 'tous les modules de la banque LogiTour' ) . '</p>';
+
+		echo '<div class="lp-card"><h2>Plateaux</h2><table class="widefat striped lp-table"><thead><tr><th>Plateau</th><th>Code</th><th>Joueurs</th><th>Questions</th><th>Cartes Chance</th><th>Titres achetés</th></tr></thead><tbody>';
+		foreach ( $tables as $p ) {
+			$st  = $wpdb->get_row( $wpdb->prepare( "SELECT SUM(type='question' AND verdict='juste') AS j, SUM(type='question' AND verdict IN ('juste','faux')) AS q, SUM(type='chance') AS c FROM $tt WHERE partie_id = %d", $p['id'] ), ARRAY_A ); // phpcs:ignore
+			$js  = LP_Game::joueurs( $p['id'] );
+			$pos = count( LP_Game::possessions( $p ) );
+			$names = array();
+			foreach ( $js as $jj ) {
+				$hex     = lp_couleurs()[ $jj['couleur'] ]['hex'] ?? '#888';
+				$names[] = '<span class="lp-dot" style="background:' . esc_attr( $hex ) . '"></span>' . esc_html( $jj['prenom'] );
+			}
+			echo '<tr><td><strong>Plateau ' . (int) $p['table_no'] . '</strong></td><td><code>' . esc_html( $p['code'] ) . '</code></td><td>' . ( $names ? implode( ' ', $names ) : '<span class="lp-muted">—</span>' ) . '</td><td>' . (int) $st['j'] . ' / ' . (int) $st['q'] . ' justes</td><td>' . (int) $st['c'] . '</td><td>' . (int) $pos . '</td></tr>'; // phpcs:ignore
+		}
+		echo '</tbody></table></div>';
+
+		// Questions ratées.
+		$ids  = implode( ',', array_map( 'intval', wp_list_pluck( $tables, 'id' ) ) );
+		$miss = (array) $wpdb->get_results( "SELECT item_id, SUM(verdict='faux') AS f, COUNT(*) AS n FROM $tt WHERE partie_id IN ($ids) AND type = 'question' AND verdict IN ('juste','faux') GROUP BY item_id HAVING f > 0 ORDER BY f DESC, n DESC LIMIT 20", ARRAY_A ); // phpcs:ignore
+		echo '<div class="lp-card"><h2>Questions ratées</h2>';
+		if ( ! $miss ) {
+			echo '<p class="lp-muted">Aucune mauvaise réponse pour l’instant.</p>';
+		} else {
+			echo '<table class="widefat striped lp-table"><thead><tr><th>Module</th><th>Question</th><th>Ratée</th></tr></thead><tbody>';
+			foreach ( $miss as $m ) {
+				$row = LP_Bank::row( (int) $m['item_id'] );
+				echo '<tr><td>' . esc_html( $row['module'] ?? '' ) . '</td><td>' . esc_html( $row['titre'] ?? ( '#' . $m['item_id'] ) ) . '</td><td>' . (int) $m['f'] . ' sur ' . (int) $m['n'] . '</td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+		echo '</div></div>';
+	}
+
+	public static function page_new() {
+		self::header( 'Nouvelle partie', 'Choisissez les modules : les cartes Question sont tirées au hasard dans leurs questions, toutes charges mélangées.' );
+		$mods = LP_Bank::modules();
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lp-card lp-form">';
+		wp_nonce_field( 'lp_create_partie' );
+		echo '<input type="hidden" name="action" value="lp_create_partie">';
+		echo '<p><label><strong>Nom de la partie</strong><br><input type="text" name="nom" class="regular-text" required placeholder="Ex. 2e année – révision M4"></label></p>';
+		echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A5 par plateau, 6 joueurs au maximum chacun.</span></p>';
+		echo '<h2>Modules</h2>';
+		if ( ! $mods ) {
+			echo '<p class="lp-warn">La banque LogiTour est introuvable : activez l’extension LogiTour.</p>';
+		} else {
+			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.</p>';
+			$by = array();
+			foreach ( $mods as $m ) {
+				$by[ (string) $m['annee'] ][] = $m;
+			}
+			ksort( $by );
+			foreach ( $by as $annee => $list ) {
+				$label = function_exists( 'cm_year_label' ) ? cm_year_label( $annee ) : $annee;
+				echo '<fieldset class="lp-mods"><legend><label><input type="checkbox" class="lp-all"> <strong>' . esc_html( $label ) . '</strong></label></legend><div class="lp-mod-grid">';
+				foreach ( $list as $m ) {
+					echo '<label class="lp-mod"><input type="checkbox" name="modules[]" value="' . esc_attr( $m['code'] ) . '"' . ( (int) $m['n'] ? '' : ' disabled' ) . '> <strong>' . esc_html( $m['code'] ) . '</strong> ' . esc_html( $m['titre'] ) . ' <span class="lp-muted">(' . (int) $m['n'] . ')</span></label>';
+				}
+				echo '</div></fieldset>';
+			}
+			echo '<script>document.querySelectorAll(".lp-all").forEach(function(c){c.addEventListener("change",function(){c.closest("fieldset").querySelectorAll("input[name=\'modules[]\']:not(:disabled)").forEach(function(x){x.checked=c.checked;});});});</script>';
+		}
+		echo '<p><button class="button button-primary button-hero lp-yellow">Créer la partie</button></p></form></div>';
+	}
+
+	private static function new_code() {
+		global $wpdb;
+		$letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+		for ( $k = 0; $k < 50; $k++ ) {
+			$code = '';
+			for ( $i = 0; $i < 4; $i++ ) {
+				$code .= $letters[ random_int( 0, strlen( $letters ) - 1 ) ];
+			}
+			$used = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . LP_DB::t( 'parties' ) . " WHERE code = %s AND statut = 'active' AND expires > %s", $code, gmdate( 'Y-m-d H:i:s' ) ) ); // phpcs:ignore
+			if ( ! $used ) {
+				return $code;
+			}
+		}
+		return $code;
+	}
+
+	public static function create_partie() {
+		global $wpdb;
+		self::check( 'lp_create_partie' );
+		$nom    = sanitize_text_field( wp_unslash( $_POST['nom'] ?? '' ) );
+		$nom    = $nom ? $nom : 'Partie du ' . wp_date( 'd.m.Y' );
+		$tables = max( 1, min( 12, (int) ( $_POST['tables'] ?? 1 ) ) );
+		$mods   = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['modules'] ?? array() ) ) ) ) );
+		$groupe = strtolower( wp_generate_password( 12, false, false ) );
+		$now    = time();
+		for ( $i = 1; $i <= $tables; $i++ ) {
+			$wpdb->insert(
+				LP_DB::t( 'parties' ),
+				array(
+					'groupe'   => $groupe,
+					'code'     => self::new_code(),
+					'nom'      => mb_substr( $nom, 0, 190 ),
+					'modules'  => implode( ',', $mods ),
+					'table_no' => $i,
+					'auteur'   => get_current_user_id(),
+					'created'  => gmdate( 'Y-m-d H:i:s', $now ),
+					'expires'  => gmdate( 'Y-m-d H:i:s', $now + 3600 * max( 1, (int) lp_settings()['expire_h'] ) ),
+					'statut'   => 'active',
+				)
+			);
+		}
+		self::back( 'logipoly', 'Partie créée : imprimez les fiches A5 et posez-en une sur chaque plateau.', array( 'groupe' => $groupe ) );
+	}
+
+	public static function end_partie() {
+		global $wpdb;
+		self::check( 'lp_end_partie' );
+		$g = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee' ), array( 'groupe' => $g ) );
+		self::back( 'logipoly', 'Partie terminée.', array( 'groupe' => $g ) );
+	}
+
+	/**
+	 * Fiches A5 imprimables : une par plateau, avec QR code et code.
+	 */
+	public static function fiches() {
+		global $wpdb;
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_fiches' );
+		$g      = sanitize_key( wp_unslash( $_GET['groupe'] ?? '' ) );
+		$tables = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s ORDER BY table_no', $g ), ARRAY_A ); // phpcs:ignore
+		if ( ! $tables ) {
+			wp_die( 'Partie introuvable.' );
+		}
+		$mods   = LP_Draw::modules_of( $tables[0] );
+		$titles = array();
+		foreach ( LP_Bank::modules() as $m ) {
+			$titles[ $m['code'] ] = $m['titre'];
+		}
+		header( 'Content-Type: text/html; charset=utf-8' );
+		echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>LogiPoly – fiches des plateaux</title>';
+		echo '<style>@page{size:A5 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}.sheet{width:148mm;height:210mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always}.top{background:#23272D;color:#fff;padding:9mm 10mm 7mm;display:flex;align-items:center;justify-content:space-between}.logo{font-size:26pt;letter-spacing:-.5pt}.logo b{font-weight:800}.badge{width:15mm;height:auto}.body{flex:1;padding:8mm 10mm;display:flex;flex-direction:column;align-items:center;gap:5mm;text-align:center}.nom{font-size:13pt;font-weight:600;color:#4A4F57}.plateau{font-size:30pt;font-weight:800;line-height:1}.qr{width:72mm;height:72mm}.qr svg{width:100%;height:100%}.code{font-size:13pt}.code b{display:inline-block;margin-left:2mm;padding:1mm 4mm;border-radius:2mm;background:#FFE500;font-size:24pt;letter-spacing:3pt;font-weight:800}.how{font-size:10.5pt;color:#2B3036;line-height:1.4;max-width:118mm}.mods{margin-top:auto;font-size:9pt;color:#4A4F57;line-height:1.35;border-top:1px solid #ddd;padding-top:3mm;width:100%}.bar{height:5mm;background:#0E7C86}@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px}</style></head><body>';
+		echo '<div class="noprint"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">Imprimer les fiches (A5)</button></div>';
+		$badge   = LP_URL . 'assets/asfl.png';
+		$modtext = $mods ? implode( ' · ', array_map( function ( $c ) use ( $titles ) {
+			return $c . ( isset( $titles[ $c ] ) ? ' ' . $titles[ $c ] : '' );
+		}, $mods ) ) : 'Tous les modules de la banque';
+		foreach ( $tables as $p ) {
+			$url = LP_Front::url( $p['code'] );
+			echo '<section class="sheet"><div class="top"><div class="logo">logi<b>POLY</b></div><img class="badge" src="' . esc_url( $badge ) . '" alt="ASFL SVBL"></div><div class="body">';
+			echo '<div class="nom">' . esc_html( $p['nom'] ) . '</div><div class="plateau">Plateau ' . (int) $p['table_no'] . '</div>';
+			echo '<div class="qr" data-qr="' . esc_attr( $url ) . '"></div>';
+			echo '<div class="code">Code du plateau <b>' . esc_html( $p['code'] ) . '</b></div>';
+			echo '<p class="how">Scannez le QR code avec votre téléphone, entrez votre prénom et choisissez la couleur de votre pion. 6 joueurs au maximum par plateau.<br><span style="color:#5A606A">Sans QR code : ' . esc_html( LP_Front::url() ) . ' puis le code.</span></p>';
+			echo '<div class="mods"><strong>Modules :</strong> ' . esc_html( $modtext ) . '</div></div><div class="bar"></div></section>';
+		}
+		echo '<script src="' . esc_url( LP_URL . 'assets/qrcode.js?v=' . LP_VERSION ) . '"></script>'; // phpcs:ignore
+		echo '<script>document.querySelectorAll(".qr").forEach(function(el){var q=qrcode(0,"M");q.addData(el.getAttribute("data-qr"));q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});});</script>';
+		echo '</body></html>';
+		exit;
+	}
+
+	private static function csv( $name, $head, $rows ) {
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+		$out = fopen( 'php://output', 'w' );
+		fwrite( $out, "\xEF\xBB\xBF" );
+		fputcsv( $out, $head, ';' );
+		foreach ( $rows as $r ) {
+			fputcsv( $out, $r, ';' );
+		}
+		fclose( $out );
+		exit;
+	}
+
+	public static function export_bilan() {
+		global $wpdb;
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_export_bilan' );
+		$g    = sanitize_key( wp_unslash( $_GET['groupe'] ?? '' ) );
+		$data = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT p.table_no, j.prenom, t.type, t.item_id, t.contexte, t.verdict, t.drawn_at FROM ' . LP_DB::t( 'tirages' ) . ' t JOIN ' . LP_DB::t( 'parties' ) . ' p ON p.id = t.partie_id LEFT JOIN ' . LP_DB::t( 'joueurs' ) . " j ON j.id = t.joueur_id WHERE p.groupe = %s AND t.verdict <> 'annule' ORDER BY p.table_no, t.id", $g ), ARRAY_A ); // phpcs:ignore
+		$cards = array_column( LP_DB::cards(), 'titre', 'id' );
+		$rows  = array();
+		foreach ( $data as $d ) {
+			$row    = 'question' === $d['type'] ? LP_Bank::row( (int) $d['item_id'] ) : null;
+			$rows[] = array(
+				'Plateau ' . $d['table_no'],
+				$d['prenom'],
+				'question' === $d['type'] ? 'Question' : 'Chance',
+				$row ? $row['module'] : '',
+				$row ? $row['titre'] : ( $cards[ (int) $d['item_id'] ] ?? '' ),
+				$d['contexte'],
+				$d['verdict'],
+				get_date_from_gmt( $d['drawn_at'], 'd.m.Y H:i' ),
+			);
+		}
+		self::csv( 'logipoly-bilan-' . $g . '.csv', array( 'Plateau', 'Joueur', 'Carte', 'Module', 'Question ou carte', 'Contexte', 'Verdict', 'Date' ), $rows );
+	}
+
+	/* ========================================================= Cartes Chance */
+
+	public static function page_cards() {
+		global $wpdb;
+		self::header( 'Cartes Chance', 'Le paquet de chaque plateau : une carte ne revient qu’une fois le paquet épuisé, au maximum 2 fois par partie.' );
+		$edit = (int) ( $_GET['edit'] ?? 0 ); // phpcs:ignore
+		$card = $edit ? $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'cartes' ) . ' WHERE id = %d', $edit ), ARRAY_A ) : null; // phpcs:ignore
+		$c    = $card ? $card : array( 'id' => 0, 'titre' => '', 'texte' => '', 'action' => '', 'exemplaires' => 1, 'actif' => 1 );
+
+		echo '<div class="lp-grid"><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lp-card lp-form" id="lp-edit">';
+		wp_nonce_field( 'lp_save_card' );
+		echo '<input type="hidden" name="action" value="lp_save_card"><input type="hidden" name="id" value="' . (int) $c['id'] . '">';
+		echo '<h2>' . ( $c['id'] ? 'Modifier la carte' : 'Ajouter une carte' ) . '</h2>';
+		echo '<p><label>Titre<br><input type="text" name="titre" class="widefat" required value="' . esc_attr( $c['titre'] ) . '"></label></p>';
+		echo '<p><label>Texte<br><textarea name="texte" class="widefat" rows="4" required>' . esc_textarea( $c['texte'] ) . '</textarea></label></p>';
+		echo '<p><label>Ce que fait l’appli<br><select name="carte_action" class="widefat">';
+		foreach ( lp_actions() as $k => $a ) {
+			echo '<option value="' . esc_attr( $k ) . '"' . selected( $c['action'], $k, false ) . '>' . esc_html( $a['label'] ) . '</option>';
+		}
+		echo '</select></label></p>';
+		echo '<p><label>Exemplaires dans le paquet <input type="number" name="exemplaires" min="1" max="9" value="' . (int) $c['exemplaires'] . '"></label> <label><input type="checkbox" name="actif" value="1"' . checked( (int) $c['actif'], 1, false ) . '> Carte active</label></p>';
+		echo '<p><button class="button button-primary lp-yellow">' . ( $c['id'] ? 'Enregistrer' : 'Ajouter la carte' ) . '</button>';
+		if ( $c['id'] ) {
+			echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-cartes' ) ) . '">Annuler</a>';
+		}
+		echo '</p></form>';
+
+		echo '<div class="lp-card lp-form"><h2>Importer ou exporter</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'lp_import_cards' );
+		echo '<input type="hidden" name="action" value="lp_import_cards"><p class="lp-muted">Fichier CSV (séparateur point-virgule) avec les colonnes <code>titre;texte;action;exemplaires;actif</code>, comme l’export.</p><p><input type="file" name="fichier" accept=".csv,text/csv" required></p><p><label><input type="checkbox" name="remplacer" value="1"> Remplacer tout le paquet</label></p><p><button class="button">Importer</button> <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_cards' ), 'lp_export_cards' ) ) . '">Exporter le paquet (CSV)</a></p></form>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'lp_reset_cards' );
+		echo '<input type="hidden" name="action" value="lp_reset_cards"><p><button class="button-link lp-danger" onclick="return confirm(\'Remplacer toutes les cartes par le paquet d’origine (61 cartes) ?\')">Revenir au paquet d’origine</button></p></form></div></div>';
+
+		$cards = LP_DB::cards();
+		$types = array( 'immediate' => 'Effet immédiat', 'question' => 'Questions', 'quarantaine' => 'Quarantaine', 'code' => 'Code à activer' );
+		$nb    = array_sum( array_map( function ( $x ) {
+			return $x['actif'] ? (int) $x['exemplaires'] : 0;
+		}, $cards ) );
+		echo '<div class="lp-card"><h2>Le paquet · ' . (int) $nb . ' cartes actives</h2><table class="widefat striped lp-table"><thead><tr><th>Carte</th><th>Type</th><th>Ex.</th><th>Active</th><th></th></tr></thead><tbody>';
+		foreach ( $cards as $k => $x ) {
+			$t = lp_card_type( $x['action'] );
+			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><strong>' . esc_html( $x['titre'] ) . '</strong><br><span class="lp-muted">' . esc_html( $x['texte'] ) . '</span></td><td><span class="lp-pill lp-' . esc_attr( $t ) . '">' . esc_html( $types[ $t ] ) . '</span>' . ( $x['action'] ? '<br><span class="lp-muted" style="font-size:12px">' . esc_html( lp_actions()[ $x['action'] ]['label'] ?? '' ) . '</span>' : '' ) . '</td><td>' . (int) $x['exemplaires'] . '</td><td>' . ( $x['actif'] ? 'Oui' : 'Non' ) . '</td>';
+			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-cartes&edit=' . (int) $x['id'] . '#lp-edit' ) ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer cette carte ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_card&id=' . (int) $x['id'] ), 'lp_delete_card' ) ) . '">Supprimer</a></td></tr>';
+		}
+		echo '</tbody></table></div></div>';
+	}
+
+	public static function save_card() {
+		global $wpdb;
+		self::check( 'lp_save_card' );
+		$id     = (int) ( $_POST['id'] ?? 0 );
+		$action = sanitize_key( wp_unslash( $_POST['carte_action'] ?? '' ) );
+		$data   = array(
+			'titre'       => sanitize_text_field( wp_unslash( $_POST['titre'] ?? '' ) ),
+			'texte'       => sanitize_textarea_field( wp_unslash( $_POST['texte'] ?? '' ) ),
+			'action'      => isset( lp_actions()[ $action ] ) ? $action : '',
+			'exemplaires' => max( 1, min( 9, (int) ( $_POST['exemplaires'] ?? 1 ) ) ),
+			'actif'       => empty( $_POST['actif'] ) ? 0 : 1,
+		);
+		if ( $id ) {
+			$wpdb->update( LP_DB::t( 'cartes' ), $data, array( 'id' => $id ) );
+		} else {
+			$data['actif'] = 1;
+			LP_DB::import_cards( array( $data ) );
+		}
+		self::back( 'logipoly-cartes', $id ? 'Carte enregistrée.' : 'Carte ajoutée au paquet.' );
+	}
+
+	public static function delete_card() {
+		global $wpdb;
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_delete_card' );
+		$wpdb->delete( LP_DB::t( 'cartes' ), array( 'id' => (int) ( $_GET['id'] ?? 0 ) ) );
+		self::back( 'logipoly-cartes', 'Carte supprimée.' );
+	}
+
+	/**
+	 * Lit un CSV téléversé (point-virgule ou virgule) et renvoie des lignes associatives.
+	 */
+	private static function read_csv() {
+		if ( empty( $_FILES['fichier']['tmp_name'] ) || ! is_uploaded_file( $_FILES['fichier']['tmp_name'] ) ) { // phpcs:ignore
+			return array();
+		}
+		$raw = file_get_contents( $_FILES['fichier']['tmp_name'] ); // phpcs:ignore
+		$raw = preg_replace( '/^\xEF\xBB\xBF/', '', (string) $raw );
+		if ( ! mb_check_encoding( $raw, 'UTF-8' ) ) {
+			$raw = mb_convert_encoding( $raw, 'UTF-8', 'Windows-1252' );
+		}
+		$lines = preg_split( '/\r\n|\r|\n/', $raw );
+		$first = (string) array_shift( $lines );
+		$sep   = substr_count( $first, ';' ) >= substr_count( $first, ',' ) ? ';' : ',';
+		$head  = array_map( function ( $h ) {
+			return sanitize_key( remove_accents( trim( $h ) ) );
+		}, str_getcsv( $first, $sep ) );
+		$rows  = array();
+		$buf   = '';
+		foreach ( $lines as $l ) {
+			$buf .= ( '' === $buf ? '' : "\n" ) . $l;
+			if ( substr_count( $buf, '"' ) % 2 ) {
+				continue; // champ entre guillemets sur plusieurs lignes.
+			}
+			if ( '' !== trim( $buf ) ) {
+				$vals = str_getcsv( $buf, $sep );
+				$r    = array();
+				foreach ( $head as $i => $h ) {
+					$r[ $h ] = $vals[ $i ] ?? '';
+				}
+				$rows[] = $r;
+			}
+			$buf = '';
+		}
+		return $rows;
+	}
+
+	public static function import_cards() {
+		global $wpdb;
+		self::check( 'lp_import_cards' );
+		$rows = self::read_csv();
+		if ( ! $rows ) {
+			self::back( 'logipoly-cartes', 'Fichier vide ou illisible : rien n’a été importé.' );
+		}
+		if ( ! empty( $_POST['remplacer'] ) ) {
+			$wpdb->query( 'DELETE FROM ' . LP_DB::t( 'cartes' ) ); // phpcs:ignore
+		}
+		foreach ( $rows as &$r ) {
+			if ( ! isset( $r['actif'] ) || '' === $r['actif'] ) {
+				$r['actif'] = 1;
+			}
+		}
+		$n = LP_DB::import_cards( $rows );
+		self::back( 'logipoly-cartes', $n . ' carte(s) importée(s).' );
+	}
+
+	public static function export_cards() {
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_export_cards' );
+		$rows = array();
+		foreach ( LP_DB::cards() as $c ) {
+			$rows[] = array( $c['titre'], $c['texte'], $c['action'], $c['exemplaires'], $c['actif'] );
+		}
+		self::csv( 'logipoly-cartes-chance.csv', array( 'titre', 'texte', 'action', 'exemplaires', 'actif' ), $rows );
+	}
+
+	public static function reset_cards() {
+		global $wpdb;
+		self::check( 'lp_reset_cards' );
+		$wpdb->query( 'DELETE FROM ' . LP_DB::t( 'cartes' ) ); // phpcs:ignore
+		$n = LP_DB::import_cards( LP_DB::default_cards() );
+		self::back( 'logipoly-cartes', 'Paquet d’origine rétabli : ' . $n . ' cartes.' );
+	}
+
+	/* ===================================================== Titres de propriété */
+
+	public static function page_titles() {
+		global $wpdb;
+		self::header( 'Titres de propriété', 'Les entreprises et services du plateau : les joueurs les retrouvent dans l’appli après les avoir achetés.' );
+		$all     = LP_DB::titles();
+		$missing = array_filter( $all, function ( $t ) {
+			return $t['actif'] && ( ! (int) $t['prix'] || ( 'entreprise' === $t['type'] && '' === $t['groupe'] ) );
+		} );
+		if ( $missing ) {
+			echo '<div class="notice notice-warning"><p><strong>' . count( $missing ) . ' titre(s) à compléter</strong> : prix, frais, valeur hypothécaire et groupe de couleur. Copiez-les depuis vos titres de propriété physiques, ou importez un CSV.</p></div>';
+		}
+		$edit = (int) ( $_GET['edit'] ?? 0 ); // phpcs:ignore
+		$row  = $edit ? $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d', $edit ), ARRAY_A ) : null; // phpcs:ignore
+		$t    = $row ? $row : array( 'id' => 0, 'nom' => '', 'groupe' => '', 'couleur' => '#2F6FD6', 'type' => 'entreprise', 'prix' => '', 'frais' => '', 'hypotheque' => '', 'bareme' => '', 'actif' => 1 );
+		$grps = array_values( array_unique( array_filter( array_column( $all, 'groupe' ) ) ) );
+
+		echo '<div class="lp-grid"><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lp-card lp-form" id="lp-edit">';
+		wp_nonce_field( 'lp_save_title' );
+		echo '<input type="hidden" name="action" value="lp_save_title"><input type="hidden" name="id" value="' . (int) $t['id'] . '">';
+		echo '<h2>' . ( $t['id'] ? 'Modifier le titre' : 'Ajouter un titre' ) . '</h2>';
+		echo '<p><label>Nom<br><input type="text" name="nom" class="widefat" required value="' . esc_attr( $t['nom'] ) . '"></label></p>';
+		echo '<p class="lp-row"><label>Type<br><select name="type"><option value="entreprise"' . selected( $t['type'], 'entreprise', false ) . '>Entreprise logistique</option><option value="service"' . selected( $t['type'], 'service', false ) . '>Service complémentaire</option></select></label>';
+		echo '<label>Groupe<br><input type="text" name="groupe" list="lp-grps" value="' . esc_attr( $t['groupe'] ) . '" placeholder="Ex. Groupe bleu"></label><datalist id="lp-grps">';
+		foreach ( $grps as $g ) {
+			echo '<option value="' . esc_attr( $g ) . '">';
+		}
+		echo '</datalist><label>Couleur<br><input type="color" name="couleur" value="' . esc_attr( $t['couleur'] ) . '"></label></p>';
+		echo '<p class="lp-row"><label>Prix d’achat ($)<br><input type="number" min="0" name="prix" value="' . esc_attr( $t['prix'] ) . '"></label><label>Frais logistiques ($)<br><input type="number" min="0" name="frais" value="' . esc_attr( $t['frais'] ) . '"></label><label>Valeur hypothécaire ($)<br><input type="number" min="0" name="hypotheque" value="' . esc_attr( $t['hypotheque'] ) . '"></label></p>';
+		echo '<p><label>Barème des services (1 à 5 services possédés)<br><input type="text" name="bareme" class="widefat" value="' . esc_attr( $t['bareme'] ) . '" placeholder="Ex. 25,50,100,200,400"></label><span class="lp-muted">Seulement pour les services complémentaires : frais selon le nombre de services du propriétaire.</span></p>';
+		echo '<p><label><input type="checkbox" name="actif" value="1"' . checked( (int) $t['actif'], 1, false ) . '> Titre actif</label></p>';
+		echo '<p><button class="button button-primary lp-yellow">' . ( $t['id'] ? 'Enregistrer' : 'Ajouter le titre' ) . '</button>';
+		if ( $t['id'] ) {
+			echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-titres' ) ) . '">Annuler</a>';
+		}
+		echo '</p></form>';
+
+		echo '<div class="lp-card lp-form"><h2>Importer ou exporter</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'lp_import_titles' );
+		echo '<input type="hidden" name="action" value="lp_import_titles"><p class="lp-muted">CSV (point-virgule) avec les colonnes <code>nom;groupe;couleur;type;prix;frais;hypotheque;bareme;actif</code>. Type : <code>entreprise</code> ou <code>service</code>. Couleur : code hexadécimal, ex. <code>#2F6FD6</code>.</p><p><input type="file" name="fichier" accept=".csv,text/csv" required></p><p><label><input type="checkbox" name="remplacer" value="1"> Remplacer tous les titres</label></p><p><button class="button">Importer</button> <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_titles' ), 'lp_export_titles' ) ) . '">Exporter (CSV)</a></p></form></div></div>';
+
+		echo '<div class="lp-card"><h2>' . count( $all ) . ' titres</h2><table class="widefat striped lp-table"><thead><tr><th>Titre</th><th>Groupe</th><th>Prix</th><th>Frais</th><th>Hypothèque</th><th></th></tr></thead><tbody>';
+		foreach ( $all as $x ) {
+			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><span class="lp-swatch" style="background:' . esc_attr( $x['couleur'] ) . '"></span><strong>' . esc_html( $x['nom'] ) . '</strong>' . ( 'service' === $x['type'] ? ' <span class="lp-muted">(service)</span>' : '' ) . '</td><td>' . esc_html( $x['groupe'] ? $x['groupe'] : '—' ) . '</td><td>' . ( (int) $x['prix'] ? (int) $x['prix'] . ' $' : '<span class="lp-warn">à compléter</span>' ) . '</td><td>' . ( 'service' === $x['type'] && $x['bareme'] ? esc_html( str_replace( ',', ' / ', $x['bareme'] ) ) . ' $' : (int) $x['frais'] . ' $' ) . '</td><td>' . (int) $x['hypotheque'] . ' $</td>';
+			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-titres&edit=' . (int) $x['id'] . '#lp-edit' ) ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer ce titre ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_title&id=' . (int) $x['id'] ), 'lp_delete_title' ) ) . '">Supprimer</a></td></tr>';
+		}
+		echo '</tbody></table></div></div>';
+	}
+
+	public static function save_title() {
+		global $wpdb;
+		self::check( 'lp_save_title' );
+		$id   = (int) ( $_POST['id'] ?? 0 );
+		$data = LP_DB::clean_title( wp_unslash( $_POST ) );
+		$data['actif'] = empty( $_POST['actif'] ) ? 0 : 1;
+		if ( '' === $data['nom'] ) {
+			self::back( 'logipoly-titres', 'Le nom est obligatoire.' );
+		}
+		if ( $id ) {
+			$wpdb->update( LP_DB::t( 'titres' ), $data, array( 'id' => $id ) );
+		} else {
+			$data['actif'] = 1;
+			LP_DB::import_titles( array( $data ) );
+		}
+		self::back( 'logipoly-titres', $id ? 'Titre enregistré.' : 'Titre ajouté.' );
+	}
+
+	public static function delete_title() {
+		global $wpdb;
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_delete_title' );
+		$wpdb->delete( LP_DB::t( 'titres' ), array( 'id' => (int) ( $_GET['id'] ?? 0 ) ) );
+		self::back( 'logipoly-titres', 'Titre supprimé.' );
+	}
+
+	public static function import_titles() {
+		global $wpdb;
+		self::check( 'lp_import_titles' );
+		$rows = self::read_csv();
+		if ( ! $rows ) {
+			self::back( 'logipoly-titres', 'Fichier vide ou illisible : rien n’a été importé.' );
+		}
+		if ( ! empty( $_POST['remplacer'] ) ) {
+			$wpdb->query( 'DELETE FROM ' . LP_DB::t( 'titres' ) ); // phpcs:ignore
+		}
+		$n = LP_DB::import_titles( $rows );
+		self::back( 'logipoly-titres', $n . ' titre(s) importé(s).' );
+	}
+
+	public static function export_titles() {
+		if ( ! current_user_can( self::cap() ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_export_titles' );
+		$rows = array();
+		foreach ( LP_DB::titles() as $t ) {
+			$rows[] = array( $t['nom'], $t['groupe'], $t['couleur'], $t['type'], $t['prix'], $t['frais'], $t['hypotheque'], $t['bareme'], $t['actif'] );
+		}
+		self::csv( 'logipoly-titres.csv', array( 'nom', 'groupe', 'couleur', 'type', 'prix', 'frais', 'hypotheque', 'bareme', 'actif' ), $rows );
+	}
+
+	/* ============================================================ Réglages */
+
+	public static function page_settings() {
+		self::header( 'Réglages' );
+		$s = lp_settings();
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lp-card lp-form">';
+		wp_nonce_field( 'lp_save_settings' );
+		echo '<input type="hidden" name="action" value="lp_save_settings">';
+		$fields = array(
+			'chrono'           => array( 'Chrono d’une question (secondes)', 10, 600 ),
+			'chrono_long'      => array( 'Chrono d’une question de Maths ou de charge 3 (secondes)', 10, 900 ),
+			'quarantaine_max'  => array( 'Durée maximale de la quarantaine (tours)', 1, 9 ),
+			'quarantaine_prix' => array( 'Prix pour sortir de quarantaine ($)', 0, 5000 ),
+			'expire_h'         => array( 'Durée d’ouverture d’une partie (heures)', 1, 72 ),
+			'rate_per_min'     => array( 'Requêtes par minute et par téléphone', 30, 1000 ),
+		);
+		foreach ( $fields as $k => $f ) {
+			echo '<p><label>' . esc_html( $f[0] ) . '<br><input type="number" name="' . esc_attr( $k ) . '" min="' . (int) $f[1] . '" max="' . (int) $f[2] . '" value="' . (int) $s[ $k ] . '"></label></p>';
+		}
+		echo '<p><label>Rôle minimum pour gérer LogiPoly<br><select name="capability">';
+		$caps = array( 'manage_options' => 'Administrateur', 'edit_others_posts' => 'Éditeur', 'edit_posts' => 'Contributeur' );
+		foreach ( $caps as $k => $l ) {
+			echo '<option value="' . esc_attr( $k ) . '"' . selected( $s['capability'], $k, false ) . '>' . esc_html( $l ) . '</option>';
+		}
+		echo '</select></label></p><p><button class="button button-primary lp-yellow">Enregistrer</button></p></form>';
+		echo '<div class="lp-card"><h2>Appli des joueurs</h2><p>Adresse : <a href="' . esc_url( LP_Front::url() ) . '" target="_blank" rel="noopener">' . esc_html( LP_Front::url() ) . '</a></p><p class="lp-muted">Si l’adresse affiche une page introuvable, allez dans Réglages › Permaliens et cliquez une fois sur Enregistrer.</p></div></div>';
+	}
+
+	public static function save_settings() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'Accès refusé.' );
+		}
+		check_admin_referer( 'lp_save_settings' );
+		$s = lp_settings();
+		foreach ( array( 'chrono', 'chrono_long', 'quarantaine_max', 'quarantaine_prix', 'expire_h', 'rate_per_min' ) as $k ) {
+			if ( isset( $_POST[ $k ] ) ) {
+				$s[ $k ] = max( 0, (int) $_POST[ $k ] );
+			}
+		}
+		$cap = sanitize_key( wp_unslash( $_POST['capability'] ?? '' ) );
+		if ( in_array( $cap, array( 'manage_options', 'edit_others_posts', 'edit_posts' ), true ) ) {
+			$s['capability'] = $cap;
+		}
+		update_option( 'lp_settings', $s );
+		self::back( 'logipoly-reglages', 'Réglages enregistrés.' );
+	}
+
+	/* =============================================================== Guide */
+
+	public static function page_guide() {
+		self::header( 'Guide de l’enseignant', 'LogiPoly remplace les paquets de cartes : le plateau, les pions, les dés, les billets et les titres restent sur la table.' );
+		$steps = array(
+			'Préparer' => array(
+				'<strong>Titres de propriété</strong> : complétez une fois les prix, frais, valeurs hypothécaires et groupes (menu Titres de propriété), ou importez un CSV.',
+				'<strong>Cartes Chance</strong> : le paquet de 61 cartes est prêt. Modifiez, désactivez ou ajoutez des cartes ; « Ce que fait l’appli » choisit l’effet automatique.',
+				'<strong>Nouvelle partie</strong> : un nom, le nombre de plateaux et les modules. Imprimez les fiches A5 et posez-en une sur chaque plateau.',
+			),
+			'En classe' => array(
+				'Chaque joueur scanne le QR code de son plateau, tape son prénom et choisit la couleur de son pion (6 joueurs au maximum).',
+				'Tous les téléphones affichent à qui c’est le tour. Le joueur termine son tour avec « Fin de mon tour ».',
+				'<strong>Case d’un concurrent</strong> : « Carte Question ». La question est tirée au hasard dans les modules de la partie, jamais deux fois sur le même plateau tant que la banque n’est pas épuisée. Chrono : 60 s, ou 120 s pour les Maths et les questions de charge 3.',
+				'<strong>Le propriétaire veut répondre</strong> : le joueur touche « Le propriétaire répond » et lui passe son téléphone.',
+				'<strong>Case Chance</strong> : « Carte Chance ». Une carte ne ressort qu’une fois le paquet épuisé, au maximum 2 fois par partie. Les cartes à activer restent dans le téléphone du joueur, qui peut les céder.',
+				'<strong>Zone quarantaine</strong> : le bouton Quarantaine met le joueur en quarantaine ; à son tour suivant, une question lui permet de sortir.',
+				'<strong>Achat d’une entreprise</strong> : « Mes titres » › « J’ai acheté une entreprise ». Le titre s’affiche avec ses frais, doublés quand le groupe est complet.',
+			),
+			'Après la partie' => array(
+				'Mes parties › Résultats : réussite par plateau, questions ratées et export CSV.',
+				'Une partie se ferme automatiquement après ' . (int) lp_settings()['expire_h'] . ' heures, ou avec « Terminer la partie ».',
+			),
+		);
+		foreach ( $steps as $h => $list ) {
+			echo '<div class="lp-card"><h2>' . esc_html( $h ) . '</h2><ul class="lp-list">';
+			foreach ( $list as $li ) {
+				echo '<li>' . wp_kses_post( $li ) . '</li>';
+			}
+			echo '</ul></div>';
+		}
+		echo '</div>';
+	}
+}

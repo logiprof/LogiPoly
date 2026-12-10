@@ -1,0 +1,38 @@
+.lp-wrap{max-width:1180px}
+.lp-head{display:flex;align-items:center;gap:18px;margin:14px 0 18px}
+.lp-head h1{margin:0;padding:0;font-size:24px;font-weight:700;color:#1B1E22}
+.lp-sub{margin:4px 0 0;color:#4A4F57;font-size:14px}
+.lp-logo{display:flex;align-items:center;gap:6px;background:#23272D;color:#fff;border-radius:12px;padding:8px 12px;font-size:22px;line-height:1}
+.lp-logo .lp-logi{font-weight:300}
+.lp-logo .lp-poly{font-weight:800;letter-spacing:-.5px}
+.lp-card{background:#fff;border:1px solid #E2E0DA;border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.lp-card h2{margin:0 0 12px;font-size:16px}
+.lp-card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.lp-card-head h2{margin:0}
+.lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
+.lp-grid .lp-card{margin:0 0 16px}
+.lp-form label{font-weight:600}
+.lp-form .lp-muted,.lp-form input,.lp-form select,.lp-form textarea{font-weight:400}
+.lp-row{display:flex;flex-wrap:wrap;gap:14px}
+.lp-muted{color:#5A606A}
+.lp-warn{color:#8E2C42;font-weight:600}
+.lp-danger{color:#B3261E!important}
+.lp-yellow.button-primary{background:#FFE500;border-color:#C4A400;color:#1B1E22}
+.lp-yellow.button-primary:hover,.lp-yellow.button-primary:focus{background:#F2D900;border-color:#9C8300;color:#1B1E22}
+.lp-table td{vertical-align:top}
+.lp-nowrap{white-space:nowrap}
+.lp-off td{opacity:.55}
+.lp-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#5B6672;color:#fff;font-size:12px;font-weight:600}
+.lp-pill.lp-ok{background:#2E7D4F}
+.lp-pill.lp-immediate{background:#C4561B}
+.lp-pill.lp-question{background:#0E7C86}
+.lp-pill.lp-quarantaine{background:#23272D}
+.lp-pill.lp-code{background:#FFE500;color:#3D3200}
+.lp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 8px;vertical-align:-1px}
+.lp-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.lp-actions{margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lp-mods{border:1px solid #E2E0DA;border-radius:10px;padding:8px 12px 12px;margin:0 0 12px}
+.lp-mods legend{padding:0 6px}
+.lp-mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 16px}
+.lp-mod{font-weight:400!important}
+.lp-list li{margin-bottom:8px;line-height:1.5}

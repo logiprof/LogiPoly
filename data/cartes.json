@@ -1,0 +1,368 @@
+[
+ {
+  "titre": "Tournée bouclée",
+  "texte": "Votre chauffeur a terminé sa tournée avant midi ! Avancez jusqu'à la case GO et recevez 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Feu vert au quai",
+  "texte": "Le quai se libère pile au bon moment. Avancez de 2 cases.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Autoroute dégagée",
+  "texte": "Pas un seul bouchon entre Genève et Zurich ! Avancez de 4 cases.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Retour au dépôt",
+  "texte": "Le camion doit rentrer au dépôt pour recharger. Avancez jusqu'à la case GO, sans toucher les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Joyeux anniversaire",
+  "texte": "L'équipe de l'entrepôt vous a préparé un gâteau… sur une palette ! La banque vous offre 150 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction Amazon ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction Brenntag ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction Conforama ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction COOP ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction Hornbach ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction La Poste ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction Planzer ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison urgente",
+  "texte": "Un client vous appelle en urgence : direction TNT ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Liquidation de stock",
+  "texte": "Une entreprise brade tout avant de fermer ! Achetez pour la moitié de son prix une entreprise sans propriétaire sur laquelle vous vous arrêtez. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Échange de palettes",
+  "texte": "Une pleine contre une vide, et sans discuter ! Échangez une de vos entreprises contre celle d'un concurrent, qui ne peut pas refuser. Les entreprises d'un groupe complet ne peuvent pas être échangées.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Audit qualité raté",
+  "texte": "L'auditeur a trouvé des cartons écrasés au fond de votre stock. Payez 100 $ à la banque.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Note de crédit",
+  "texte": "Le fournisseur reconnaît son erreur de facturation. La banque vous verse 150 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Impôt sur les bénéfices",
+  "texte": "Belle année pour vos entreprises… et pour le fisc ! Payez 250 $ à la banque.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Apéro de fin d'inventaire",
+  "texte": "L'inventaire est terminé, et c'est vous qui offrez la tournée ! Versez 50 $ à chaque concurrent.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Partenaire fiable",
+  "texte": "Choisissez le concurrent qui ne vous a jamais laissé tomber : la banque vous verse 100 $ à chacun.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Partenaire peu fiable",
+  "texte": "Désignez le concurrent qui livre toujours en retard. Tous les autres joueurs, vous compris, reçoivent 50 $ de la banque, sauf lui.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Pénalité de retard",
+  "texte": "Désignez le concurrent qui ne respecte jamais ses délais : il verse 50 $ à chacun des autres joueurs, vous compris.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Marche arrière",
+  "texte": "Bip… bip… bip… le camion recule à quai. Reculez de 2 cases.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Erreur d'aiguillage",
+  "texte": "Votre colis est parti à Lugano au lieu de Lausanne ! Reculez de 4 cases.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Contrôle des connaissances",
+  "texte": "Le chef d'entrepôt veut vérifier vos acquis. Allez directement en Zone quarantaine, sans passer par GO ni toucher les 200 $.",
+  "action": "quarantaine",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Client exigeant",
+  "texte": "Le client teste votre service : 2 questions, zéro erreur ! Si vous répondez juste aux deux, la banque vous verse 100 $. Une seule erreur, et vous payez 100 $ à la banque.",
+  "action": "questions_2",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Gros client, gros enjeu",
+  "texte": "Un contrat énorme se joue sur 2 questions ! Si vous répondez juste aux deux, la banque vous verse 300 $. Une seule erreur, et vous payez 200 $ à la banque.",
+  "action": "questions_2",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Pari entre collègues",
+  "texte": "Vous pariez que vous connaissez la réponse ! Répondez juste à une question : un concurrent de votre choix vous verse 100 $.",
+  "action": "questions_1",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Petit pari",
+  "texte": "Un pari vite fait à la pause café ! Répondez juste à une question : un concurrent de votre choix vous verse 50 $.",
+  "action": "questions_1",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Frais d'exploitation",
+  "texte": "Électricité, chauffage, assurances : chaque site coûte ! Payez 50 $ à la banque par entreprise que vous possédez.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Ristourne de fin d'année",
+  "texte": "Votre voisin de droite est ravi de travailler avec vous : il vous verse 100 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Ristourne de fin d'année",
+  "texte": "Votre voisin de gauche est ravi de travailler avec vous : il vous verse 100 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Zéro réclamation",
+  "texte": "Pas une seule plainte de client ce mois-ci ! La banque vous verse 100 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraisons en retard",
+  "texte": "Vos camions sont arrivés après l'heure… chez tout le monde. Versez 100 $ à chaque concurrent.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "OPA hostile",
+  "texte": "Vous rachetez en douce les parts d'un concurrent ! Prenez-lui gratuitement une entreprise, sauf si elle fait partie d'un groupe complet.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Logisticien de l'année",
+  "texte": "Votre entrepôt remporte le prix d'excellence ! La banque vous verse 250 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Sortie de quarantaine",
+  "texte": "Votre formateur se porte garant de vous. Sortez de la Zone quarantaine sans répondre. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code_sortie_quarantaine",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Grève des transporteurs",
+  "texte": "Les chauffeurs ont posé les clés ! Vos deux voisins, à gauche et à droite, passent leur prochain tour.",
+  "action": "sauter_voisins",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Audit surprise",
+  "texte": "L'inspecteur débarque chez un concurrent de votre choix : il répond à une question. S'il se trompe, il vous verse 150 $. S'il répond juste, c'est vous qui lui versez 50 $.",
+  "action": "questions_1",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Inventaire tournant",
+  "texte": "Tout le monde compte ses palettes ! Tous les joueurs, vous compris, répondent chacun à une question. Chaque joueur qui se trompe paie 50 $ à la banque.",
+  "action": "questions_tous",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Chariot fou",
+  "texte": "Un chariot élévateur fonce dans l'allée ! Le pion le plus proche devant vous recule de 3 cases.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Cross-docking",
+  "texte": "La marchandise passe directement d'un quai à l'autre ! Lors d'une prochaine Carte Question, vous pouvez refuser la question et en tirer une autre. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code_autre_question",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Fusion-acquisition",
+  "texte": "Votre groupe s'agrandit ! Rachetez à un concurrent une de ses entreprises, au prix d'achat indiqué sur le titre. Il ne peut pas refuser, sauf si elle fait partie d'un groupe complet.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Hotline logistique",
+  "texte": "Allô, le support ? Lors d'une prochaine Carte Question, un joueur de votre choix peut vous aider à répondre. Si la réponse est juste, vous lui versez 50 $ pour le service. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Duel express",
+  "texte": "Défiez le joueur le plus riche ! Lisez la question à voix haute : le premier qui donne la bonne réponse reçoit 100 $ de l'autre. Si personne ne trouve, rien ne se passe.",
+  "action": "questions_1",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Robin des quais",
+  "texte": "Le joueur qui a le plus de liquidités verse 150 $ à celui qui en a le moins. Vous pouvez être l'un des deux !",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Flux tendu",
+  "texte": "Plus une minute à perdre ! À votre prochaine Carte Question, le chrono est réduit à 30 secondes. Si vous répondez juste quand même, la banque vous verse 100 $ en plus.",
+  "action": "flux_tendu",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Black Friday",
+  "texte": "Les commandes explosent ! Jusqu'à votre prochain tour, tous les frais logistiques encaissés sur vos entreprises sont doublés.",
+  "action": "black_friday",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Palette renversée",
+  "texte": "Votre marchandise est à terre ! Payez à la banque 10 % de vos liquidités, arrondis aux 50 $ supérieurs (par exemple 870 $ : vous payez 100 $).",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Code promo",
+  "texte": "Les commandes affluent chez vos concurrents, et vous en profitez ! Avant de tirer une Carte Question sur l'entreprise d'un concurrent, activez la carte : si vous répondez juste, le propriétaire vous verse le double des frais logistiques indiqués sur son titre. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code_promo",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Assurance marchandise",
+  "texte": "Votre assureur couvre les dégâts ! La prochaine fois que vous devez payer des frais logistiques, activez la carte : l'assurance paie à votre place et vous ne payez rien. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Seconde chance",
+  "texte": "Votre formateur vous accorde un rattrapage. Après une mauvaise réponse, activez la carte : une nouvelle question est tirée, et si vous répondez juste, la première erreur est effacée. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code_seconde_chance",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Exonération fiscale",
+  "texte": "Le canton salue vos efforts écologiques ! La prochaine fois que vous tombez sur l'Écotaxe, la Taxe RPLP ou la Taxe de transit, activez la carte : vous ne payez rien. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Prime de rendement",
+  "texte": "Vos sites tournent à plein régime ! La banque vous verse 50 $ par entreprise que vous possédez.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Contrat longue durée",
+  "texte": "Un client signe pour 3 ans ! Activez la carte lors de votre prochain passage par GO : vous touchez 400 $ au lieu de 200 $. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Fret retour",
+  "texte": "Votre camion ne rentre pas à vide ! Relancez les dés et rejouez tout de suite.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Expert reconnu",
+  "texte": "Votre réputation vous protège ! La prochaine fois que vous volez une question sur l'une de vos entreprises, activez la carte : si vous vous trompez, vous ne versez pas les 100 $ au joueur de passage. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Livraison sur mesure",
+  "texte": "Le client vous laisse choisir l'itinéraire ! Avancez jusqu'à la case de votre choix, sauf la Zone quarantaine. Si vous passez par GO, vous touchez les 200 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Remise fournisseur",
+  "texte": "Votre fournisseur vous fait un prix d'ami ! La prochaine entreprise que vous achetez, à la banque ou aux enchères, vous coûte 100 $ de moins. Activez la carte au moment de l'achat. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Cadeau client",
+  "texte": "Vos livraisons impeccables font des envieux, et vos concurrents tiennent à vous remercier ! Chaque concurrent vous verse 50 $.",
+  "action": "",
+  "exemplaires": 1
+ },
+ {
+  "titre": "Heures supplémentaires",
+  "texte": "Le chef vous accorde du temps en plus ! Activez la carte avant de tirer une Carte Question : le chrono est doublé (120 s au lieu de 60 s, 240 s au lieu de 120 s). La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "action": "code_heures_sup",
+  "exemplaires": 1
+ }
+]

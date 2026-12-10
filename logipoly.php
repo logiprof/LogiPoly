@@ -1,0 +1,113 @@
+<?php
+/**
+ * Plugin Name: LogiPoly – cartes numériques
+ * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de la banque LogiTour selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau. Nécessite l'extension LogiTour.
+ * Version: 1.0.0
+ * Requires at least: 6.5
+ * Requires PHP: 8.1
+ * Author: LogiProf – Fontes Carlos
+ * Text Domain: logipoly
+ * Plugin URI: https://github.com/logiprof/LogiPoly
+ * Update URI: https://github.com/logiprof/LogiPoly
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'LP_VERSION', '1.0.0' );
+define( 'LP_FILE', __FILE__ );
+define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
+define( 'LP_URL', plugin_dir_url( __FILE__ ) );
+
+require_once LP_DIR . 'includes/class-lp-updater.php';
+require_once LP_DIR . 'includes/class-lp-db.php';
+require_once LP_DIR . 'includes/class-lp-bank.php';
+require_once LP_DIR . 'includes/class-lp-game.php';
+require_once LP_DIR . 'includes/class-lp-draw.php';
+require_once LP_DIR . 'includes/class-lp-rest.php';
+require_once LP_DIR . 'includes/class-lp-front.php';
+require_once LP_DIR . 'includes/class-lp-admin.php';
+
+new LP_Updater( LP_FILE, LP_VERSION );
+
+register_activation_hook( __FILE__, array( 'LP_DB', 'activate' ) );
+register_deactivation_hook( __FILE__, 'flush_rewrite_rules' );
+
+add_action( 'plugins_loaded', array( 'LP_DB', 'maybe_upgrade' ) );
+add_action( 'rest_api_init', array( 'LP_REST', 'routes' ) );
+LP_Front::init();
+if ( is_admin() ) {
+	LP_Admin::init();
+}
+
+/**
+ * Réglages avec valeurs par défaut.
+ */
+function lp_settings() {
+	$defaults = array(
+		'chrono'          => 60,
+		'chrono_long'     => 120,
+		'expire_h'        => 4,
+		'quarantaine_max' => 3,
+		'quarantaine_prix' => 200,
+		'rate_per_min'    => 150,
+		'capability'      => 'edit_others_posts',
+	);
+	$saved = get_option( 'lp_settings', array() );
+	return wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
+}
+
+/**
+ * Couleurs des 6 pions.
+ */
+function lp_couleurs() {
+	return array(
+		'rouge'  => array( 'label' => 'Rouge', 'hex' => '#D64545' ),
+		'bleu'   => array( 'label' => 'Bleu', 'hex' => '#2F6FD6' ),
+		'vert'   => array( 'label' => 'Vert', 'hex' => '#2E9E5B' ),
+		'jaune'  => array( 'label' => 'Jaune', 'hex' => '#E0B000' ),
+		'violet' => array( 'label' => 'Violet', 'hex' => '#8A4DD0' ),
+		'noir'   => array( 'label' => 'Noir', 'hex' => '#3A3F47' ),
+	);
+}
+
+/**
+ * Actions automatiques possibles d'une carte Chance.
+ * Les actions « code… » gardent la carte dans la main du joueur.
+ */
+function lp_actions() {
+	return array(
+		''                        => array( 'label' => 'Aucune : on applique la consigne à la table', 'type' => 'immediate' ),
+		'sauter_voisins'          => array( 'label' => 'Les deux voisins passent leur prochain tour', 'type' => 'immediate' ),
+		'black_friday'            => array( 'label' => 'Bandeau Black Friday jusqu\'au prochain tour du joueur', 'type' => 'immediate' ),
+		'flux_tendu'              => array( 'label' => 'Prochaine question du joueur : chrono de 30 s', 'type' => 'immediate' ),
+		'quarantaine'             => array( 'label' => 'Le joueur va en quarantaine', 'type' => 'quarantaine' ),
+		'questions_1'             => array( 'label' => 'Tire 1 question', 'type' => 'question' ),
+		'questions_2'             => array( 'label' => 'Tire 2 questions', 'type' => 'question' ),
+		'questions_tous'          => array( 'label' => 'Tire 1 question pour chaque joueur', 'type' => 'question' ),
+		'code'                    => array( 'label' => 'Code à activer (rappel de la consigne)', 'type' => 'code' ),
+		'code_promo'              => array( 'label' => 'Code à activer : code promo sur la prochaine question', 'type' => 'code' ),
+		'code_heures_sup'         => array( 'label' => 'Code à activer : chrono doublé sur la prochaine question', 'type' => 'code' ),
+		'code_autre_question'     => array( 'label' => 'Code à activer : remplacer la question en cours', 'type' => 'code' ),
+		'code_seconde_chance'     => array( 'label' => 'Code à activer : nouvelle question après une erreur', 'type' => 'code' ),
+		'code_sortie_quarantaine' => array( 'label' => 'Code à activer : sortir de quarantaine', 'type' => 'code' ),
+	);
+}
+
+function lp_card_type( $action ) {
+	$a = lp_actions();
+	return $a[ (string) $action ]['type'] ?? 'immediate';
+}
+
+/**
+ * La banque de questions de LogiTour est-elle disponible ?
+ */
+function lp_logitour_ok() {
+	global $wpdb;
+	if ( ! class_exists( 'CM_DB' ) ) {
+		return false;
+	}
+	$t = $wpdb->prefix . 'cm_questions';
+	return (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) );
+}
