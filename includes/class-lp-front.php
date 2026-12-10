@@ -39,7 +39,6 @@ class LP_Front {
 		$cfg = array(
 			'rest'  => esc_url_raw( rest_url( LP_REST::NS ) ),
 			'code'  => isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : '', // phpcs:ignore
-			'badge' => LP_URL . 'assets/asfl.png',
 			'logo'  => LP_URL . 'assets/logo-sombre.png',
 		);
 		$v = LP_VERSION;
@@ -54,8 +53,8 @@ class LP_Front {
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>LogiPoly</title>
-<link rel="icon" href="<?php echo esc_url( LP_URL . 'assets/asfl.png' ); ?>">
-<link rel="apple-touch-icon" href="<?php echo esc_url( LP_URL . 'assets/asfl.png' ); ?>">
+<link rel="icon" href="<?php echo esc_url( LP_URL . 'assets/icone.png' ); ?>">
+<link rel="apple-touch-icon" href="<?php echo esc_url( LP_URL . 'assets/icone.png' ); ?>">
 <link rel="stylesheet" href="<?php echo esc_url( LP_URL . 'assets/app.css?v=' . $v ); ?>">
 </head>
 <body>

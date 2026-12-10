@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -31,6 +31,10 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.2.1 =
+* Le logo LogiPOLY s'affiche seul, sans le carré ASFL SVBL (appli, administration, fiches A5).
+* Nouvelle icône de l'appli sur l'écran d'accueil du téléphone.
 
 = 1.2.0 =
 * Banque de questions propre à LogiPoly : LogiTour n'est plus nécessaire. Copie unique du classement de LogiTour s'il est présent, ajout des nouvelles questions de Sensei (module lu dans la catégorie), import et export CSV, exclusion de questions.

@@ -63,7 +63,7 @@ class LP_Admin {
 	}
 
 	private static function header( $title, $sub = '' ) {
-		echo '<div class="wrap lp-wrap"><div class="lp-head"><div class="lp-logo"><img src="' . esc_url( LP_URL . 'assets/logo-sombre.png' ) . '" alt="logiPOLY" width="150" height="36"><img src="' . esc_url( LP_URL . 'assets/asfl.png' ) . '" alt="ASFL SVBL" width="34" height="33"></div><div><h1>' . esc_html( $title ) . '</h1>';
+		echo '<div class="wrap lp-wrap"><div class="lp-head"><div class="lp-logo"><img src="' . esc_url( LP_URL . 'assets/logo-sombre.png' ) . '" alt="logiPOLY" width="150" height="36"></div><div><h1>' . esc_html( $title ) . '</h1>';
 		if ( $sub ) {
 			echo '<p class="lp-sub">' . esc_html( $sub ) . '</p>';
 		}
@@ -274,15 +274,14 @@ class LP_Admin {
 		}
 		header( 'Content-Type: text/html; charset=utf-8' );
 		echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>LogiPoly – fiches des plateaux</title>';
-		echo '<style>@page{size:A5 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}.sheet{width:148mm;height:210mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always}.top{background:#23272D;color:#fff;padding:9mm 10mm 7mm;display:flex;align-items:center;justify-content:space-between}.logo{height:13mm;width:auto}.badge{width:15mm;height:auto}.body{flex:1;padding:8mm 10mm;display:flex;flex-direction:column;align-items:center;gap:5mm;text-align:center}.nom{font-size:13pt;font-weight:600;color:#4A4F57}.plateau{font-size:30pt;font-weight:800;line-height:1}.qr{width:72mm;height:72mm}.qr svg{width:100%;height:100%}.code{font-size:13pt}.code b{display:inline-block;margin-left:2mm;padding:1mm 4mm;border-radius:2mm;background:#FFE500;font-size:24pt;letter-spacing:3pt;font-weight:800}.how{font-size:10.5pt;color:#2B3036;line-height:1.4;max-width:118mm}.mods{margin-top:auto;font-size:9pt;color:#4A4F57;line-height:1.35;border-top:1px solid #ddd;padding-top:3mm;width:100%}.bar{height:5mm;background:#0E7C86}@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px}</style></head><body>';
+		echo '<style>@page{size:A5 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}.sheet{width:148mm;height:210mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always}.top{background:#23272D;color:#fff;padding:9mm 10mm 7mm;display:flex;align-items:center;justify-content:center}.logo{height:13mm;width:auto}.body{flex:1;padding:8mm 10mm;display:flex;flex-direction:column;align-items:center;gap:5mm;text-align:center}.nom{font-size:13pt;font-weight:600;color:#4A4F57}.plateau{font-size:30pt;font-weight:800;line-height:1}.qr{width:72mm;height:72mm}.qr svg{width:100%;height:100%}.code{font-size:13pt}.code b{display:inline-block;margin-left:2mm;padding:1mm 4mm;border-radius:2mm;background:#FFE500;font-size:24pt;letter-spacing:3pt;font-weight:800}.how{font-size:10.5pt;color:#2B3036;line-height:1.4;max-width:118mm}.mods{margin-top:auto;font-size:9pt;color:#4A4F57;line-height:1.35;border-top:1px solid #ddd;padding-top:3mm;width:100%}.bar{height:5mm;background:#0E7C86}@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px}</style></head><body>';
 		echo '<div class="noprint"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">Imprimer les fiches (A5)</button></div>';
-		$badge   = LP_URL . 'assets/asfl.png';
 		$modtext = $mods ? implode( ' · ', array_map( function ( $c ) use ( $titles ) {
 			return $c . ( isset( $titles[ $c ] ) ? ' ' . $titles[ $c ] : '' );
 		}, $mods ) ) : 'Tous les modules de la banque';
 		foreach ( $tables as $p ) {
 			$url = LP_Front::url( $p['code'] );
-			echo '<section class="sheet"><div class="top"><img class="logo" src="' . esc_url( LP_URL . 'assets/logo-sombre.png' ) . '" alt="logiPOLY"><img class="badge" src="' . esc_url( $badge ) . '" alt="ASFL SVBL"></div><div class="body">';
+			echo '<section class="sheet"><div class="top"><img class="logo" src="' . esc_url( LP_URL . 'assets/logo-sombre.png' ) . '" alt="logiPOLY"></div><div class="body">';
 			echo '<div class="nom">' . esc_html( $p['nom'] ) . '</div><div class="plateau">Plateau ' . (int) $p['table_no'] . '</div>';
 			echo '<div class="qr" data-qr="' . esc_attr( $url ) . '"></div>';
 			echo '<div class="code">Code du plateau <b>' . esc_html( $p['code'] ) . '</b></div>';

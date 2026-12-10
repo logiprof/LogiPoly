@@ -67,7 +67,7 @@
   /* ------------------------------------------------------------ Entrée */
 
   function logo(big) {
-    return '<img class="lp-logo-img' + (big ? ' big' : '') + '" src="' + esc(CFG.logo) + '" alt="logiPOLY"><img class="lp-badge" src="' + esc(CFG.badge) + '" alt="ASFL SVBL"' + (big ? '' : ' width="28"') + '>';
+    return '<img class="lp-logo-img' + (big ? ' big' : '') + '" src="' + esc(CFG.logo) + '" alt="logiPOLY">';
   }
   // Texte lisible sur la couleur du groupe (noir sur jaune, blanc sinon).
   function ink(hex) {
@@ -213,7 +213,7 @@
     if (meta.heures_sup) pills += '<span class="pill">Heures sup. : chrono doublé</span>';
     if (meta.flux_tendu) pills += '<span class="pill">Flux tendu : 30 s</span>';
     if (meta.proprietaire || Q.owner) pills += '<span class="pill">Le propriétaire répond</span>';
-    var h = '<div class="qscreen' + cls + '"><div class="qtop"><button class="icon-btn light" data-a="qback" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">' + esc(ctxTitle()) + '</span><img class="lp-badge" src="' + esc(CFG.badge) + '" alt="ASFL SVBL" width="32"></div>';
+    var h = '<div class="qscreen' + cls + '"><div class="qtop"><button class="icon-btn light" data-a="qback" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">' + esc(ctxTitle()) + '</span><span class="qsp" aria-hidden="true"></span></div>';
     var sub = q.theme && q.theme !== q.module_titre ? q.module_titre : '';
     h += '<div class="qinfo">' + ringHtml() + '<div class="who"><b>' + esc(who) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + pills + '</div></div>';
     h += '<div class="sheet"><div class="qhead"><div class="qcode"><small>' + esc(q.module || 'Module') + '</small><b>' + esc(q.repere || q.module || '—') + '</b></div><div class="qtheme"><small>Thème</small><b>' + esc(q.theme || q.module_titre || '') + '</b></div></div>';
@@ -258,7 +258,7 @@
 
   function viewChance() {
     var c = C.card, code = c.type === 'code';
-    var h = '<div class="qscreen chance"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">Carte Chance</span><img class="lp-badge" src="' + esc(CFG.badge) + '" alt="ASFL SVBL" width="32"></div><div style="height:12px"></div><div class="sheet">';
+    var h = '<div class="qscreen chance"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">Carte Chance</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">';
     h += '<article class="ccard' + (code ? ' keep' : '') + '"><div class="top">' + svg('bolt', code ? '#3D3200' : '#fff', 18) + esc(TYPE_LABEL[c.type] || 'Chance') + '</div><div class="body"><h2>' + esc(c.titre) + '</h2><p>' + esc(c.texte) + '</p></div></article>';
     if (C.msg) h += '<div class="result ok" role="status">' + esc(C.msg) + '</div>';
     h += '<div class="spacer"></div>';
@@ -306,7 +306,7 @@
 
   function viewTitles() {
     var m = me(), tit = m.titres || [];
-    var h = '<div class="qscreen quar"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">Mes titres de propriété</span><img class="lp-badge" src="' + esc(CFG.badge) + '" alt="ASFL SVBL" width="32"></div><div style="height:12px"></div><div class="sheet">';
+    var h = '<div class="qscreen quar"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">Mes titres de propriété</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">';
     h += '<button class="btn yellow full" data-a="buy">' + svg('plus', '#1B1E22', 18) + ' J\'ai acheté une entreprise</button>';
     h += tit.length ? tit.map(titleCard).join('') : '<p class="muted" style="margin:0">Aucun titre pour l\'instant. Quand tu achètes une entreprise, ajoute-la ici : sa carte s\'affiche avec ses frais.</p>';
     var others = (D.plateau || []).filter(function (o) { return o.joueur !== m.id; });
