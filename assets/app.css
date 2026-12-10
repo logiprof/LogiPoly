@@ -176,3 +176,17 @@ button{cursor:pointer}
 .title-card .rows div.sub{padding:4px 0;border-bottom:0;font-size:13px;color:#5A606A}
 .title-card .rows div.cur{padding:4px 0;border-bottom:0;font-size:13px;background:#FFF8CC;margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:6px}
 .title-card .acts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Banquier */
+.big.b{background:#FFE500;color:#1B1E22}.big.b .ic{background:rgba(27,30,34,.1)}
+.qscreen.bank{background:#FFE500}.qscreen.bank .qtop{color:#1B1E22}.qscreen.bank .icon-btn{border-color:#1B1E22}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1.5px solid #D7D4CC;border-radius:14px;cursor:pointer}
+.check input{width:22px;height:22px;margin:2px 0 0;accent-color:#1B1E22;flex:none}
+.check b{display:block;font-size:15px}.check small{display:block;font-size:12.5px;color:#5A606A;margin-top:2px}
+.check:has(input:checked){border-color:#1B1E22;background:#FFF8CC}
+.bk{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#FFE500;color:#1B1E22;font-size:11px;font-weight:700;vertical-align:middle}
+.sub-title{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-weight:700;font-size:14px}
+.sub-title i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.title-card .acts.one{grid-template-columns:1fr}
+.title-card .hint{margin:-4px 16px 12px;font-size:12px}
+.btn small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:2px}
+.btn:has(small){flex-direction:column;min-height:56px}

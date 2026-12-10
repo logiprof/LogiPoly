@@ -13,6 +13,7 @@
     bag: '<path d="M3 7h18l-2 13H5z"/><path d="M8 7a4 4 0 0 1 8 0"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
     skip: '<path d="M5 5l10 7-10 7zM19 5v14"/>',
     house: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 14h4v4H8zM12 14h4v4h-4zM10 10h4v4h-4z"/>'
   };
@@ -21,7 +22,7 @@
   var screen = 'join';
   var Q = null;          // question en cours d'affichage
   var C = null;          // carte Chance en cours d'affichage
-  var poll = null, tick = null, busy = false, lastSig = '';
+  var poll = null, tick = null, busy = false, lastSig = '', myTitles = null;
 
   function svg(n, color, w) {
     return '<svg aria-hidden="true" viewBox="0 0 24 24" width="' + (w || 22) + '" height="' + (w || 22) + '" fill="none" stroke="' + (color || '#fff') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>';
@@ -62,6 +63,7 @@
   function players() { return (D && D.joueurs) || []; }
   function player(id) { return players().filter(function (j) { return j.id === id; })[0]; }
   function myTurn() { return D && D.tour === me().id; }
+  function banker() { return players().filter(function (j) { return j.banquier; })[0]; }
   function hand(action) { return (me().main || []).filter(function (c) { return !action || c.action === action; }); }
 
   /* ------------------------------------------------------------ Entrée */
@@ -96,7 +98,7 @@
     var html = '<div class="join"><div class="hero">' + logo(true) + '<b class="disp" style="font-size:20px">' + esc(j.partie.nom) + '</b><span style="color:#C9CDD3">Plateau ' + esc(j.partie.table) + ' · ' + esc(j.partie.code) + '</span></div>';
     if ((j.joueurs || []).length) {
       html += '<div class="card"><p class="sec-title" style="margin:0 0 8px">Déjà sur le plateau</p><div class="list">' + j.joueurs.map(function (p) {
-        return '<button class="tline" data-a="reclaim" data-id="' + p.id + '" data-n="' + esc(p.prenom) + '"><span class="bar" style="background:' + esc(p.hex) + '"></span><span class="n">' + esc(p.prenom) + '</span><span class="r">C\'est moi</span></button>';
+        return '<button class="tline" data-a="reclaim" data-id="' + p.id + '" data-n="' + esc(p.prenom) + '"><span class="bar" style="background:' + esc(p.hex) + '"></span><span class="n">' + esc(p.prenom) + (p.banquier ? ' <span class="bk">banquier</span>' : '') + '</span><span class="r">C\'est moi</span></button>';
       }).join('') + '</div><p class="muted" style="margin:8px 0 0;font-size:12px">Tu as changé de téléphone ? Touche ton prénom pour reprendre ta place.</p></div>';
     }
     if (full) {
@@ -106,7 +108,7 @@
         j.couleurs.map(function (c) {
           var t = taken[c.key];
           return '<button type="button" class="color" role="radio" aria-checked="false" data-a="color" data-c="' + c.key + '"' + (t ? ' disabled aria-label="' + esc(c.label + ', pris par ' + t.prenom) + '"' : '') + '><i style="background:' + c.hex + '"></i>' + esc(c.label) + '</button>';
-        }).join('') + '</div></div><button class="btn dark full" type="submit">Entrer dans la partie</button></form>';
+        }).join('') + '</div></div>' + ((j.joueurs || []).some(function (p) { return p.banquier; }) ? '' : '<label class="check"><input type="checkbox" id="banquier"><span><b>Je suis le banquier</b><small>Tu vends les titres, tu gères les hypothèques, et tu joues aussi.</small></span></label>') + '<button class="btn dark full" type="submit">Entrer dans la partie</button></form>';
     }
     html += '<button class="linkbtn" data-a="leave">Changer de plateau</button></div>';
     return html;
@@ -121,7 +123,7 @@
 
   function chips() {
     return '<div class="chips">' + players().map(function (j) {
-      var note = j.quarantaine ? ' <em>· quarantaine</em>' : (j.sauter ? ' <em>· passe son tour</em>' : '');
+      var note = (j.banquier ? ' <em>· banquier</em>' : '') + (j.quarantaine ? ' <em>· quarantaine</em>' : (j.sauter ? ' <em>· passe son tour</em>' : ''));
       return '<span class="chip' + (j.id === D.tour ? ' now' : '') + (j.actif ? '' : ' off') + '"><i style="background:' + esc(j.hex) + '"></i>' + esc(j.prenom) + (j.moi ? ' (moi)' : '') + note + '</span>';
     }).join('') + '</div>';
   }
@@ -157,6 +159,8 @@
       h += '<button class="big q" data-a="question"><span class="ic">?</span><span><b>Carte Question</b><span>Case d\'une entreprise qui a un propriétaire</span></span></button>';
     }
     h += '<button class="big c" data-a="chance"><span class="ic">' + svg('bolt', '#fff', 24) + '</span><span><b>Carte Chance</b><span>Case Chance</span></span></button>';
+    if (m.banquier) h += '<button class="big b" data-a="bank"><span class="ic">' + svg('bank', '#1B1E22', 24) + '</span><span><b>Banque</b><span>Vendre un titre, hypothèques</span></span></button>';
+    else if (!banker()) h += '<div class="band warn">' + svg('bank', '#7A2236', 18) + '<span>Aucun banquier sur ce plateau. <button class="linkbtn" data-a="setbank">Désigner le banquier</button></span></div>';
     h += '<div class="row2"><button class="btn" data-a="qenter"' + (m.quarantaine ? ' disabled' : '') + '>Quarantaine</button><button class="btn dark" data-a="endturn"' + (mine ? '' : ' disabled') + '>Fin de mon tour</button></div>';
 
     var codes = m.main || [];
@@ -167,7 +171,7 @@
     h += '<p class="sec-title">Mes titres · ' + tit.length + ' <button class="linkbtn" data-a="titles">Tout voir</button></p>';
     h += tit.length ? '<div class="list">' + tit.map(function (t) {
       return '<button class="tline" data-a="titles"><span class="bar" style="background:' + esc(t.couleur) + '"></span>' + logoTag(t, 'sm') + '<span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.hypothequee ? 'Hypothéquée' : esc(t.frais) + ' $' + (t.complet ? ' ×2' : '')) + '</span></button>';
-    }).join('') + '</div>' : '<button class="btn full" data-a="buy">J\'ai acheté une entreprise</button>';
+    }).join('') + '</div>' : '<p class="muted" style="margin:0;font-size:13px">Quand tu achètes une entreprise, le banquier l\'ajoute ici.</p>';
 
     if ((D.journal || []).length) {
       h += '<p class="sec-title">Sur le plateau</p><div class="journal">' + D.journal.slice(0, 5).map(function (l) { return '<span>• ' + esc(l.texte) + '</span>'; }).join('') + '</div>';
@@ -301,14 +305,15 @@
     }
     return '<article class="title-card"><div class="top" style="background:' + esc(t.couleur) + ';color:' + ink(t.couleur) + '"><small>' + (t.type === 'service' ? 'Service complémentaire' : 'Titre de propriété' + (t.groupe ? ' · ' + esc(t.groupe) : '')) + '</small><b>' + esc(t.nom) + '</b>' + prog + '</div>' + (t.logo ? '<div class="tlogo' + (t.type === 'service' ? ' svc' : '') + '"><img src="' + esc(t.logo) + '" alt=""></div>' : '') +
       '<div class="rows">' + rows + '</div>' + (state ? '<div style="padding:0 16px 10px">' + state + '</div>' : '') +
-      '<div class="acts' + (t.type === 'service' ? ' two' : '') + '">' + (t.type === 'service' ? '' : '<button class="btn" data-a="tmort" data-id="' + t.possession + '" data-v="' + (t.hypothequee ? 'lever' : 'hypothequer') + '">' + (t.hypothequee ? 'Lever l\'hypothèque' : 'Hypothéquer') + '</button>') + '<button class="btn dark" data-a="tgive" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Céder</button><button class="btn" data-a="tback" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Rendre</button></div></article>';
+      '<div class="acts one"><button class="btn dark" data-a="tgive" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Céder à un joueur</button></div>' + (t.type === 'service' ? '' : '<p class="muted hint">Hypothéquer ou lever l\'hypothèque : va voir le banquier.</p>') + '</div></article>';
   }
 
   function viewTitles() {
     var m = me(), tit = m.titres || [];
     var h = '<div class="qscreen quar"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">Mes titres de propriété</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">';
-    h += '<button class="btn yellow full" data-a="buy">' + svg('plus', '#1B1E22', 18) + ' J\'ai acheté une entreprise</button>';
-    h += tit.length ? tit.map(titleCard).join('') : '<p class="muted" style="margin:0">Aucun titre pour l\'instant. Quand tu achètes une entreprise, ajoute-la ici : sa carte s\'affiche avec ses frais.</p>';
+    var bq = banker();
+    h += '<div class="band info">' + svg('bank', '#0B5F67', 18) + '<span>' + (m.banquier ? 'Tu es le banquier : tes propres achats se font aussi dans « Banque ».' : 'Le banquier' + (bq ? ' (' + esc(bq.prenom) + ')' : '') + ' ajoute ici les entreprises que tu achètes.') + '</span></div>';
+    h += tit.length ? tit.map(titleCard).join('') : '<p class="muted" style="margin:0">Aucun titre pour l\'instant.</p>';
     var others = (D.plateau || []).filter(function (o) { return o.joueur !== m.id; });
     if (others.length) {
       h += '<p class="sec-title">Chez les autres joueurs</p><div class="list">' + others.map(function (o) {
@@ -365,23 +370,93 @@
     });
   }
 
-  function buySheet() {
+  function groupsOf(list) {
+    var groups = {}, order = [];
+    list.forEach(function (t) { var g = t.type === 'service' ? 'Services complémentaires' : (t.groupe || 'Entreprises'); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(t); });
+    return order.map(function (g) { return { nom: g, items: groups[g] }; });
+  }
+
+  function viewBank() {
     var free = (D.catalogue || []).filter(function (t) { return t.libre; });
-    if (!free.length) { toast('Tous les titres du plateau ont déjà un propriétaire.'); return; }
-    var groups = {};
-    free.forEach(function (t) { var g = t.type === 'service' ? 'Services complémentaires' : (t.groupe || 'Entreprises'); (groups[g] = groups[g] || []).push(t); });
-    var html = '<h2>Quelle entreprise as-tu achetée ?</h2>';
-    Object.keys(groups).forEach(function (g) {
-      html += '<p class="sec-title">' + esc(g) + '</p><div class="list">' + groups[g].map(function (t) {
-        return '<button class="tline" data-t="' + t.id + '" data-n="' + esc(t.nom) + '"><span class="bar" style="background:' + esc(t.couleur) + '"></span>' + logoTag(t, 'sm') + '<span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.prix ? esc(t.prix) + ' $' : '') + '</span></button>';
+    var sold = D.plateau || [];
+    var h = '<div class="qscreen bank"><div class="qtop"><button class="icon-btn" data-a="home" aria-label="Retour au plateau">' + svg('back', '#1B1E22', 20) + '</button><span class="t">Banque</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">';
+    h += '<div class="band dark">' + svg('bank', '#FFE500', 18) + '<span>Garde l\'argent de la banque séparé de ta fortune personnelle.</span></div>';
+    h += '<button class="btn dark full" data-a="sell"' + (free.length ? '' : ' disabled') + '>' + svg('plus', '#FFE500', 18) + ' Vendre un titre · ' + free.length + ' libre' + (free.length > 1 ? 's' : '') + '</button>';
+    h += '<p class="muted" style="margin:0;font-size:13px">Le joueur refuse d\'acheter ? Mets l\'entreprise aux enchères, puis vends-la au gagnant pour le montant de son enchère.</p>';
+    h += '<p class="sec-title">Titres vendus · ' + sold.length + '</p>';
+    if (!sold.length) h += '<p class="muted" style="margin:0">Aucun titre vendu pour l\'instant.</p>';
+    players().forEach(function (j) {
+      var mine = sold.filter(function (o) { return o.joueur === j.id; });
+      if (!mine.length) return;
+      h += '<p class="sub-title"><i style="background:' + esc(j.hex) + '"></i>' + esc(j.prenom) + (j.moi ? ' (moi)' : '') + '</p><div class="list">' + mine.map(function (o) {
+        return '<button class="tline" data-a="banktitle" data-id="' + o.possession + '"><span class="bar" style="background:' + esc(o.couleur) + '"></span>' + logoTag(o, 'sm') + '<span class="n">' + esc(o.nom) + '</span><span class="r">' + (o.hypothequee ? '<span class="tag">Hypothéquée</span>' : (o.type === 'service' ? 'Service' : 'Hyp. ' + esc(o.valeur) + ' $')) + '</span></button>';
+      }).join('') + '</div>';
+    });
+    return h + '</div></div>';
+  }
+
+  function sellSheet() {
+    var free = (D.catalogue || []).filter(function (t) { return t.libre; });
+    var html = '<h2>Quel titre vends-tu ?</h2>';
+    groupsOf(free).forEach(function (g) {
+      html += '<p class="sec-title">' + esc(g.nom) + '</p><div class="list">' + g.items.map(function (t) {
+        return '<button class="tline" data-t="' + t.id + '"><span class="bar" style="background:' + esc(t.couleur) + '"></span>' + logoTag(t, 'sm') + '<span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.prix ? esc(t.prix) + ' $' : '') + '</span></button>';
       }).join('') + '</div>';
     });
     var m = modal(html + '<button class="btn full" data-close>Annuler</button>');
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
       var b = e.target.closest('[data-t]'); if (!b) return;
-      closeModal();
-      act('titre', { op: 'acheter', titre: parseInt(b.getAttribute('data-t'), 10) }, 'Titre ajouté : ' + b.getAttribute('data-n'), function () { go('titles'); });
+      var id = parseInt(b.getAttribute('data-t'), 10);
+      sellTo(free.filter(function (t) { return t.id === id; })[0]);
+    });
+  }
+
+  function sellTo(t) {
+    var cur = D.tour;
+    var m = modal('<h2>Vendre ' + esc(t.nom) + '</h2><p class="muted" style="margin:0;font-size:13px">Prix d\'achat : <b>' + esc(t.prix) + ' $</b> (ou le montant de l\'enchère). À quel joueur ?</p><div class="list">' + players().map(function (j) {
+      return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + (j.moi ? ' (moi)' : '') + '</span><span class="r">' + (j.id === cur ? 'joue maintenant' : '') + '</span></button>';
+    }).join('') + '</div><button class="btn full" data-close>Annuler</button>');
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      var b = e.target.closest('[data-p]'); if (!b) return;
+      closeModal(); act('titre', { op: 'vendre', titre: t.id, to: parseInt(b.getAttribute('data-p'), 10) });
+    });
+  }
+
+  function bankTitleSheet(pid) {
+    var o = (D.plateau || []).filter(function (x) { return x.possession === pid; })[0]; if (!o) return;
+    var fd = me().frais_dossier || 0, svc = o.type === 'service';
+    var html = '<h2>' + esc(o.nom) + '</h2><p class="muted" style="margin:0;font-size:13px">Propriétaire : <b>' + esc(o.prenom) + '</b>' + (svc ? '' : ' · valeur hypothécaire ' + esc(o.valeur) + ' $') + '</p>';
+    if (!svc && !o.hypothequee) html += '<button class="btn dark full" data-x="hypothequer">Hypothéquer<small>La banque verse ' + esc(o.valeur) + ' $ à ' + esc(o.prenom) + '</small></button>';
+    if (o.hypothequee) html += '<button class="btn dark full" data-x="lever">Lever l\'hypothèque<small>' + esc(o.prenom) + ' verse ' + esc(o.valeur + fd) + ' $ (' + esc(o.valeur) + ' $ + ' + esc(fd) + ' $ de frais)</small></button>';
+    html += '<button class="btn ko full" data-x="reprendre">Reprendre le titre<small>Faillite ou erreur de saisie</small></button><button class="btn ghost full" data-close>Fermer</button>';
+    var m = modal(html);
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      var x = e.target.closest('[data-x]'); if (!x) return;
+      var op = x.getAttribute('data-x');
+      if (op === 'reprendre') {
+        var c = modal('<h2>Reprendre ' + esc(o.nom) + ' ?</h2><p>Le titre quitte ' + esc(o.prenom) + ' et redevient libre à la vente.</p><button class="btn ko full" data-x="ok">Reprendre</button><button class="btn full" data-close>Annuler</button>');
+        c.addEventListener('click', function (ev) {
+          if (ev.target.closest('[data-close]')) { closeModal(); return; }
+          if (ev.target.closest('[data-x]')) { closeModal(); act('titre', { op: 'reprendre', possession: pid }); }
+        });
+        return;
+      }
+      closeModal(); act('titre', { op: op, possession: pid });
+    });
+  }
+
+  function bankerSheet() {
+    var bq = banker();
+    var m = modal('<h2>Qui est le banquier ?</h2><p class="muted" style="margin:0;font-size:13px">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p><div class="list">' + players().map(function (j) {
+      return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + (j.moi ? ' (moi)' : '') + '</span><span class="r">' + (bq && bq.id === j.id ? 'banquier' : '') + '</span></button>';
+    }).join('') + '</div><button class="btn full" data-close>Annuler</button>');
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      var b = e.target.closest('[data-p]'); if (!b) return;
+      closeModal(); act('tour', { op: 'banquier', joueur: parseInt(b.getAttribute('data-p'), 10) });
     });
   }
 
@@ -389,9 +464,10 @@
     var list = players();
     var m = modal('<h2>Ordre de jeu</h2><p class="muted" style="font-size:13px">Touche le joueur qui doit jouer maintenant, si l\'appli s\'est décalée par rapport au plateau.</p><div class="list">' + list.map(function (j) {
       return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.ordre) + '. ' + esc(j.prenom) + '</span><span class="r">' + (j.id === D.tour ? 'joue maintenant' : '') + '</span></button>';
-    }).join('') + '</div><button class="btn full" data-close>Fermer</button>');
+    }).join('') + '</div><p class="sec-title">Banquier</p><div class="list"><button class="tline" data-a="setbank"><span class="bar" style="background:#FFE500"></span><span class="n">' + (banker() ? esc(banker().prenom) : 'Aucun') + '</span><span class="r">Changer</span></button></div><button class="btn full" data-close>Fermer</button>');
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
+      if (e.target.closest('[data-a="setbank"]')) { closeModal(); bankerSheet(); return; }
       var b = e.target.closest('[data-p]'); if (!b) return;
       closeModal(); act('tour', { op: 'choisir', joueur: parseInt(b.getAttribute('data-p'), 10) });
     });
@@ -399,7 +475,8 @@
 
   function rulesSheet() {
     var m = modal('<h2>Règles et aide</h2><div class="rules">' +
-      '<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la à la banque, puis ajoute-la dans « Mes titres ». Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>' +
+      '<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>' +
+      '<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ' + esc(me().frais_dossier || 50) + ' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li></ul>' +
       '<h3>Chrono</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li></ul>' +
       '<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>' +
       '<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>' +
@@ -419,6 +496,7 @@
     else if (name === 'question') html = viewQuestion();
     else if (name === 'chance') html = viewChance();
     else if (name === 'titles') html = viewTitles();
+    else if (name === 'bank') html = viewBank();
     root.innerHTML = html;
     if (name === 'question') startTick();
     if (opt && opt.top !== false) window.scrollTo(0, 0);
@@ -430,7 +508,12 @@
     return api('state').then(function (d) {
       D = d;
       var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau]);
-      if ((screen === 'home' || screen === 'titles') && !document.querySelector('.modal') && (force || sig !== lastSig)) {
+      var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
+      if (myTitles) {
+        (d.moi.titres || []).forEach(function (t) { if (myTitles.indexOf(t.possession) < 0 && !d.moi.banquier) toast('Nouveau titre : ' + t.nom); });
+      }
+      myTitles = ids;
+      if ((screen === 'home' || screen === 'titles' || screen === 'bank') && !document.querySelector('.modal') && (force || sig !== lastSig)) {
         var y = window.scrollY; render(screen, { top: false }); window.scrollTo(0, y);
       }
       lastSig = sig;
@@ -503,7 +586,8 @@
       var prenom = document.getElementById('prenom').value.trim();
       if (!prenom) { toast('Écris ton prénom.'); return; }
       if (!sel) { toast('Choisis la couleur de ton pion.'); return; }
-      api('register', { code: S.code, prenom: prenom, couleur: sel.getAttribute('data-c') }).then(function (r) {
+      var bk = document.getElementById('banquier');
+      api('register', { code: S.code, prenom: prenom, couleur: sel.getAttribute('data-c'), banquier: !!(bk && bk.checked) }).then(function (r) {
         S.jeton = r.jeton; save(); enter();
       }).catch(function (err) { toast(err.message); if (err.status === 409) join(S.code); });
     }
@@ -529,7 +613,10 @@
       case 'rules': rulesSheet(); break;
       case 'home': C = null; Q = null; go('home'); refresh(true); break;
       case 'titles': go('titles'); break;
-      case 'buy': buySheet(); break;
+      case 'bank': go('bank'); break;
+      case 'sell': sellSheet(); break;
+      case 'banktitle': bankTitleSheet(id); break;
+      case 'setbank': bankerSheet(); break;
       case 'order': orderSheet(); break;
       case 'question': Q = null; drawQuestion('normal'); break;
       case 'resume': Q = { d: D.en_cours, at: Date.now() }; render('question'); break;
@@ -597,15 +684,7 @@
         Q = { seq: { card: card, total: labels.length, i: 0, labels: labels, results: [] } };
         drawQuestion('chance', labels[0]);
         break;
-      case 'tmort': act('titre', { op: b.getAttribute('data-v'), possession: id }); break;
       case 'tgive': pickPlayer('Céder ' + b.getAttribute('data-n') + ' à…', function (to) { act('titre', { op: 'ceder', possession: id, to: to }, 'Titre cédé.'); }); break;
-      case 'tback':
-        var rm = modal('<h2>Rendre ' + esc(b.getAttribute('data-n')) + ' ?</h2><p>Le titre retourne à la banque et peut être racheté. À utiliser aussi pour corriger une erreur de saisie.</p><button class="btn ko full" data-x="ok">Rendre à la banque</button><button class="btn full" data-close>Annuler</button>');
-        rm.addEventListener('click', function (ev) {
-          if (ev.target.closest('[data-close]')) { closeModal(); return; }
-          if (ev.target.closest('[data-x]')) { closeModal(); act('titre', { op: 'rendre', possession: id }, 'Titre rendu à la banque.'); }
-        });
-        break;
     }
   });
 

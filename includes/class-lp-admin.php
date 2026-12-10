@@ -779,6 +779,7 @@ class LP_Admin {
 			'chrono_long'      => array( 'Chrono d’une question de Maths ou de charge 3 (secondes)', 10, 900 ),
 			'quarantaine_max'  => array( 'Durée maximale de la quarantaine (tours)', 1, 9 ),
 			'quarantaine_prix' => array( 'Prix pour sortir de quarantaine ($)', 0, 5000 ),
+			'frais_dossier'    => array( 'Frais de dossier pour lever une hypothèque ($)', 0, 5000 ),
 			'expire_h'         => array( 'Durée d’ouverture d’une partie (heures)', 1, 72 ),
 			'rate_per_min'     => array( 'Requêtes par minute et par téléphone', 30, 1000 ),
 		);
@@ -800,7 +801,7 @@ class LP_Admin {
 		}
 		check_admin_referer( 'lp_save_settings' );
 		$s = lp_settings();
-		foreach ( array( 'chrono', 'chrono_long', 'quarantaine_max', 'quarantaine_prix', 'expire_h', 'rate_per_min' ) as $k ) {
+		foreach ( array( 'chrono', 'chrono_long', 'quarantaine_max', 'quarantaine_prix', 'frais_dossier', 'expire_h', 'rate_per_min' ) as $k ) {
 			if ( isset( $_POST[ $k ] ) ) {
 				$s[ $k ] = max( 0, (int) $_POST[ $k ] );
 			}
@@ -831,7 +832,8 @@ class LP_Admin {
 				'<strong>Le propriétaire veut répondre</strong> : le joueur touche « Le propriétaire répond » et lui passe son téléphone.',
 				'<strong>Case Chance</strong> : « Carte Chance ». Une carte ne ressort qu’une fois le paquet épuisé, au maximum 2 fois par partie. Les cartes à activer restent dans le téléphone du joueur, qui peut les céder.',
 				'<strong>Zone quarantaine</strong> : le bouton Quarantaine met le joueur en quarantaine ; à son tour suivant, une question lui permet de sortir.',
-				'<strong>Achat d’une entreprise</strong> : « Mes titres » › « J’ai acheté une entreprise ». Le titre s’affiche avec ses frais, doublés quand le groupe est complet.',
+				'<strong>Banquier</strong> : à l’inscription, un joueur coche « Je suis le banquier » (modifiable dans « Ordre de jeu »). Il joue aussi. Son bouton « Banque » lui sert à vendre les titres (au prix ou après enchères), hypothéquer, lever une hypothèque (valeur + frais de dossier, voir Réglages) et reprendre un titre en cas de faillite.',
+				'<strong>Achat d’une entreprise</strong> : le banquier vend le titre au joueur dans l’appli ; il s’affiche chez le joueur avec ses frais, doublés quand le groupe est complet. Les joueurs se cèdent eux-mêmes leurs titres.',
 			),
 			'Après la partie' => array(
 				'Mes parties › Résultats : réussite par plateau, questions ratées et export CSV.',

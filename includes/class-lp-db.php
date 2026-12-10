@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '3';
+	const DB_VERSION = '4';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -65,6 +65,7 @@ class LP_DB {
 			sauter tinyint(3) unsigned NOT NULL DEFAULT 0,
 			quarantaine tinyint(3) unsigned NOT NULL DEFAULT 0,
 			q_attente tinyint(1) NOT NULL DEFAULT 0,
+			banquier tinyint(1) NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
 			vu datetime DEFAULT NULL,
 			PRIMARY KEY  (id),

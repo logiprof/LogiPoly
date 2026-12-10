@@ -5,6 +5,7 @@ Le plateau, les pions, les dés, les billets et les titres physiques restent sur
 
 - **Cartes Question** tirées de la banque de questions de LogiPoly (questions Sensei classées par module), sans répétition sur un plateau.
 - **Cartes Chance** modifiables (61 cartes au départ), avec effets automatiques et codes à activer.
+- **Banquier** (un joueur) : vente des titres, hypothèques.
 - **Quarantaine**, **titres de propriété** (frais doublés pour un groupe complet), ordre de jeu.
 - 6 joueurs par plateau, sans compte. Une fiche A5 avec QR code par plateau.
 

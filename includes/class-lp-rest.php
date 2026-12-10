@@ -130,6 +130,7 @@ class LP_REST {
 				'sauter'      => (int) $j['sauter'],
 				'titres'      => $nt[ (int) $j['id'] ] ?? 0,
 				'codes'       => $codes[ (int) $j['id'] ] ?? 0,
+				'banquier'    => (bool) (int) $j['banquier'],
 				'moi'         => (int) $j['id'] === (int) $me_id,
 				'actif'       => $j['vu'] && strtotime( $j['vu'] . ' UTC' ) > time() - 90,
 			);
@@ -163,7 +164,7 @@ class LP_REST {
 		if ( is_wp_error( $p ) ) {
 			return $p;
 		}
-		$j = LP_Game::add( $p, (string) $req->get_param( 'prenom' ), sanitize_key( (string) $req->get_param( 'couleur' ) ) );
+		$j = LP_Game::add( $p, (string) $req->get_param( 'prenom' ), sanitize_key( (string) $req->get_param( 'couleur' ) ), (bool) $req->get_param( 'banquier' ) );
 		if ( is_wp_error( $j ) ) {
 			return $j;
 		}
@@ -215,6 +216,11 @@ class LP_REST {
 		$plateau = array();
 		foreach ( $pos as $o ) {
 			$plateau[] = array(
+				'possession'  => (int) $o['possession_id'],
+				'titre'       => (int) $o['id'],
+				'prix'        => (int) $o['prix'],
+				'valeur'      => (int) $o['hypotheque'],
+				'groupe'      => $o['groupe'],
 				'nom'         => $o['nom'],
 				'couleur'     => $o['couleur'],
 				'logo'        => LP_DB::logo_url( $o['logo'] ?? '' ),
@@ -240,10 +246,12 @@ class LP_REST {
 					'id'          => (int) $j['id'],
 					'prenom'      => $j['prenom'],
 					'couleur'     => $j['couleur'],
+					'banquier'    => (bool) (int) $j['banquier'],
 					'quarantaine' => $q,
 					'q_attente'   => (bool) (int) $j['q_attente'],
 					'peut_payer'  => $q >= 3 || ( $q > 1 && $q >= (int) $s['quarantaine_max'] ),
 					'prix_sortie' => (int) $s['quarantaine_prix'],
+					'frais_dossier' => (int) $s['frais_dossier'],
 					'q_max'       => (int) $s['quarantaine_max'],
 					'sauter'      => (int) $j['sauter'],
 					'main'        => LP_Game::main( $j['id'] ),
@@ -492,6 +500,10 @@ class LP_REST {
 		if ( ! $cur ) {
 			return new WP_Error( 'lp_tour', 'Aucun joueur sur le plateau.', array( 'status' => 400 ) );
 		}
+		if ( 'banquier' === $op ) {
+			$to = LP_Game::set_banquier( $p, $j, (int) $req->get_param( 'joueur' ) );
+			return is_wp_error( $to ) ? $to : self::out( array( 'ok' => true, 'message' => $to['prenom'] . ' est le banquier.' ) );
+		}
 		if ( 'choisir' === $op ) {
 			$to = LP_Game::joueur( (int) $req->get_param( 'joueur' ) );
 			if ( ! $to || (int) $to['partie_id'] !== (int) $p['id'] ) {
@@ -536,12 +548,12 @@ class LP_REST {
 		}
 		list( $p, $j ) = $m;
 		$op = sanitize_key( (string) $req->get_param( 'op' ) );
-		if ( 'acheter' === $op ) {
-			$r = LP_Game::buy( $p, $j, (int) $req->get_param( 'titre' ) );
+		if ( 'vendre' === $op ) {
+			$r = LP_Game::sell( $p, $j, (int) $req->get_param( 'titre' ), (int) $req->get_param( 'to' ) );
 		} else {
 			$r = LP_Game::title_action( $p, $j, (int) $req->get_param( 'possession' ), $op, (int) $req->get_param( 'to' ) );
 		}
-		return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true ) );
+		return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true, 'message' => $r ) );
 	}
 
 	public static function r_quitter( WP_REST_Request $req ) {

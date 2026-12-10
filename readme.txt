@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -15,7 +15,8 @@ Le plateau, les pions, les dés, les billets et les titres physiques restent sur
 * Effets automatiques : tours sautés, Black Friday, Flux tendu, quarantaine, cartes qui font tirer des questions.
 * Codes à activer : les cartes à garder restent dans le téléphone du joueur, qui les active ou les cède.
 * Zone quarantaine : question pour sortir, sortie payante après 2 échecs, 3 tours au maximum.
-* Titres de propriété : le joueur ajoute les entreprises achetées ; l'appli affiche prix, frais (doublés si le groupe est complet), hypothèque, et permet de céder un titre.
+* Banquier : un joueur, qui joue aussi, vend les titres et gère les hypothèques depuis son téléphone.
+* Titres de propriété : affichés chez le joueur avec prix, frais (doublés si le groupe est complet) et hypothèque ; les joueurs se cèdent leurs titres entre eux.
 * 6 joueurs au maximum par plateau, sans compte : prénom et couleur du pion. L'appli indique à qui c'est le tour.
 * Une fiche A5 par plateau avec QR code et code de 4 lettres. Résultats par partie et export CSV.
 
@@ -31,6 +32,10 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.3.0 =
+* Banquier : case « Je suis le banquier » à l'inscription, modifiable dans « Ordre de jeu ». Son écran « Banque » sert à vendre les titres, hypothéquer, lever une hypothèque (valeur + frais de dossier, 50 $ par défaut) et reprendre un titre.
+* Les joueurs n'ajoutent plus eux-mêmes leurs titres ; ils reçoivent un avis quand le banquier leur en vend un.
 
 = 1.2.1 =
 * Le logo LogiPOLY s'affiche seul, sans le carré ASFL SVBL (appli, administration, fiches A5).
