@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -148,6 +148,7 @@ class LP_DB {
 			frais int(11) NOT NULL DEFAULT 0,
 			hypotheque int(11) NOT NULL DEFAULT 0,
 			bareme varchar(190) NOT NULL DEFAULT '',
+			logo varchar(255) NOT NULL DEFAULT '',
 			actif tinyint(1) NOT NULL DEFAULT 1,
 			ordre int(11) NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id)
@@ -164,12 +165,25 @@ class LP_DB {
 		if ( ! (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::t( 'cartes' ) ) ) { // phpcs:ignore
 			self::import_cards( self::default_cards() );
 		}
-		if ( ! get_option( 'lp_titres_seeded' ) && ! (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::t( 'titres' ) ) ) { // phpcs:ignore
-			$file = LP_DIR . 'data/titres.json';
-			$rows = file_exists( $file ) ? json_decode( file_get_contents( $file ), true ) : array();
-			self::import_titles( is_array( $rows ) ? $rows : array() );
-			update_option( 'lp_titres_seeded', 1 );
+		$tt    = self::t( 'titres' );
+		$count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $tt" ); // phpcs:ignore
+		// Version 1.0.0 : 13 titres provisoires à 0 $. On les remplace par les vrais titres du plateau, s'ils n'ont pas été modifiés.
+		$v1          = array( 'Amazon', 'Brenntag', 'Conforama', 'COOP', 'Hornbach', 'La Poste', 'Planzer', 'TNT', 'Port maritime', 'Dédouanement', 'Terminal pour conteneur', 'Centre courrier', 'Transbordement' );
+		$names       = (array) $wpdb->get_col( "SELECT nom FROM $tt" ); // phpcs:ignore
+		$placeholder = $count && ! array_diff( $names, $v1 );
+		if ( (int) get_option( 'lp_titres_seeded' ) < 2 && ( ! $count || $placeholder ) ) {
+			if ( $placeholder ) {
+				$wpdb->query( "DELETE FROM $tt" ); // phpcs:ignore
+			}
+			self::import_titles( self::default_titles() );
 		}
+		update_option( 'lp_titres_seeded', 2 );
+	}
+
+	public static function default_titles() {
+		$file = LP_DIR . 'data/titres.json';
+		$rows = file_exists( $file ) ? json_decode( file_get_contents( $file ), true ) : array();
+		return is_array( $rows ) ? $rows : array();
 	}
 
 	public static function default_cards() {
@@ -239,8 +253,27 @@ class LP_DB {
 			'frais'      => max( 0, (int) ( $r['frais'] ?? 0 ) ),
 			'hypotheque' => max( 0, (int) ( $r['hypotheque'] ?? 0 ) ),
 			'bareme'     => preg_replace( '/[^0-9,]/', '', str_replace( ';', ',', (string) ( $r['bareme'] ?? '' ) ) ),
+			'logo'       => self::clean_logo( (string) ( $r['logo'] ?? '' ) ),
 			'actif'      => isset( $r['actif'] ) ? ( (int) $r['actif'] ? 1 : 0 ) : 1,
 		);
+	}
+
+	/**
+	 * Logo d'un titre : icône livrée avec l'extension (services/…png) ou adresse d'une image.
+	 */
+	public static function clean_logo( $v ) {
+		$v = trim( $v );
+		if ( preg_match( '#^services/[a-z0-9-]+\.png$#', $v ) ) {
+			return $v;
+		}
+		return preg_match( '#^https?://#i', $v ) ? esc_url_raw( $v ) : '';
+	}
+
+	public static function logo_url( $v ) {
+		if ( '' === (string) $v ) {
+			return '';
+		}
+		return 0 === strpos( $v, 'services/' ) ? LP_URL . 'assets/' . $v : $v;
 	}
 
 	public static function cards( $active_only = false ) {

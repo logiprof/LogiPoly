@@ -67,7 +67,19 @@
   /* ------------------------------------------------------------ Entrée */
 
   function logo(big) {
-    return '<div class="lp-logo"><span class="l">logi</span><span class="p">POLY</span></div><img class="lp-badge" src="' + esc(CFG.badge) + '" alt="ASFL SVBL"' + (big ? '' : ' width="28"') + '>';
+    return '<img class="lp-logo-img' + (big ? ' big' : '') + '" src="' + esc(CFG.logo) + '" alt="logiPOLY"><img class="lp-badge" src="' + esc(CFG.badge) + '" alt="ASFL SVBL"' + (big ? '' : ' width="28"') + '>';
+  }
+  // Texte lisible sur la couleur du groupe (noir sur jaune, blanc sinon).
+  function ink(hex) {
+    var h = String(hex || '#888').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var n = parseInt(h, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    var L = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    var lum = 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b);
+    return lum > 0.4 ? '#1B1E22' : '#fff';
+  }
+  function logoTag(t, cls) {
+    if (!t.logo) return '';
+    return '<span class="lg ' + (cls || '') + (t.type === 'service' ? ' svc' : '') + '"><img src="' + esc(t.logo) + '" alt="" loading="lazy"></span>';
   }
 
   function viewJoin(opt) {
@@ -154,7 +166,7 @@
     var tit = m.titres || [];
     h += '<p class="sec-title">Mes titres · ' + tit.length + ' <button class="linkbtn" data-a="titles">Tout voir</button></p>';
     h += tit.length ? '<div class="list">' + tit.map(function (t) {
-      return '<button class="tline" data-a="titles"><span class="bar" style="background:' + esc(t.couleur) + '"></span><span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.hypothequee ? 'Hypothéquée' : esc(t.frais) + ' $' + (t.complet ? ' ×2' : '')) + '</span></button>';
+      return '<button class="tline" data-a="titles"><span class="bar" style="background:' + esc(t.couleur) + '"></span>' + logoTag(t, 'sm') + '<span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.hypothequee ? 'Hypothéquée' : esc(t.frais) + ' $' + (t.complet ? ' ×2' : '')) + '</span></button>';
     }).join('') + '</div>' : '<button class="btn full" data-a="buy">J\'ai acheté une entreprise</button>';
 
     if ((D.journal || []).length) {
@@ -271,21 +283,25 @@
   function titleCard(t) {
     var rows = '<div><span>Prix d\'achat</span><b>' + esc(t.prix) + ' $</b></div>';
     if (t.type === 'service') {
-      rows += '<div><span>Frais à encaisser</span><b>' + esc(t.frais) + ' $</b></div><div><span>Services possédés</span><b>' + esc(t.groupe_possedes) + ' sur 5</b></div>';
+      rows += '<div><span>Prestations à encaisser</span><b>' + esc(t.frais) + ' $</b></div>';
+      String(t.bareme || '').split(',').forEach(function (v, i) {
+        if (v) rows += '<div class="' + (i + 1 === t.groupe_possedes ? 'cur' : 'sub') + '"><span>' + (i + 1) + ' service' + (i ? 's' : '') + ' possédé' + (i ? 's' : '') + '</span><b>' + esc(v) + ' $</b></div>';
+      });
     } else {
-      rows += '<div><span>Frais logistiques</span><b>' + esc(t.frais_base) + ' $</b></div><div><span>Groupe complet</span><b>' + esc(t.frais_base * 2) + ' $</b></div>';
+      rows += '<div><span>Prestations en cas de mauvaise réponse</span><b>' + esc(t.frais_base) + ' $</b></div><div><span>Groupe complet</span><b>' + esc(t.frais_base * 2) + ' $</b></div>';
+      rows += '<div><span>Valeur hypothécaire</span><b>' + esc(t.hypotheque) + ' $</b></div>';
     }
-    rows += '<div><span>Valeur hypothécaire</span><b>' + esc(t.hypotheque) + ' $</b></div>';
     var state = t.hypothequee ? '<span class="tag">Hypothéquée : aucun frais</span>' : (t.complet ? '<span class="tag ok">Groupe complet : frais doublés</span>' : '');
     var prog = '';
     if (t.type !== 'service' && t.groupe_total > 1) {
       prog = '<div class="progress" style="grid-template-columns:repeat(' + t.groupe_total + ',1fr)" aria-label="' + t.groupe_possedes + ' sur ' + t.groupe_total + ' du groupe">';
-      for (var i = 0; i < t.groupe_total; i++) prog += '<span style="background:' + (i < t.groupe_possedes ? esc(t.couleur) : '#D9DCE1') + '"></span>';
+      var on = ink(t.couleur) === '#fff' ? 'rgba(255,255,255,.95)' : 'rgba(27,30,34,.85)', off = ink(t.couleur) === '#fff' ? 'rgba(255,255,255,.3)' : 'rgba(27,30,34,.2)';
+      for (var i = 0; i < t.groupe_total; i++) prog += '<span style="background:' + (i < t.groupe_possedes ? on : off) + '"></span>';
       prog += '</div>';
     }
-    return '<article class="title-card"><div class="top" style="background:' + esc(t.couleur) + '"><small>' + (t.type === 'service' ? 'Service complémentaire' : 'Titre de propriété' + (t.groupe ? ' · ' + esc(t.groupe) : '')) + '</small><b>' + esc(t.nom) + '</b>' + prog + '</div>' +
+    return '<article class="title-card"><div class="top" style="background:' + esc(t.couleur) + ';color:' + ink(t.couleur) + '"><small>' + (t.type === 'service' ? 'Service complémentaire' : 'Titre de propriété' + (t.groupe ? ' · ' + esc(t.groupe) : '')) + '</small><b>' + esc(t.nom) + '</b>' + prog + '</div>' + (t.logo ? '<div class="tlogo' + (t.type === 'service' ? ' svc' : '') + '"><img src="' + esc(t.logo) + '" alt=""></div>' : '') +
       '<div class="rows">' + rows + '</div>' + (state ? '<div style="padding:0 16px 10px">' + state + '</div>' : '') +
-      '<div class="acts"><button class="btn" data-a="tmort" data-id="' + t.possession + '" data-v="' + (t.hypothequee ? 'lever' : 'hypothequer') + '">' + (t.hypothequee ? 'Lever l\'hypothèque' : 'Hypothéquer') + '</button><button class="btn dark" data-a="tgive" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Céder</button><button class="btn" data-a="tback" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Rendre</button></div></article>';
+      '<div class="acts' + (t.type === 'service' ? ' two' : '') + '">' + (t.type === 'service' ? '' : '<button class="btn" data-a="tmort" data-id="' + t.possession + '" data-v="' + (t.hypothequee ? 'lever' : 'hypothequer') + '">' + (t.hypothequee ? 'Lever l\'hypothèque' : 'Hypothéquer') + '</button>') + '<button class="btn dark" data-a="tgive" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Céder</button><button class="btn" data-a="tback" data-id="' + t.possession + '" data-n="' + esc(t.nom) + '">Rendre</button></div></article>';
   }
 
   function viewTitles() {
@@ -296,7 +312,7 @@
     var others = (D.plateau || []).filter(function (o) { return o.joueur !== m.id; });
     if (others.length) {
       h += '<p class="sec-title">Chez les autres joueurs</p><div class="list">' + others.map(function (o) {
-        return '<div class="tline"><span class="bar" style="background:' + esc(o.couleur) + '"></span><span class="n">' + esc(o.nom) + '</span><span class="r">' + esc(o.prenom) + (o.hypothequee ? ' · hypothéquée' : '') + '</span></div>';
+        return '<div class="tline"><span class="bar" style="background:' + esc(o.couleur) + '"></span>' + logoTag(o, 'sm') + '<span class="n">' + esc(o.nom) + '</span><span class="r">' + esc(o.prenom) + (o.hypothequee ? ' · hypothéquée' : '') + '</span></div>';
       }).join('') + '</div>';
     }
     return h + '</div></div>';
@@ -357,7 +373,7 @@
     var html = '<h2>Quelle entreprise as-tu achetée ?</h2>';
     Object.keys(groups).forEach(function (g) {
       html += '<p class="sec-title">' + esc(g) + '</p><div class="list">' + groups[g].map(function (t) {
-        return '<button class="tline" data-t="' + t.id + '" data-n="' + esc(t.nom) + '"><span class="bar" style="background:' + esc(t.couleur) + '"></span><span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.prix ? esc(t.prix) + ' $' : '') + '</span></button>';
+        return '<button class="tline" data-t="' + t.id + '" data-n="' + esc(t.nom) + '"><span class="bar" style="background:' + esc(t.couleur) + '"></span>' + logoTag(t, 'sm') + '<span class="n">' + esc(t.nom) + '</span><span class="r">' + (t.prix ? esc(t.prix) + ' $' : '') + '</span></button>';
       }).join('') + '</div>';
     });
     var m = modal(html + '<button class="btn full" data-close>Annuler</button>');

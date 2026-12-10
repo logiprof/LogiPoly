@@ -208,6 +208,7 @@ class LP_REST {
 				'couleur' => $t['couleur'],
 				'type'    => $t['type'],
 				'prix'    => (int) $t['prix'],
+				'logo'    => LP_DB::logo_url( $t['logo'] ?? '' ),
 				'libre'   => empty( $owned[ (int) $t['id'] ] ),
 			);
 		}
@@ -216,6 +217,8 @@ class LP_REST {
 			$plateau[] = array(
 				'nom'         => $o['nom'],
 				'couleur'     => $o['couleur'],
+				'logo'        => LP_DB::logo_url( $o['logo'] ?? '' ),
+				'type'        => $o['type'],
 				'joueur'      => (int) $o['joueur_id'],
 				'prenom'      => $names[ (int) $o['joueur_id'] ] ?? '',
 				'hypothequee' => (bool) (int) $o['hypotheque_flag'],

@@ -426,6 +426,7 @@ class LP_Game {
 				'frais'      => $frais,
 				'hypotheque' => (int) $o['hypotheque'],
 				'bareme'     => $o['bareme'],
+				'logo'       => LP_DB::logo_url( $o['logo'] ?? '' ),
 				'hypothequee' => (bool) (int) $o['hypotheque_flag'],
 				'groupe_total' => $total,
 				'groupe_possedes' => $owned,
@@ -462,7 +463,7 @@ class LP_Game {
 
 	private static function own_possession( $p, $j, $possession_id ) {
 		global $wpdb;
-		return $wpdb->get_row( $wpdb->prepare( 'SELECT o.*, t.nom FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.id = %d AND o.partie_id = %d AND o.joueur_id = %d', $possession_id, $p['id'], $j['id'] ), ARRAY_A ); // phpcs:ignore
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT o.*, t.nom, t.type FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.id = %d AND o.partie_id = %d AND o.joueur_id = %d', $possession_id, $p['id'], $j['id'] ), ARRAY_A ); // phpcs:ignore
 	}
 
 	public static function title_action( $p, $j, $possession_id, $what, $to_id = 0 ) {
@@ -474,6 +475,9 @@ class LP_Game {
 		$t = LP_DB::t( 'possessions' );
 		switch ( $what ) {
 			case 'hypothequer':
+				if ( 'service' === $o['type'] ) {
+					return new WP_Error( 'lp_titre', 'Les services complémentaires ne sont pas hypothécables.', array( 'status' => 400 ) );
+				}
 				$wpdb->update( $t, array( 'hypotheque' => 1 ), array( 'id' => $o['id'] ) );
 				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' hypothèque ' . $o['nom'] . '.' );
 				break;

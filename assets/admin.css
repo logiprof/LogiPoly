@@ -36,3 +36,8 @@
 .lp-mod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 16px}
 .lp-mod{font-weight:400!important}
 .lp-list li{margin-bottom:8px;line-height:1.5}
+.lp-logo{gap:10px;padding:10px 14px}
+.lp-logo img:first-child{height:36px;width:auto}
+.lp-logo-mini{height:22px;width:auto;max-width:70px;object-fit:contain;vertical-align:middle;margin-right:8px}
+.lp-logo-prev{max-height:60px;max-width:220px;margin-top:8px;padding:6px;border:1px solid #E2E0DA;border-radius:8px;background:#fff}
+.lp-logo-mini.dark,.lp-logo-prev.dark{background:#23272D;border-radius:4px;padding:2px}

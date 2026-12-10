@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -31,6 +31,12 @@ Nécessite l'extension LogiTour (banque de questions) et Sensei LMS (questions).
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.1.0 =
+* Les 22 titres de propriété et les 5 services complémentaires du plateau (prix, prestations, valeur hypothécaire, groupes de couleur).
+* Logos des entreprises : import d'un zip dans Titres de propriété, affichage dans l'appli. Icônes des services incluses.
+* Nouveau logo logiPOLY dans l'appli, l'administration et les fiches A5.
+* Les services complémentaires ne sont plus hypothécables.
 
 = 1.0.0 =
 * Première version.

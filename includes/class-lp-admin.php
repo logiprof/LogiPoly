@@ -13,7 +13,7 @@ class LP_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice_logitour' ) );
-		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'save_settings' );
+		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings' );
 		foreach ( $posts as $a ) {
 			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
 		}
@@ -62,7 +62,7 @@ class LP_Admin {
 	}
 
 	private static function header( $title, $sub = '' ) {
-		echo '<div class="wrap lp-wrap"><div class="lp-head"><div class="lp-logo"><span class="lp-logi">logi</span><span class="lp-poly">POLY</span><img src="' . esc_url( LP_URL . 'assets/asfl.png' ) . '" alt="ASFL SVBL" width="34" height="33"></div><div><h1>' . esc_html( $title ) . '</h1>';
+		echo '<div class="wrap lp-wrap"><div class="lp-head"><div class="lp-logo"><img src="' . esc_url( LP_URL . 'assets/logo-sombre.png' ) . '" alt="logiPOLY" width="150" height="36"><img src="' . esc_url( LP_URL . 'assets/asfl.png' ) . '" alt="ASFL SVBL" width="34" height="33"></div><div><h1>' . esc_html( $title ) . '</h1>';
 		if ( $sub ) {
 			echo '<p class="lp-sub">' . esc_html( $sub ) . '</p>';
 		}
@@ -273,7 +273,7 @@ class LP_Admin {
 		}
 		header( 'Content-Type: text/html; charset=utf-8' );
 		echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>LogiPoly – fiches des plateaux</title>';
-		echo '<style>@page{size:A5 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}.sheet{width:148mm;height:210mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always}.top{background:#23272D;color:#fff;padding:9mm 10mm 7mm;display:flex;align-items:center;justify-content:space-between}.logo{font-size:26pt;letter-spacing:-.5pt}.logo b{font-weight:800}.badge{width:15mm;height:auto}.body{flex:1;padding:8mm 10mm;display:flex;flex-direction:column;align-items:center;gap:5mm;text-align:center}.nom{font-size:13pt;font-weight:600;color:#4A4F57}.plateau{font-size:30pt;font-weight:800;line-height:1}.qr{width:72mm;height:72mm}.qr svg{width:100%;height:100%}.code{font-size:13pt}.code b{display:inline-block;margin-left:2mm;padding:1mm 4mm;border-radius:2mm;background:#FFE500;font-size:24pt;letter-spacing:3pt;font-weight:800}.how{font-size:10.5pt;color:#2B3036;line-height:1.4;max-width:118mm}.mods{margin-top:auto;font-size:9pt;color:#4A4F57;line-height:1.35;border-top:1px solid #ddd;padding-top:3mm;width:100%}.bar{height:5mm;background:#0E7C86}@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px}</style></head><body>';
+		echo '<style>@page{size:A5 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}.sheet{width:148mm;height:210mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always}.top{background:#23272D;color:#fff;padding:9mm 10mm 7mm;display:flex;align-items:center;justify-content:space-between}.logo{height:13mm;width:auto}.badge{width:15mm;height:auto}.body{flex:1;padding:8mm 10mm;display:flex;flex-direction:column;align-items:center;gap:5mm;text-align:center}.nom{font-size:13pt;font-weight:600;color:#4A4F57}.plateau{font-size:30pt;font-weight:800;line-height:1}.qr{width:72mm;height:72mm}.qr svg{width:100%;height:100%}.code{font-size:13pt}.code b{display:inline-block;margin-left:2mm;padding:1mm 4mm;border-radius:2mm;background:#FFE500;font-size:24pt;letter-spacing:3pt;font-weight:800}.how{font-size:10.5pt;color:#2B3036;line-height:1.4;max-width:118mm}.mods{margin-top:auto;font-size:9pt;color:#4A4F57;line-height:1.35;border-top:1px solid #ddd;padding-top:3mm;width:100%}.bar{height:5mm;background:#0E7C86}@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px}</style></head><body>';
 		echo '<div class="noprint"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">Imprimer les fiches (A5)</button></div>';
 		$badge   = LP_URL . 'assets/asfl.png';
 		$modtext = $mods ? implode( ' · ', array_map( function ( $c ) use ( $titles ) {
@@ -281,7 +281,7 @@ class LP_Admin {
 		}, $mods ) ) : 'Tous les modules de la banque';
 		foreach ( $tables as $p ) {
 			$url = LP_Front::url( $p['code'] );
-			echo '<section class="sheet"><div class="top"><div class="logo">logi<b>POLY</b></div><img class="badge" src="' . esc_url( $badge ) . '" alt="ASFL SVBL"></div><div class="body">';
+			echo '<section class="sheet"><div class="top"><img class="logo" src="' . esc_url( LP_URL . 'assets/logo-sombre.png' ) . '" alt="logiPOLY"><img class="badge" src="' . esc_url( $badge ) . '" alt="ASFL SVBL"></div><div class="body">';
 			echo '<div class="nom">' . esc_html( $p['nom'] ) . '</div><div class="plateau">Plateau ' . (int) $p['table_no'] . '</div>';
 			echo '<div class="qr" data-qr="' . esc_attr( $url ) . '"></div>';
 			echo '<div class="code">Code du plateau <b>' . esc_html( $p['code'] ) . '</b></div>';
@@ -520,6 +520,8 @@ class LP_Admin {
 		echo '</datalist><label>Couleur<br><input type="color" name="couleur" value="' . esc_attr( $t['couleur'] ) . '"></label></p>';
 		echo '<p class="lp-row"><label>Prix d’achat ($)<br><input type="number" min="0" name="prix" value="' . esc_attr( $t['prix'] ) . '"></label><label>Frais logistiques ($)<br><input type="number" min="0" name="frais" value="' . esc_attr( $t['frais'] ) . '"></label><label>Valeur hypothécaire ($)<br><input type="number" min="0" name="hypotheque" value="' . esc_attr( $t['hypotheque'] ) . '"></label></p>';
 		echo '<p><label>Barème des services (1 à 5 services possédés)<br><input type="text" name="bareme" class="widefat" value="' . esc_attr( $t['bareme'] ) . '" placeholder="Ex. 25,50,100,200,400"></label><span class="lp-muted">Seulement pour les services complémentaires : frais selon le nombre de services du propriétaire.</span></p>';
+		$lu = LP_DB::logo_url( $t['logo'] ?? '' );
+		echo '<p><label>Logo (adresse de l’image)<br><input type="text" name="logo" class="widefat" value="' . esc_attr( $t['logo'] ?? '' ) . '" placeholder="https://…/logo.png"></label><span class="lp-muted">Copiez l’adresse d’une image de la Médiathèque, ou importez tous les logos d’un coup avec un fichier zip.</span>' . ( $lu ? '<br><img src="' . esc_url( $lu ) . '" alt="" class="lp-logo-prev' . ( 'service' === $t['type'] ? ' dark' : '' ) . '">' : '' ) . '</p>';
 		echo '<p><label><input type="checkbox" name="actif" value="1"' . checked( (int) $t['actif'], 1, false ) . '> Titre actif</label></p>';
 		echo '<p><button class="button button-primary lp-yellow">' . ( $t['id'] ? 'Enregistrer' : 'Ajouter le titre' ) . '</button>';
 		if ( $t['id'] ) {
@@ -529,11 +531,14 @@ class LP_Admin {
 
 		echo '<div class="lp-card lp-form"><h2>Importer ou exporter</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'lp_import_titles' );
-		echo '<input type="hidden" name="action" value="lp_import_titles"><p class="lp-muted">CSV (point-virgule) avec les colonnes <code>nom;groupe;couleur;type;prix;frais;hypotheque;bareme;actif</code>. Type : <code>entreprise</code> ou <code>service</code>. Couleur : code hexadécimal, ex. <code>#2F6FD6</code>.</p><p><input type="file" name="fichier" accept=".csv,text/csv" required></p><p><label><input type="checkbox" name="remplacer" value="1"> Remplacer tous les titres</label></p><p><button class="button">Importer</button> <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_titles' ), 'lp_export_titles' ) ) . '">Exporter (CSV)</a></p></form></div></div>';
+		echo '<input type="hidden" name="action" value="lp_import_titles"><p class="lp-muted">CSV (point-virgule) avec les colonnes <code>nom;groupe;couleur;type;prix;frais;hypotheque;bareme;logo;actif</code>. Type : <code>entreprise</code> ou <code>service</code>. Couleur : code hexadécimal, ex. <code>#2F6FD6</code>.</p><p><input type="file" name="fichier" accept=".csv,text/csv" required></p><p><label><input type="checkbox" name="remplacer" value="1"> Remplacer tous les titres</label></p><p><button class="button">Importer</button> <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_titles' ), 'lp_export_titles' ) ) . '">Exporter (CSV)</a></p></form>';
+		echo '<h2 style="margin-top:18px">Logos des entreprises</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'lp_import_logos' );
+		echo '<input type="hidden" name="action" value="lp_import_logos"><p class="lp-muted">Fichier zip d’images PNG, JPG ou WebP nommées comme les entreprises (ex. <code>la-poste.png</code>, <code>getaz-miauton.png</code>). Chaque logo est rangé dans le dossier des téléversements et associé à son titre.</p><p><input type="file" name="fichier" accept=".zip,application/zip" required></p><p><button class="button">Importer les logos</button></p></form></div></div>';
 
 		echo '<div class="lp-card"><h2>' . count( $all ) . ' titres</h2><table class="widefat striped lp-table"><thead><tr><th>Titre</th><th>Groupe</th><th>Prix</th><th>Frais</th><th>Hypothèque</th><th></th></tr></thead><tbody>';
 		foreach ( $all as $x ) {
-			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><span class="lp-swatch" style="background:' . esc_attr( $x['couleur'] ) . '"></span><strong>' . esc_html( $x['nom'] ) . '</strong>' . ( 'service' === $x['type'] ? ' <span class="lp-muted">(service)</span>' : '' ) . '</td><td>' . esc_html( $x['groupe'] ? $x['groupe'] : '—' ) . '</td><td>' . ( (int) $x['prix'] ? (int) $x['prix'] . ' $' : '<span class="lp-warn">à compléter</span>' ) . '</td><td>' . ( 'service' === $x['type'] && $x['bareme'] ? esc_html( str_replace( ',', ' / ', $x['bareme'] ) ) . ' $' : (int) $x['frais'] . ' $' ) . '</td><td>' . (int) $x['hypotheque'] . ' $</td>';
+			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><span class="lp-swatch" style="background:' . esc_attr( $x['couleur'] ) . '"></span>' . ( $x['logo'] ? '<img class="lp-logo-mini' . ( 'service' === $x['type'] ? ' dark' : '' ) . '" src="' . esc_url( LP_DB::logo_url( $x['logo'] ) ) . '" alt="">' : '' ) . '<strong>' . esc_html( $x['nom'] ) . '</strong>' . ( 'service' === $x['type'] ? ' <span class="lp-muted">(service)</span>' : '' ) . '</td><td>' . esc_html( $x['groupe'] ? $x['groupe'] : '—' ) . '</td><td>' . ( (int) $x['prix'] ? (int) $x['prix'] . ' $' : '<span class="lp-warn">à compléter</span>' ) . '</td><td>' . ( 'service' === $x['type'] && $x['bareme'] ? esc_html( str_replace( ',', ' / ', $x['bareme'] ) ) . ' $' : (int) $x['frais'] . ' $' ) . '</td><td>' . (int) $x['hypotheque'] . ' $</td>';
 			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-titres&edit=' . (int) $x['id'] . '#lp-edit' ) ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer ce titre ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_title&id=' . (int) $x['id'] ), 'lp_delete_title' ) ) . '">Supprimer</a></td></tr>';
 		}
 		echo '</tbody></table></div></div>';
@@ -581,6 +586,54 @@ class LP_Admin {
 		self::back( 'logipoly-titres', $n . ' titre(s) importé(s).' );
 	}
 
+	/**
+	 * Importe un zip de logos : chaque image est associée au titre dont le nom correspond au nom du fichier.
+	 */
+	public static function import_logos() {
+		global $wpdb;
+		self::check( 'lp_import_logos' );
+		if ( empty( $_FILES['fichier']['tmp_name'] ) || ! is_uploaded_file( $_FILES['fichier']['tmp_name'] ) || ! class_exists( 'ZipArchive' ) ) { // phpcs:ignore
+			self::back( 'logipoly-titres', 'Fichier zip introuvable ou illisible.' );
+		}
+		$titles = array();
+		foreach ( LP_DB::titles() as $t ) {
+			$titles[ sanitize_title( $t['nom'] ) ] = $t;
+		}
+		$up  = wp_upload_dir();
+		$dir = trailingslashit( $up['basedir'] ) . 'logipoly-logos/';
+		$url = trailingslashit( $up['baseurl'] ) . 'logipoly-logos/';
+		wp_mkdir_p( $dir );
+		$zip = new ZipArchive();
+		if ( true !== $zip->open( $_FILES['fichier']['tmp_name'] ) ) { // phpcs:ignore
+			self::back( 'logipoly-titres', 'Le fichier n’est pas un zip valide.' );
+		}
+		$ok = array();
+		$no = array();
+		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
+			$name = (string) $zip->getNameIndex( $i );
+			if ( false !== strpos( $name, '__MACOSX' ) || ! preg_match( '/\.(png|jpe?g|webp)$/i', $name, $m ) ) {
+				continue;
+			}
+			$base = sanitize_title( remove_accents( pathinfo( $name, PATHINFO_FILENAME ) ) );
+			if ( ! isset( $titles[ $base ] ) ) {
+				$no[] = basename( $name );
+				continue;
+			}
+			$data = $zip->getFromIndex( $i );
+			if ( false === $data || strlen( $data ) > 3 * MB_IN_BYTES || ! @imagecreatefromstring( $data ) ) { // phpcs:ignore
+				$no[] = basename( $name );
+				continue;
+			}
+			$file = $base . '.' . strtolower( 'jpeg' === strtolower( $m[1] ) ? 'jpg' : $m[1] );
+			file_put_contents( $dir . $file, $data ); // phpcs:ignore
+			$wpdb->update( LP_DB::t( 'titres' ), array( 'logo' => esc_url_raw( $url . $file . '?v=' . time() ) ), array( 'id' => (int) $titles[ $base ]['id'] ) );
+			$ok[] = $titles[ $base ]['nom'];
+		}
+		$zip->close();
+		$msg = count( $ok ) . ' logo(s) importé(s).' . ( $no ? ' Sans titre correspondant : ' . implode( ', ', array_slice( $no, 0, 8 ) ) . '.' : '' );
+		self::back( 'logipoly-titres', $msg );
+	}
+
 	public static function export_titles() {
 		if ( ! current_user_can( self::cap() ) ) {
 			wp_die( 'Accès refusé.' );
@@ -588,9 +641,9 @@ class LP_Admin {
 		check_admin_referer( 'lp_export_titles' );
 		$rows = array();
 		foreach ( LP_DB::titles() as $t ) {
-			$rows[] = array( $t['nom'], $t['groupe'], $t['couleur'], $t['type'], $t['prix'], $t['frais'], $t['hypotheque'], $t['bareme'], $t['actif'] );
+			$rows[] = array( $t['nom'], $t['groupe'], $t['couleur'], $t['type'], $t['prix'], $t['frais'], $t['hypotheque'], $t['bareme'], $t['logo'], $t['actif'] );
 		}
-		self::csv( 'logipoly-titres.csv', array( 'nom', 'groupe', 'couleur', 'type', 'prix', 'frais', 'hypotheque', 'bareme', 'actif' ), $rows );
+		self::csv( 'logipoly-titres.csv', array( 'nom', 'groupe', 'couleur', 'type', 'prix', 'frais', 'hypotheque', 'bareme', 'logo', 'actif' ), $rows );
 	}
 
 	/* ============================================================ Réglages */

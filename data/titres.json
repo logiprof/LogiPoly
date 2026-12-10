@@ -1,82 +1,222 @@
 [
  {
-  "nom": "Amazon",
-  "groupe": "",
-  "couleur": "#8A8F98",
+  "nom": "CFF Cargo",
+  "groupe": "Groupe violet",
+  "couleur": "#591139",
   "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
-  "bareme": ""
- },
- {
-  "nom": "Brenntag",
-  "groupe": "",
-  "couleur": "#8A8F98",
-  "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
-  "bareme": ""
- },
- {
-  "nom": "Conforama",
-  "groupe": "",
-  "couleur": "#8A8F98",
-  "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
-  "bareme": ""
- },
- {
-  "nom": "COOP",
-  "groupe": "",
-  "couleur": "#8A8F98",
-  "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
-  "bareme": ""
- },
- {
-  "nom": "Hornbach",
-  "groupe": "",
-  "couleur": "#8A8F98",
-  "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
-  "bareme": ""
- },
- {
-  "nom": "La Poste",
-  "groupe": "",
-  "couleur": "#8A8F98",
-  "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
+  "prix": 150,
+  "frais": 100,
+  "hypotheque": 100,
   "bareme": ""
  },
  {
   "nom": "Planzer",
-  "groupe": "",
-  "couleur": "#8A8F98",
+  "groupe": "Groupe violet",
+  "couleur": "#591139",
   "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
+  "prix": 100,
+  "frais": 50,
+  "hypotheque": 50,
+  "bareme": ""
+ },
+ {
+  "nom": "Gétaz Miauton",
+  "groupe": "Groupe bleu",
+  "couleur": "#24BAED",
+  "type": "entreprise",
+  "prix": 300,
+  "frais": 150,
+  "hypotheque": 150,
+  "bareme": ""
+ },
+ {
+  "nom": "Debrunner",
+  "groupe": "Groupe bleu",
+  "couleur": "#24BAED",
+  "type": "entreprise",
+  "prix": 100,
+  "frais": 50,
+  "hypotheque": 50,
+  "bareme": ""
+ },
+ {
+  "nom": "Hornbach",
+  "groupe": "Groupe bleu",
+  "couleur": "#24BAED",
+  "type": "entreprise",
+  "prix": 150,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "Firmenich",
+  "groupe": "Groupe rose",
+  "couleur": "#E93B7A",
+  "type": "entreprise",
+  "prix": 150,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "B. Braun Medical",
+  "groupe": "Groupe rose",
+  "couleur": "#E93B7A",
+  "type": "entreprise",
+  "prix": 200,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "Brenntag",
+  "groupe": "Groupe rose",
+  "couleur": "#E93B7A",
+  "type": "entreprise",
+  "prix": 250,
+  "frais": 150,
+  "hypotheque": 150,
+  "bareme": ""
+ },
+ {
+  "nom": "IKEA",
+  "groupe": "Groupe orange",
+  "couleur": "#F17F27",
+  "type": "entreprise",
+  "prix": 350,
+  "frais": 200,
+  "hypotheque": 200,
+  "bareme": ""
+ },
+ {
+  "nom": "Pfister",
+  "groupe": "Groupe orange",
+  "couleur": "#F17F27",
+  "type": "entreprise",
+  "prix": 200,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "Conforama",
+  "groupe": "Groupe orange",
+  "couleur": "#F17F27",
+  "type": "entreprise",
+  "prix": 150,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "La Poste",
+  "groupe": "Groupe rouge",
+  "couleur": "#E73C2A",
+  "type": "entreprise",
+  "prix": 200,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "DHL",
+  "groupe": "Groupe rouge",
+  "couleur": "#E73C2A",
+  "type": "entreprise",
+  "prix": 400,
+  "frais": 250,
+  "hypotheque": 200,
   "bareme": ""
  },
  {
   "nom": "TNT",
-  "groupe": "",
-  "couleur": "#8A8F98",
+  "groupe": "Groupe rouge",
+  "couleur": "#E73C2A",
   "type": "entreprise",
-  "prix": 0,
-  "frais": 0,
-  "hypotheque": 0,
+  "prix": 200,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "COOP",
+  "groupe": "Groupe jaune",
+  "couleur": "#FEE906",
+  "type": "entreprise",
+  "prix": 250,
+  "frais": 150,
+  "hypotheque": 150,
+  "bareme": ""
+ },
+ {
+  "nom": "Lidl",
+  "groupe": "Groupe jaune",
+  "couleur": "#FEE906",
+  "type": "entreprise",
+  "prix": 400,
+  "frais": 250,
+  "hypotheque": 200,
+  "bareme": ""
+ },
+ {
+  "nom": "Migros",
+  "groupe": "Groupe jaune",
+  "couleur": "#FEE906",
+  "type": "entreprise",
+  "prix": 300,
+  "frais": 150,
+  "hypotheque": 150,
+  "bareme": ""
+ },
+ {
+  "nom": "Amazon",
+  "groupe": "Groupe vert",
+  "couleur": "#08A45A",
+  "type": "entreprise",
+  "prix": 550,
+  "frais": 250,
+  "hypotheque": 300,
+  "bareme": ""
+ },
+ {
+  "nom": "Digitec",
+  "groupe": "Groupe vert",
+  "couleur": "#08A45A",
+  "type": "entreprise",
+  "prix": 100,
+  "frais": 50,
+  "hypotheque": 50,
+  "bareme": ""
+ },
+ {
+  "nom": "Microspot",
+  "groupe": "Groupe vert",
+  "couleur": "#08A45A",
+  "type": "entreprise",
+  "prix": 50,
+  "frais": 50,
+  "hypotheque": 50,
+  "bareme": ""
+ },
+ {
+  "nom": "Zalando",
+  "groupe": "Groupe vert",
+  "couleur": "#08A45A",
+  "type": "entreprise",
+  "prix": 150,
+  "frais": 100,
+  "hypotheque": 100,
+  "bareme": ""
+ },
+ {
+  "nom": "Zumwald",
+  "groupe": "Groupe violet",
+  "couleur": "#591139",
+  "type": "entreprise",
+  "prix": 150,
+  "frais": 100,
+  "hypotheque": 100,
   "bareme": ""
  },
  {
@@ -84,49 +224,54 @@
   "groupe": "Services complémentaires",
   "couleur": "#23272D",
   "type": "service",
-  "prix": 0,
+  "prix": 200,
   "frais": 0,
   "hypotheque": 0,
-  "bareme": ""
+  "bareme": "50,100,150,200,250",
+  "logo": "services/port-maritime.png"
  },
  {
   "nom": "Dédouanement",
   "groupe": "Services complémentaires",
   "couleur": "#23272D",
   "type": "service",
-  "prix": 0,
+  "prix": 150,
   "frais": 0,
   "hypotheque": 0,
-  "bareme": ""
+  "bareme": "50,100,150,200,250",
+  "logo": "services/dedouanement.png"
  },
  {
-  "nom": "Terminal pour conteneur",
+  "nom": "Terminal conteneurs",
   "groupe": "Services complémentaires",
   "couleur": "#23272D",
   "type": "service",
-  "prix": 0,
+  "prix": 200,
   "frais": 0,
   "hypotheque": 0,
-  "bareme": ""
+  "bareme": "50,100,150,200,250",
+  "logo": "services/terminal-conteneur.png"
  },
  {
   "nom": "Centre courrier",
   "groupe": "Services complémentaires",
   "couleur": "#23272D",
   "type": "service",
-  "prix": 0,
+  "prix": 200,
   "frais": 0,
   "hypotheque": 0,
-  "bareme": ""
+  "bareme": "50,100,150,200,250",
+  "logo": "services/centre-courrier.png"
  },
  {
   "nom": "Transbordement",
   "groupe": "Services complémentaires",
   "couleur": "#23272D",
   "type": "service",
-  "prix": 0,
+  "prix": 200,
   "frais": 0,
   "hypotheque": 0,
-  "bareme": ""
+  "bareme": "50,100,150,200,250",
+  "logo": "services/transbordement.png"
  }
 ]
