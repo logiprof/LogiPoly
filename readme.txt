@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -9,7 +9,7 @@ Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisti
 
 Le plateau, les pions, les dés, les billets et les titres physiques restent sur la table. Les cartes passent sur le téléphone des joueurs.
 
-* Cartes Question tirées au hasard dans la banque de LogiTour (6 233 questions, modules M101 à M809 et maths), selon les modules choisis pour la partie, toutes charges mélangées. Aucune question ne revient sur un plateau tant que la banque des modules n'est pas épuisée.
+* Cartes Question tirées au hasard dans la banque de questions de LogiPoly (questions Sensei classées par module), selon les modules choisis pour la partie, toutes charges mélangées. Aucune question ne revient sur un plateau tant que la banque des modules n'est pas épuisée.
 * Chrono de 60 s, ou 120 s pour les questions de Maths et de charge 3 (réglable). Bouton « Le propriétaire répond ».
 * Cartes Chance modifiables dans l'administration (61 cartes au départ), import et export CSV. Chaque plateau a son paquet : une carte ne revient qu'une fois le paquet épuisé, au maximum 2 fois par partie.
 * Effets automatiques : tours sautés, Black Friday, Flux tendu, quarantaine, cartes qui font tirer des questions.
@@ -19,7 +19,7 @@ Le plateau, les pions, les dés, les billets et les titres physiques restent sur
 * 6 joueurs au maximum par plateau, sans compte : prénom et couleur du pion. L'appli indique à qui c'est le tour.
 * Une fiche A5 par plateau avec QR code et code de 4 lettres. Résultats par partie et export CSV.
 
-Nécessite l'extension LogiTour (banque de questions) et Sensei LMS (questions).
+Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est présent, son classement est copié une fois dans la banque de LogiPoly.
 
 == Installation ==
 
@@ -31,6 +31,9 @@ Nécessite l'extension LogiTour (banque de questions) et Sensei LMS (questions).
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.2.0 =
+* Banque de questions propre à LogiPoly : LogiTour n'est plus nécessaire. Copie unique du classement de LogiTour s'il est présent, ajout des nouvelles questions de Sensei (module lu dans la catégorie), import et export CSV, exclusion de questions.
 
 = 1.1.0 =
 * Les 22 titres de propriété et les 5 services complémentaires du plateau (prix, prestations, valeur hypothécaire, groupes de couleur).

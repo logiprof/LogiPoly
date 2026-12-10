@@ -1,6 +1,6 @@
 <?php
 /**
- * Tirages : questions de la banque LogiTour et cartes Chance du plateau.
+ * Tirages : questions de la banque et cartes Chance du plateau.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -54,7 +54,7 @@ class LP_Draw {
 
 		$pool = LP_Bank::pool( self::modules_of( $p ) );
 		if ( ! $pool ) {
-			return new WP_Error( 'lp_vide', lp_logitour_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions LogiTour est introuvable : l\'extension LogiTour doit être activée.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_vide', lp_bank_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions est vide : l\'enseignant doit la remplir dans LogiPoly › Banque de questions.', array( 'status' => 404 ) );
 		}
 		$recent = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT item_id FROM $tt WHERE partie_id = %d AND type = 'question' AND verdict <> 'annule'", $p['id'] ) ) ); // phpcs:ignore
 		$free   = array_values( array_diff( $pool, $recent ) );

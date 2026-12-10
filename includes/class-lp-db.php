@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '2';
+	const DB_VERSION = '3';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -154,6 +154,29 @@ class LP_DB {
 			PRIMARY KEY  (id)
 			) $c;"
 		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'questions' ) . " (
+			question_id bigint(20) unsigned NOT NULL,
+			module varchar(20) NOT NULL DEFAULT '',
+			niveau tinyint(3) unsigned NOT NULL DEFAULT 0,
+			zone varchar(20) NOT NULL DEFAULT '',
+			statut varchar(20) NOT NULL DEFAULT 'propose',
+			contexte tinyint(1) NOT NULL DEFAULT 0,
+			titre text NOT NULL,
+			categorie varchar(190) NOT NULL DEFAULT '',
+			PRIMARY KEY  (question_id),
+			KEY module (module)
+			) $c;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'modules' ) . " (
+			code varchar(20) NOT NULL,
+			titre varchar(190) NOT NULL DEFAULT '',
+			annee varchar(5) NOT NULL DEFAULT '',
+			orientation varchar(20) NOT NULL DEFAULT '',
+			PRIMARY KEY  (code)
+			) $c;"
+		);
 		update_option( 'lp_db_version', self::DB_VERSION );
 	}
 
@@ -162,6 +185,10 @@ class LP_DB {
 	 */
 	public static function seed() {
 		global $wpdb;
+		// Banque de questions : copie unique du classement de LogiTour s'il est présent sur le site.
+		if ( ! LP_Bank::count() && LP_Bank::logitour_available() ) {
+			LP_Bank::copy_from_logitour();
+		}
 		if ( ! (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::t( 'cartes' ) ) ) { // phpcs:ignore
 			self::import_cards( self::default_cards() );
 		}
