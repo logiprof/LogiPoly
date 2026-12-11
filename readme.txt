@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,10 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.5.1 =
+* Mes parties : « Modifier » (nom, modules, propositions de réponse, durée jusqu'à 6 jours depuis la création, plateaux supplémentaires, rouvrir une partie terminée) et « Supprimer » avec double confirmation (plateaux, joueurs, résultats et PDF effacés). Les codes et les fiches A5 ne changent pas.
+* Choix des modules : sélection rapide « Tronc commun » et « Orientation stockage », pour toutes les années ou par année ; étiquette « Stockage » sur les modules d'orientation ; « Tout décocher ».
 
 = 1.5.0 =
 * QCM à toucher : à la création de la partie, l'enseignant choisit d'afficher ou de masquer les propositions de réponse (QCM, vrai/faux). Affichées, l'élève touche sa réponse et l'appli dit tout de suite si c'est juste, avec la bonne réponse en vert et l'explication ; plusieurs bonnes réponses : sélection puis « Valider » ; chrono écoulé sans réponse = faux. Masquées : réponse orale puis « Voir la réponse », comme avant.

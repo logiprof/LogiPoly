@@ -42,3 +42,7 @@
 .lp-logo-mini{height:22px;width:auto;max-width:70px;object-fit:contain;vertical-align:middle;margin-right:8px}
 .lp-logo-prev{max-height:60px;max-width:220px;margin-top:8px;padding:6px;border:1px solid #E2E0DA;border-radius:8px;background:#fff}
 .lp-logo-mini.dark,.lp-logo-prev.dark{background:#23272D;border-radius:4px;padding:2px}
+.lp-row-actions .button,.lp-row-actions form{margin:2px 0}.lp-row-actions{min-width:300px}
+.lp-quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 12px;padding:10px 12px;background:#F3F1EC;border-radius:10px}
+.lp-mods legend .button-small{margin-left:6px;vertical-align:middle}
+.lp-ori{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;background:#FFE500;color:#1B1E22;font-size:10.5px;font-weight:700;line-height:17px;vertical-align:1px}

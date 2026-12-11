@@ -13,7 +13,7 @@ class LP_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice_logitour' ) );
-		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'bank_logitour', 'bank_sensei', 'bank_import', 'bank_export', 'bank_toggle', 'save_settings', 'pdf' );
+		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'bank_logitour', 'bank_sensei', 'bank_import', 'bank_export', 'bank_toggle', 'save_settings', 'pdf', 'update_partie', 'delete_partie' );
 		foreach ( $posts as $a ) {
 			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
 		}
@@ -118,7 +118,7 @@ class LP_Admin {
 			echo '<td>' . (int) $g['tables'] . '<br><span class="lp-muted">' . (int) ( $nbj[ $g['groupe'] ]->n ?? 0 ) . ' joueurs</span></td>';
 			echo '<td>' . ( $q ? '<strong>' . round( 100 * $j / $q ) . ' %</strong><br><span class="lp-muted">' . $j . ' / ' . $q . ' questions</span>' : '<span class="lp-muted">Pas encore jouée</span>' ) . '</td>';
 			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
-			echo '<td><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A5</a></td></tr>';
+			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A5</a> <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-nouvelle&edit=' . $g['groupe'] ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}
@@ -145,6 +145,7 @@ class LP_Admin {
 			echo '<input type="hidden" name="action" value="lp_end_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button" onclick="return confirm(\'Terminer la partie ? Les téléphones ne pourront plus tirer de cartes, et chaque plateau reçoit son PDF des questions.\') &amp;&amp; confirm(\'Vraiment terminer ? Cette action ne peut pas être annulée.\')">Terminer la partie</button></form>';
 		}
 		echo ' <a class="button" target="_blank" rel="noopener" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_pdf&groupe=' . $groupe ), 'lp_pdf' ) ) . '">PDF des questions (tous les plateaux)</a>';
+		echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-nouvelle&edit=' . $groupe ) ) . '">Modifier</a> ' . self::delete_button( $groupe, $g['nom'] );
 		echo ' <a class="button-link" href="' . esc_url( admin_url( 'admin.php?page=logipoly' ) ) . '">← Toutes les parties</a></div>';
 
 		$mods = LP_Draw::modules_of( $g );
@@ -181,22 +182,77 @@ class LP_Admin {
 		echo '</div></div>';
 	}
 
+	/**
+	 * Bouton « Supprimer » avec double confirmation.
+	 */
+	private static function delete_button( $groupe, $nom ) {
+		$q1 = 'Supprimer la partie « ' . $nom . ' » ? Les plateaux, les joueurs, les résultats et les PDF des questions seront effacés.';
+		$q2 = 'Vraiment supprimer ? Cette action ne peut pas être annulée.';
+		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">' . wp_nonce_field( 'lp_delete_partie', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="lp_delete_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button lp-danger" onclick="return confirm(' . esc_attr( wp_json_encode( $q1 ) ) . ') &amp;&amp; confirm(' . esc_attr( wp_json_encode( $q2 ) ) . ')">Supprimer</button></form>';
+	}
+
+	/** Clé d'orientation d'un module : tc (tronc commun), stockage, distribution… */
+	private static function ori_key( $o ) {
+		$o = sanitize_title( (string) $o );
+		if ( in_array( $o, array( 'tc', 'tronc-commun', 'tronc', 'commun' ), true ) ) {
+			return 'tc';
+		}
+		return $o;
+	}
+
+	private static function ori_label( $o ) {
+		return 'tc' === $o ? 'Tronc commun' : 'Orientation ' . str_replace( '-', ' ', $o );
+	}
+
 	public static function page_new() {
-		self::header( 'Nouvelle partie', 'Choisissez les modules : les cartes Question sont tirées au hasard dans leurs questions, toutes charges mélangées.' );
-		$mods = LP_Bank::modules();
+		global $wpdb;
+		$edit   = sanitize_key( wp_unslash( $_GET['edit'] ?? '' ) ); // phpcs:ignore
+		$tables = $edit ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s ORDER BY table_no', $edit ), ARRAY_A ) : array(); // phpcs:ignore
+		$g      = $tables ? $tables[0] : null;
+		if ( $edit && ! $g ) {
+			self::header( 'Partie introuvable' );
+			echo '</div>';
+			return;
+		}
+		if ( $g ) {
+			self::header( 'Modifier la partie', 'Les codes et les fiches A5 restent les mêmes ; les changements valent pour les prochaines cartes tirées.' );
+		} else {
+			self::header( 'Nouvelle partie', 'Choisissez les modules : les cartes Question sont tirées au hasard dans leurs questions, toutes charges mélangées.' );
+		}
+		$mods   = LP_Bank::modules();
+		$chosen = $g ? LP_Draw::modules_of( $g ) : array();
+		$qcm    = $g ? ( isset( $g['qcm'] ) ? (int) $g['qcm'] : 1 ) : 1;
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lp-card lp-form">';
-		wp_nonce_field( 'lp_create_partie' );
-		echo '<input type="hidden" name="action" value="lp_create_partie">';
-		echo '<p><label><strong>Nom de la partie</strong><br><input type="text" name="nom" class="regular-text" required placeholder="Ex. 2e année – révision M4"></label></p>';
-		echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A5 par plateau, 6 joueurs au maximum chacun.</span></p>';
+		wp_nonce_field( $g ? 'lp_update_partie' : 'lp_create_partie' );
+		echo '<input type="hidden" name="action" value="' . ( $g ? 'lp_update_partie' : 'lp_create_partie' ) . '">';
+		if ( $g ) {
+			echo '<input type="hidden" name="groupe" value="' . esc_attr( $edit ) . '">';
+		}
+		echo '<p><label><strong>Nom de la partie</strong><br><input type="text" name="nom" class="regular-text" required placeholder="Ex. 2e année – révision M4" value="' . esc_attr( $g ? $g['nom'] : '' ) . '"></label></p>';
+		if ( $g ) {
+			$n = count( $tables );
+			echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="' . (int) $n . '" max="12" value="' . (int) $n . '"></label> <span class="lp-muted">Vous pouvez ajouter des plateaux (nouveaux codes, à imprimer) ; les plateaux existants restent tels quels.</span></p>';
+		} else {
+			echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A5 par plateau, 6 joueurs au maximum chacun.</span></p>';
+		}
 		echo '<fieldset style="margin:0 0 1em"><legend><strong>Propositions de réponse (QCM et vrai/faux)</strong></legend>';
-		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1" checked> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
-		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="0"> <strong>Masquer</strong> : l’élève répond de vive voix, sans voir les propositions, puis touche « Voir la réponse » ; la table valide Juste ou Faux.</label></p>';
+		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1"' . checked( $qcm, 1, false ) . '> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
+		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="0"' . checked( $qcm, 0, false ) . '> <strong>Masquer</strong> : l’élève répond de vive voix, sans voir les propositions, puis touche « Voir la réponse » ; la table valide Juste ou Faux.</label></p>';
 		echo '<p class="lp-muted" style="margin:.4em 0 0">Les autres questions (réponse courte, texte à trous, remise en ordre) se corrigent toujours avec « Voir la réponse ».</p></fieldset>';
 		$def = (int) lp_settings()['expire_h'];
-		echo '<p><label><strong>Durée de la partie</strong><br><select name="duree">';
+		if ( $g ) {
+			$cur = (int) round( ( strtotime( $g['expires'] . ' UTC' ) - strtotime( $g['created'] . ' UTC' ) ) / 3600 );
+			$def = 0;
+			foreach ( array_keys( lp_durees() ) as $h ) {
+				if ( ! $def || abs( $h - $cur ) < abs( $def - $cur ) ) {
+					$def = $h;
+				}
+			}
+		}
+		echo '<p><label><strong>Durée de la partie</strong>' . ( $g ? ' <span class="lp-muted">(comptée depuis la création, le ' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) ) . ')</span>' : '' ) . '<br><select name="duree">';
 		foreach ( lp_durees() as $h => $l ) {
-			echo '<option value="' . (int) $h . '"' . selected( $def, $h, false ) . '>' . esc_html( $l ) . '</option>';
+			$label = $g ? $l . ' : jusqu’au ' . get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $g['created'] . ' UTC' ) + 3600 * $h ), 'd.m.Y à H:i' ) : $l;
+			echo '<option value="' . (int) $h . '"' . selected( $def, $h, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></label> <span class="lp-muted">6 jours au maximum, pour jouer sur plusieurs cours. Ensuite la partie se termine seule et le PDF des questions est créé pour chaque plateau ; le banquier peut aussi la terminer avant.</span></p>';
 		echo '<h2>Modules</h2>';
@@ -204,22 +260,66 @@ class LP_Admin {
 			echo '<p class="lp-warn">La banque de questions est vide : remplissez-la dans <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Banque de questions</a>.</p>';
 		} else {
 			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.</p>';
-			$by = array();
+			$by   = array();
+			$oris = array();
 			foreach ( $mods as $m ) {
 				$by[ (string) $m['annee'] ][] = $m;
+				$o = self::ori_key( $m['orientation'] );
+				if ( $o && (int) $m['n'] ) {
+					$oris[ $o ] = true;
+				}
 			}
 			ksort( $by );
+			uksort(
+				$oris,
+				function ( $a, $b ) {
+					return 'tc' === $a ? -1 : ( 'tc' === $b ? 1 : strcmp( $a, $b ) );
+				}
+			);
+			echo '<div class="lp-quick"><strong>Sélection rapide</strong> ';
+			foreach ( array_keys( $oris ) as $o ) {
+				echo '<button type="button" class="button lp-sel" data-ori="' . esc_attr( $o ) . '" data-year="">' . esc_html( self::ori_label( $o ) ) . '</button> ';
+			}
+			echo '<button type="button" class="button lp-sel-none">Tout décocher</button> <span class="lp-muted">Un clic coche le groupe, un second clic le décoche. Les mêmes boutons existent pour chaque année.</span></div>';
 			foreach ( $by as $annee => $list ) {
 				$label = LP_Bank::year_label( $annee );
-				echo '<fieldset class="lp-mods"><legend><label><input type="checkbox" class="lp-all"> <strong>' . esc_html( $label ) . '</strong></label></legend><div class="lp-mod-grid">';
+				$here  = array();
 				foreach ( $list as $m ) {
-					echo '<label class="lp-mod"><input type="checkbox" name="modules[]" value="' . esc_attr( $m['code'] ) . '"' . ( (int) $m['n'] ? '' : ' disabled' ) . '> <strong>' . esc_html( $m['code'] ) . '</strong> ' . esc_html( $m['titre'] ) . ' <span class="lp-muted">(' . (int) $m['n'] . ')</span></label>';
+					$o = self::ori_key( $m['orientation'] );
+					if ( $o && (int) $m['n'] ) {
+						$here[ $o ] = true;
+					}
+				}
+				$btns = '';
+				if ( count( $here ) > 1 ) {
+					foreach ( array_keys( $oris ) as $o ) {
+						if ( isset( $here[ $o ] ) ) {
+							$btns .= ' <button type="button" class="button button-small lp-sel" data-ori="' . esc_attr( $o ) . '" data-year="' . esc_attr( $annee ) . '">' . esc_html( self::ori_label( $o ) ) . '</button>';
+						}
+					}
+				}
+				echo '<fieldset class="lp-mods" data-year="' . esc_attr( $annee ) . '"><legend><label><input type="checkbox" class="lp-all"> <strong>' . esc_html( $label ) . '</strong></label>' . $btns . '</legend><div class="lp-mod-grid">'; // phpcs:ignore
+				foreach ( $list as $m ) {
+					$o   = self::ori_key( $m['orientation'] );
+					$tag = ( $o && 'tc' !== $o ) ? ' <span class="lp-ori lp-ori-' . esc_attr( $o ) . '">' . esc_html( ucfirst( $o ) ) . '</span>' : '';
+					echo '<label class="lp-mod"><input type="checkbox" name="modules[]" data-ori="' . esc_attr( $o ) . '" value="' . esc_attr( $m['code'] ) . '"' . ( in_array( $m['code'], $chosen, true ) ? ' checked' : '' ) . ( (int) $m['n'] ? '' : ' disabled' ) . '> <strong>' . esc_html( $m['code'] ) . '</strong> ' . esc_html( $m['titre'] ) . ' <span class="lp-muted">(' . (int) $m['n'] . ')</span>' . $tag . '</label>';
 				}
 				echo '</div></fieldset>';
 			}
-			echo '<script>document.querySelectorAll(".lp-all").forEach(function(c){c.addEventListener("change",function(){c.closest("fieldset").querySelectorAll("input[name=\'modules[]\']:not(:disabled)").forEach(function(x){x.checked=c.checked;});});});</script>';
+			echo '<script>(function(){var Q="input[name=\'modules[]\']:not(:disabled)";'
+				. 'document.querySelectorAll(".lp-all").forEach(function(c){c.addEventListener("change",function(){c.closest("fieldset").querySelectorAll(Q).forEach(function(x){x.checked=c.checked;});});});'
+				. 'document.querySelectorAll(".lp-sel").forEach(function(b){b.addEventListener("click",function(){var y=b.getAttribute("data-year"),o=b.getAttribute("data-ori");var scope=y?document.querySelectorAll(".lp-mods[data-year=\""+y+"\"]"):document.querySelectorAll(".lp-mods");var list=[];scope.forEach(function(f){f.querySelectorAll(Q).forEach(function(x){if(x.getAttribute("data-ori")===o)list.push(x);});});var all=list.length&&list.every(function(x){return x.checked;});list.forEach(function(x){x.checked=!all;});});});'
+				. 'var n=document.querySelector(".lp-sel-none");if(n)n.addEventListener("click",function(){document.querySelectorAll(Q).forEach(function(x){x.checked=false;});});'
+				. '})();</script>';
 		}
-		echo '<p><button class="button button-primary button-hero lp-yellow">Créer la partie</button></p></form></div>';
+		if ( $g && 'terminee' === $g['statut'] ) {
+			echo '<p><label><input type="checkbox" name="rouvrir" value="1"> <strong>Rouvrir la partie</strong> <span class="lp-muted">(elle a été terminée ; les joueurs reprennent là où ils en étaient, jusqu’à la fin de la durée choisie)</span></label></p>';
+		}
+		if ( $g ) {
+			echo '<p><button class="button button-primary button-hero lp-yellow">Enregistrer les modifications</button> <a class="button-link" href="' . esc_url( admin_url( 'admin.php?page=logipoly&groupe=' . $edit ) ) . '">Annuler</a></p></form></div>';
+		} else {
+			echo '<p><button class="button button-primary button-hero lp-yellow">Créer la partie</button></p></form></div>';
+		}
 	}
 
 	private static function new_code() {
@@ -268,6 +368,89 @@ class LP_Admin {
 			);
 		}
 		self::back( 'logipoly', 'Partie créée : imprimez les fiches A5 et posez-en une sur chaque plateau.', array( 'groupe' => $groupe ) );
+	}
+
+	public static function update_partie() {
+		global $wpdb;
+		self::check( 'lp_update_partie' );
+		$g      = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		$tp     = LP_DB::t( 'parties' );
+		$tables = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tp WHERE groupe = %s ORDER BY table_no", $g ), ARRAY_A ); // phpcs:ignore
+		if ( ! $tables ) {
+			wp_die( 'Partie introuvable.' );
+		}
+		$first   = $tables[0];
+		$nom     = sanitize_text_field( wp_unslash( $_POST['nom'] ?? '' ) );
+		$nom     = mb_substr( $nom ? $nom : $first['nom'], 0, 190 );
+		$mods    = implode( ',', array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['modules'] ?? array() ) ) ) ) ) );
+		$qcm     = '0' === (string) ( $_POST['qcm'] ?? '1' ) ? 0 : 1;
+		$hours   = max( 1, min( LP_MAX_H, (int) ( $_POST['duree'] ?? LP_MAX_H ) ) );
+		$created = strtotime( $first['created'] . ' UTC' );
+		$expires = gmdate( 'Y-m-d H:i:s', $created + 3600 * $hours );
+		$reopen  = ! empty( $_POST['rouvrir'] );
+		foreach ( $tables as $p ) {
+			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm );
+			if ( 'active' === $p['statut'] ) {
+				$data['expires'] = $expires;
+			} elseif ( $reopen ) {
+				$data['statut']  = 'active';
+				$data['expires'] = $expires;
+				$data['pdf']     = ''; // Le PDF sera refait avec les nouvelles questions.
+			}
+			$wpdb->update( $tp, $data, array( 'id' => (int) $p['id'] ) );
+		}
+		$want = max( count( $tables ), min( 12, (int) ( $_POST['tables'] ?? 0 ) ) );
+		for ( $i = count( $tables ) + 1; $i <= $want; $i++ ) {
+			$wpdb->insert(
+				$tp,
+				array(
+					'groupe'   => $g,
+					'code'     => self::new_code(),
+					'nom'      => $nom,
+					'modules'  => $mods,
+					'table_no' => (int) $tables[ count( $tables ) - 1 ]['table_no'] + ( $i - count( $tables ) ),
+					'auteur'   => get_current_user_id(),
+					'created'  => $first['created'],
+					'expires'  => $expires,
+					'qcm'      => $qcm,
+					'statut'   => ( 'active' === $first['statut'] || $reopen ) ? 'active' : 'terminee',
+				)
+			);
+		}
+		$msg = 'Partie modifiée.';
+		if ( $want > count( $tables ) ) {
+			$msg .= ' ' . ( $want - count( $tables ) ) . ' plateau(x) ajouté(s) : imprimez leurs fiches A5.';
+		}
+		if ( $created + 3600 * $hours < time() ) {
+			$msg .= ' Attention : avec cette durée, la partie est déjà fermée.';
+		}
+		self::back( 'logipoly', $msg, array( 'groupe' => $g ) );
+	}
+
+	/**
+	 * Supprime une partie : plateaux, joueurs, tirages, cartes en main, titres, journal et PDF.
+	 */
+	public static function delete_partie() {
+		global $wpdb;
+		self::check( 'lp_delete_partie' );
+		$g    = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, pdf, nom FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s', $g ), ARRAY_A ); // phpcs:ignore
+		if ( ! $rows ) {
+			self::back( 'logipoly', 'Partie introuvable.' );
+		}
+		$ids = implode( ',', array_map( 'intval', wp_list_pluck( $rows, 'id' ) ) );
+		foreach ( array( 'joueurs', 'tirages', 'main', 'possessions', 'journal' ) as $t ) {
+			$wpdb->query( 'DELETE FROM ' . LP_DB::t( $t ) . " WHERE partie_id IN ($ids)" ); // phpcs:ignore
+		}
+		$wpdb->query( 'DELETE FROM ' . LP_DB::t( 'parties' ) . " WHERE id IN ($ids)" ); // phpcs:ignore
+		$up = wp_upload_dir();
+		foreach ( $rows as $r ) {
+			$f = trailingslashit( $up['basedir'] ) . LP_Pdf::DIR . '/' . basename( (string) $r['pdf'] );
+			if ( $r['pdf'] && file_exists( $f ) ) {
+				wp_delete_file( $f );
+			}
+		}
+		self::back( 'logipoly', 'Partie « ' . $rows[0]['nom'] . ' » supprimée.' );
 	}
 
 	public static function end_partie() {
