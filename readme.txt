@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,13 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.5.0 =
+* QCM à toucher : à la création de la partie, l'enseignant choisit d'afficher ou de masquer les propositions de réponse (QCM, vrai/faux). Affichées, l'élève touche sa réponse et l'appli dit tout de suite si c'est juste, avec la bonne réponse en vert et l'explication ; plusieurs bonnes réponses : sélection puis « Valider » ; chrono écoulé sans réponse = faux. Masquées : réponse orale puis « Voir la réponse », comme avant.
+* Durée d'une partie au choix à la création (2 heures à 6 jours au maximum), pour jouer sur plusieurs cours ; ensuite la partie se termine seule et le PDF des questions est créé.
+* « C'est à toi de jouer ! » : avis et vibration quand ton tour arrive ; titre de l'onglet « ● À toi ».
+* Correctifs : texte des listes en bleu sur iPhone, haut d'écran sous la barre d'état en faisant défiler, paragraphes et images vides dans l'énoncé d'une question.
+* Livret de règles mis à jour.
 
 = 1.4.1 =
 * Livret de règles imprimable (PDF A4) aux couleurs de la charte : lien dans « Règles et aide » de l'appli et dans le Guide de l'enseignant.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LogiPoly – cartes numériques
  * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de sa propre banque de questions Sensei selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau. Fonctionne sans LogiTour.
- * Version: 1.4.1
+ * Version: 1.5.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: LogiProf – Fontes Carlos
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LP_VERSION', '1.4.1' );
+define( 'LP_VERSION', '1.5.0' );
 define( 'LP_FILE', __FILE__ );
 define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LP_URL', plugin_dir_url( __FILE__ ) );
@@ -46,11 +46,21 @@ if ( is_admin() ) {
 /**
  * Réglages avec valeurs par défaut.
  */
+/** Durée maximale d'une partie : 6 jours. */
+define( 'LP_MAX_H', 144 );
+
+/**
+ * Durées proposées à la création d'une partie (heures => libellé).
+ */
+function lp_durees() {
+	return array( 2 => '2 heures', 4 => '4 heures', 24 => '1 jour', 48 => '2 jours', 72 => '3 jours', 96 => '4 jours', 120 => '5 jours', 144 => '6 jours (maximum)' );
+}
+
 function lp_settings() {
 	$defaults = array(
 		'chrono'          => 60,
 		'chrono_long'     => 120,
-		'expire_h'        => 4,
+		'expire_h'        => LP_MAX_H,
 		'quarantaine_max' => 3,
 		'quarantaine_prix' => 200,
 		'frais_dossier'   => 50,
@@ -58,7 +68,9 @@ function lp_settings() {
 		'capability'      => 'edit_others_posts',
 	);
 	$saved = get_option( 'lp_settings', array() );
-	return wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
+	$s     = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
+	$s['expire_h'] = max( 1, min( LP_MAX_H, (int) $s['expire_h'] ) );
+	return $s;
 }
 
 /**

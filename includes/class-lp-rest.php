@@ -13,7 +13,7 @@ class LP_REST {
 
 	public static function routes() {
 		$open   = '__return_true';
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer' );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -322,6 +322,9 @@ class LP_REST {
 			return $t;
 		}
 		$r = LP_Draw::result( $t, true );
+		if ( ! empty( $r['question']['cliquable'] ) && '' === $t['verdict'] ) {
+			return new WP_Error( 'lp_param', 'Touche une proposition de réponse.', array( 'status' => 400 ) );
+		}
 		return self::out(
 			array(
 				'tirage'      => $r['tirage'],
@@ -363,6 +366,11 @@ class LP_REST {
 		if ( '' !== $t['verdict'] ) {
 			return new WP_Error( 'lp_deja', 'Le verdict a déjà été donné.', array( 'status' => 409 ) );
 		}
+		return self::out( self::apply_verdict( $p, $j, $t, $v ) );
+	}
+
+	private static function apply_verdict( $p, $j, $t, $v ) {
+		global $wpdb;
 		$wpdb->update( LP_DB::t( 'tirages' ), array( 'verdict' => $v ), array( 'id' => $t['id'] ) );
 		$meta  = json_decode( (string) $t['meta'], true );
 		$meta  = is_array( $meta ) ? $meta : array();
@@ -390,8 +398,49 @@ class LP_REST {
 		if ( $juste && ! empty( $meta['flux_tendu'] ) ) {
 			$out['message'] .= ' Flux tendu réussi : la banque te verse 100 $ en plus.';
 		}
+		return $out;
+	}
+
+	/**
+	 * QCM cliquable : le joueur touche une proposition (ou plusieurs, puis Valider) ;
+	 * l'appli compare avec la bonne réponse et donne le verdict tout de suite.
+	 */
+	public static function r_choisir( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$t = self::own_question( $p, $j, $req->get_param( 'tirage' ) );
+		if ( is_wp_error( $t ) ) {
+			return $t;
+		}
+		if ( '' !== $t['verdict'] ) {
+			return new WP_Error( 'lp_deja', 'Le verdict a déjà été donné.', array( 'status' => 409 ) );
+		}
+		$r = LP_Draw::result( $t, true );
+		$q = $r['question'];
+		if ( empty( $q['cliquable'] ) ) {
+			return new WP_Error( 'lp_param', 'Cette question se corrige avec « Voir la réponse ».', array( 'status' => 400 ) );
+		}
+		$letters = array_map( 'strval', (array) ( $req->get_param( 'choix' ) ?? array() ) );
+		$letters = array_values( array_unique( array_intersect( $letters, wp_list_pluck( $q['choix'], 'lettre' ) ) ) );
+		$good    = LP_Draw::good_letters( $q );
+		sort( $letters );
+		sort( $good );
+		$timeout = ! $letters;
+		$v       = ( ! $timeout && $letters === $good ) ? 'juste' : 'faux';
+		$out     = self::apply_verdict( $p, $j, $t, $v );
+		if ( $timeout ) {
+			$out['message'] = 'Temps écoulé. ' . $out['message'];
+		}
+		$out['choisis']     = $letters;
+		$out['bonnes']      = $good;
+		$out['reponse']     = $q['reponse'] ?? array();
+		$out['explication'] = $q['explication'] ?? '';
 		return self::out( $out );
 	}
+
 
 	/* ------------------------------------------------------------ Chance */
 

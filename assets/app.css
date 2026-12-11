@@ -7,7 +7,7 @@
 html,body{margin:0;height:100%}
 body{background:#F3F1EC;color:#1B1E22;font-family:Inter,-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;font-size:15px;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit}
-button{cursor:pointer}
+button{cursor:pointer;color:inherit}
 #lp-app{min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:#F3F1EC}
 .disp{font-family:"Archivo Expanded",Inter,system-ui,sans-serif}
 .muted{color:#5A606A}
@@ -70,7 +70,7 @@ button{cursor:pointer}
 .codes{display:flex;flex-wrap:wrap;gap:8px}
 .code{min-height:48px;border-radius:12px;border:2px dashed #C4A400;background:#FFF8CC;font-weight:700;color:#3D3200;padding:6px 12px;font-size:13px}
 .code.active{border-style:solid;background:#FFE500}
-.tline{min-height:46px;border-radius:10px;background:#fff;display:flex;align-items:center;overflow:hidden;width:100%;border:0;padding:0;text-align:left}
+.tline{min-height:46px;border-radius:10px;background:#fff;color:#1B1E22;display:flex;align-items:center;overflow:hidden;width:100%;border:0;padding:0;text-align:left}
 .tline .bar{width:8px;align-self:stretch;flex:none}
 .tline .n{flex:1;padding:0 12px;font-weight:600;font-size:14px}
 .tline .r{padding:0 12px;font-size:12px;color:#4A4F57}
@@ -198,3 +198,20 @@ button{cursor:pointer}
 .btn.ko-line{background:#fff;border-color:#B3261E;color:#B3261E;font-weight:700}
 .btn.dl{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;min-height:56px}
 .gstrip{display:flex;gap:4px;padding:4px 2px}.gstrip i{flex:1;height:6px;border-radius:2px}
+/* Ton tour arrive */
+@keyframes lpTurn{0%{box-shadow:0 0 0 0 rgba(255,229,0,.9)}100%{box-shadow:0 0 0 18px rgba(255,229,0,0)}}
+.myturn .turn .pion{animation:lpTurn .8s ease-out 2}
+/* QCM à toucher */
+button.choice{width:100%;border:2px solid transparent;text-align:left;align-items:center;min-height:52px;padding:10px 12px;font-size:16px;color:#1B1E22;cursor:pointer;transition:background .15s,border-color .15s}
+button.choice.pick:not([disabled]):active{background:#E2DFD7}
+button.choice.sel{border-color:#23272D;background:#FFF8CC}
+button.choice.good{background:#DDF1E6;border-color:#2E7D4F;color:#1F5C39;font-weight:600}
+button.choice.good i{color:#1F5C39}
+button.choice.bad{background:#F9DEDC;border-color:#B3261E;color:#601410}
+button.choice.bad i{color:#B3261E}
+button.choice.dim{opacity:.55}
+button.choice[disabled]{cursor:default}
+button.choice .mk{margin-left:auto;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding-left:8px;flex:none}
+.pick-hint{margin:0;font-size:13px;font-weight:600;color:#0B5F67}
+.qscreen::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:inherit;z-index:30}
+.qcontent img{max-width:100%;height:auto;border-radius:10px}

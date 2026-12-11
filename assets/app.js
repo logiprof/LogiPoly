@@ -23,7 +23,7 @@
   var screen = 'join';
   var Q = null;          // question en cours d'affichage
   var C = null;          // carte Chance en cours d'affichage
-  var poll = null, tick = null, busy = false, lastSig = '', myTitles = null;
+  var poll = null, tick = null, busy = false, lastSig = '', myTitles = null, lastTour = null;
 
   function svg(n, color, w) {
     return '<svg aria-hidden="true" viewBox="0 0 24 24" width="' + (w || 22) + '" height="' + (w || 22) + '" fill="none" stroke="' + (color || '#fff') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>';
@@ -215,7 +215,10 @@
     tick = setInterval(function () {
       var el = document.getElementById('ring'); if (!el || !Q) { clearInterval(tick); return; }
       var r = remaining(); el.outerHTML = ringHtml();
-      if (r === 0) { clearInterval(tick); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+      if (r === 0) {
+        clearInterval(tick); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+        if (Q.d && Q.d.question && Q.d.question.cliquable && !Q.result) choose([]);
+      }
     }, 1000);
   }
 
@@ -225,6 +228,26 @@
     if (Q.seq) return Q.seq.card.titre;
     if (ctx === 'seconde') return 'Seconde chance';
     return 'Carte Question';
+  }
+
+  function choicesHtml(q) {
+    var list = q.choix || [];
+    if (!list.length) return '';
+    if (!q.cliquable) return '<div class="list">' + list.map(function (c) { return '<div class="choice"><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + '</span></div>'; }).join('') + '</div>';
+    var res = Q.result, multi = (q.nb_bonnes || 1) > 1, sel = Q.sel || [];
+    var h = multi && !res ? '<p class="pick-hint">Plusieurs réponses sont justes : touche-les toutes, puis Valider.</p>' : '';
+    h += '<div class="list" role="group" aria-label="Propositions de réponse">' + list.map(function (c) {
+      var cls = 'choice pick';
+      if (res) {
+        var good = (res.bonnes || []).indexOf(c.lettre) >= 0, mine = (res.choisis || []).indexOf(c.lettre) >= 0;
+        cls += good ? ' good' : (mine ? ' bad' : ' dim');
+        if (mine) cls += ' mine';
+      } else if (sel.indexOf(c.lettre) >= 0) cls += ' sel';
+      var mark = res ? ((res.bonnes || []).indexOf(c.lettre) >= 0 ? '<b class="mk">Juste</b>' : ((res.choisis || []).indexOf(c.lettre) >= 0 ? '<b class="mk">Ton choix</b>' : '')) : '';
+      return '<button type="button" class="' + cls + '" data-a="pick" data-l="' + esc(c.lettre) + '"' + (res ? ' disabled' : '') + (multi && !res ? ' aria-pressed="' + (sel.indexOf(c.lettre) >= 0) + '"' : '') + '><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + '</span>' + mark + '</button>';
+    }).join('') + '</div>';
+    if (multi && !res) h += '<button class="btn dark full" data-a="pickok"' + (sel.length ? '' : ' disabled') + '>Valider ma réponse</button>';
+    return h;
   }
 
   function viewQuestion() {
@@ -243,8 +266,11 @@
     h += '<section class="qbox"><div class="lbl"><span class="dot">' + svg('q', '#fff', 20) + '</span>Question</div><p class="qtext">' + esc(q.texte) + '</p>' +
       (q.contenu ? '<div class="qcontent">' + q.contenu + '</div>' : '') +
       (q.image ? '<img class="qimg" src="' + esc(q.image) + '" alt="Illustration de la question">' : '') +
-      ((q.choix || []).length ? '<div class="list">' + q.choix.map(function (c) { return '<div class="choice"><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + '</span></div>'; }).join('') + '</div>' : '') + '</section>';
+      choicesHtml(q) + '</section>';
 
+    if (Q.result && q.cliquable && Q.result.explication) {
+      h += '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + '</span>Explication</div><p class="expl" style="margin:0">' + esc(Q.result.explication) + '</p></section>';
+    }
     if (Q.answer) {
       var rep = (Q.answer.reponse || []).length ? Q.answer.reponse.map(esc).join('<br>') : 'Pas de réponse enregistrée : voir la correction dans Sensei.';
       h += '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + '</span>Réponse</div><p class="atext">' + rep + '</p>' + (Q.answer.explication ? '<p class="expl">' + esc(Q.answer.explication) + '</p>' : '') + '</section>';
@@ -260,7 +286,7 @@
     } else if (Q.answer) {
       h += '<div class="row2"><button class="btn ok" data-a="verdict" data-v="juste">Juste</button><button class="btn ko" data-a="verdict" data-v="faux">Faux</button></div>';
     } else {
-      h += '<button class="btn teal full" data-a="reveal" style="font-weight:700">' + svg('bulb', '#0B5F67', 18) + ' Voir la réponse</button>';
+      if (!q.cliquable) h += '<button class="btn teal full" data-a="reveal" style="font-weight:700">' + svg('bulb', '#0B5F67', 18) + ' Voir la réponse</button>';
       h += '<div class="spacer"></div>';
       if (d.contexte === 'normal' && !meta.proprietaire && !Q.owner) h += '<button class="btn ghost full" data-a="owner">Le propriétaire répond à ma place</button>';
       if (hand('code_autre_question').length) h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_autre_question')[0].main_id + '">Changer de question (« ' + esc(hand('code_autre_question')[0].titre) + ' »)</button>';
@@ -510,7 +536,7 @@
     var m = modal('<h2>Règles et aide</h2><a class="btn full dl" href="' + esc(CFG.livret) + '" target="_blank" rel="noopener">' + svg('down', '#23272D', 18) + ' Livret de règles complet (PDF)</a><div class="rules">' +
       '<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>' +
       '<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ' + esc(me().frais_dossier || 50) + ' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>' +
-      '<h3>Chrono</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li></ul>' +
+      '<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s\'affichent, touche ta réponse : l\'appli dit tout de suite si c\'est juste. Sans réponse à la fin du chrono, c\'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>' +
       '<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>' +
       '<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>' +
       '<h3>Groupe complet</h3><ul><li>Tu possèdes toutes les entreprises d\'une couleur : tu encaisses le double des frais sur chacune.</li></ul></div><button class="btn dark full" data-close>Fermer</button>');
@@ -543,6 +569,13 @@
       D = d;
       if (d.fin) { stopPoll(); closeModal(); if (screen !== 'end') go('end'); return; }
       var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau]);
+      if (lastTour !== null && d.tour !== lastTour && d.tour === d.moi.id) {
+        toast('C\'est à toi de jouer !');
+        try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) {}
+        document.body.classList.add('myturn'); setTimeout(function () { document.body.classList.remove('myturn'); }, 1600);
+      }
+      lastTour = d.tour;
+      document.title = (d.tour === d.moi.id ? '● À toi · ' : '') + 'LogiPoly';
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
       if (myTitles) {
         (d.moi.titres || []).forEach(function (t) { if (myTitles.indexOf(t.possession) < 0 && !d.moi.banquier) toast('Nouveau titre : ' + t.nom); });
@@ -589,6 +622,18 @@
     if (busy) return; busy = true;
     api('question', { contexte: ctx || 'normal', label: label || '' }).then(function (d) {
       busy = false; Q = Object.assign(Q && Q.seq ? { seq: Q.seq } : {}, { d: d, at: Date.now() }); render('question');
+      refresh();
+    }).catch(function (e) { busy = false; fail(e); });
+  }
+
+  function choose(letters) {
+    if (busy || !Q || Q.result) return; busy = true;
+    api('choisir', { tirage: Q.d.tirage, choix: letters }).then(function (r) {
+      busy = false; Q.result = r; Q.sel = []; clearInterval(tick);
+      if (Q.seq) Q.seq.results[Q.seq.i] = r.verdict;
+      try { navigator.vibrate && navigator.vibrate(r.verdict === 'juste' ? 60 : [80, 60, 80]); } catch (e) {}
+      render('question', { top: false });
+      var el = document.querySelector('.result'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
       refresh();
     }).catch(function (e) { busy = false; fail(e); });
   }
@@ -686,6 +731,16 @@
         break;
       case 'qback': go('home'); refresh(true); break;
       case 'reveal': reveal(); break;
+      case 'pick':
+        if (!Q || Q.result) break;
+        var L = b.getAttribute('data-l');
+        if ((Q.d.question.nb_bonnes || 1) > 1) {
+          Q.sel = Q.sel || []; var ix = Q.sel.indexOf(L);
+          if (ix >= 0) Q.sel.splice(ix, 1); else Q.sel.push(L);
+          render('question', { top: false });
+        } else choose([L]);
+        break;
+      case 'pickok': if (Q && Q.sel && Q.sel.length) choose(Q.sel.slice()); break;
       case 'owner':
         api('owner', { tirage: Q.d.tirage }).then(function () { Q.owner = true; render('question', { top: false }); toast('Passe ton téléphone au propriétaire.'); }).catch(fail); break;
       case 'verdict': verdict(b.getAttribute('data-v')); break;

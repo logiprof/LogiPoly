@@ -102,8 +102,42 @@ class LP_Draw {
 		return self::result( self::tirage( $p, $wpdb->insert_id ), false );
 	}
 
+	/**
+	 * Lettres des bonnes propositions (QCM : « A · texte » ; vrai/faux : « Vrai » ou « Faux »).
+	 */
+	public static function good_letters( $q ) {
+		$good = array();
+		foreach ( (array) ( $q['reponse'] ?? array() ) as $r ) {
+			foreach ( (array) $q['choix'] as $c ) {
+				if ( $r === $c['texte'] || $r === $c['lettre'] . ' · ' . $c['texte'] ) {
+					$good[] = $c['lettre'];
+				}
+			}
+		}
+		return array_values( array_unique( $good ) );
+	}
+
 	public static function result( $t, $with_answer = false ) {
-		$q = LP_Bank::payload( (int) $t['item_id'], $with_answer, (int) $t['id'] );
+		$q = LP_Bank::payload( (int) $t['item_id'], true, (int) $t['id'] );
+		$p = LP_DB::partie( (int) $t['partie_id'] );
+		$q['cliquable'] = false;
+		if ( in_array( $q['type'], array( 'multiple-choice', 'boolean' ), true ) && $q['choix'] ) {
+			if ( $p && isset( $p['qcm'] ) && ! (int) $p['qcm'] ) {
+				$q['choix'] = array(); // Réponse orale : les propositions restent cachées.
+				$q['reponse'] = array_map(
+					function ( $r ) {
+						return preg_replace( '/^[A-Z] · /u', '', (string) $r );
+					},
+					(array) ( $q['reponse'] ?? array() )
+				);
+			} else {
+				$q['cliquable'] = true;
+				$q['nb_bonnes'] = max( 1, count( self::good_letters( $q ) ) );
+			}
+		}
+		if ( ! $with_answer ) {
+			unset( $q['reponse'], $q['explication'] );
+		}
 		return array(
 			'tirage'   => (int) $t['id'],
 			'contexte' => $t['contexte'],

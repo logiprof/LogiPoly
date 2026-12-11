@@ -39,7 +39,10 @@ class LP_Sensei {
 		$out['type']    = $type;
 		$out['texte']   = html_entity_decode( get_the_title( $post ), ENT_QUOTES, 'UTF-8' );
 		$content        = trim( (string) $post->post_content );
-		$out['contenu'] = $content ? wp_kses_post( wpautop( strip_shortcodes( $content ) ) ) : '';
+		$html           = $content ? wp_kses_post( wpautop( strip_shortcodes( $content ) ) ) : '';
+		$html           = preg_replace( '#<img(?![^>]*\ssrc=["\'][^"\']+)[^>]*>#i', '', $html );
+		$html           = preg_replace( '#<(p|div|figure|span)[^>]*>(\s|&nbsp;|\x{00A0}|<br\s*/?>)*</\1>#iu', '', $html );
+		$out['contenu'] = '' === trim( wp_strip_all_tags( $html ) ) && false === stripos( $html, '<img' ) ? '' : trim( $html );
 		$media          = (int) get_post_meta( $id, '_question_media', true );
 		if ( $media && wp_attachment_is_image( $media ) ) {
 			$out['image'] = (string) wp_get_attachment_image_url( $media, 'large' );

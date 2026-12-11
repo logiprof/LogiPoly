@@ -148,7 +148,7 @@ class LP_Admin {
 		echo ' <a class="button-link" href="' . esc_url( admin_url( 'admin.php?page=logipoly' ) ) . '">← Toutes les parties</a></div>';
 
 		$mods = LP_Draw::modules_of( $g );
-		echo '<p class="lp-muted"><strong>Modules :</strong> ' . esc_html( $mods ? implode( ', ', $mods ) : 'tous les modules de la banque' ) . '</p>';
+		echo '<p class="lp-muted"><strong>Modules :</strong> ' . esc_html( $mods ? implode( ', ', $mods ) : 'tous les modules de la banque' ) . ' · <strong>Propositions de réponse :</strong> ' . ( isset( $g['qcm'] ) && ! (int) $g['qcm'] ? 'masquées (réponse orale)' : 'affichées, à toucher' ) . '</p>';
 
 		echo '<div class="lp-card"><h2>Plateaux</h2><table class="widefat striped lp-table"><thead><tr><th>Plateau</th><th>Code</th><th>Joueurs</th><th>Questions</th><th>Cartes Chance</th><th>Titres achetés</th><th>PDF</th></tr></thead><tbody>';
 		foreach ( $tables as $p ) {
@@ -189,6 +189,16 @@ class LP_Admin {
 		echo '<input type="hidden" name="action" value="lp_create_partie">';
 		echo '<p><label><strong>Nom de la partie</strong><br><input type="text" name="nom" class="regular-text" required placeholder="Ex. 2e année – révision M4"></label></p>';
 		echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A5 par plateau, 6 joueurs au maximum chacun.</span></p>';
+		echo '<fieldset style="margin:0 0 1em"><legend><strong>Propositions de réponse (QCM et vrai/faux)</strong></legend>';
+		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1" checked> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
+		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="0"> <strong>Masquer</strong> : l’élève répond de vive voix, sans voir les propositions, puis touche « Voir la réponse » ; la table valide Juste ou Faux.</label></p>';
+		echo '<p class="lp-muted" style="margin:.4em 0 0">Les autres questions (réponse courte, texte à trous, remise en ordre) se corrigent toujours avec « Voir la réponse ».</p></fieldset>';
+		$def = (int) lp_settings()['expire_h'];
+		echo '<p><label><strong>Durée de la partie</strong><br><select name="duree">';
+		foreach ( lp_durees() as $h => $l ) {
+			echo '<option value="' . (int) $h . '"' . selected( $def, $h, false ) . '>' . esc_html( $l ) . '</option>';
+		}
+		echo '</select></label> <span class="lp-muted">6 jours au maximum, pour jouer sur plusieurs cours. Ensuite la partie se termine seule et le PDF des questions est créé pour chaque plateau ; le banquier peut aussi la terminer avant.</span></p>';
 		echo '<h2>Modules</h2>';
 		if ( ! $mods ) {
 			echo '<p class="lp-warn">La banque de questions est vide : remplissez-la dans <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Banque de questions</a>.</p>';
@@ -237,6 +247,9 @@ class LP_Admin {
 		$mods   = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['modules'] ?? array() ) ) ) ) );
 		$groupe = strtolower( wp_generate_password( 12, false, false ) );
 		$now    = time();
+		$hours  = (int) ( $_POST['duree'] ?? lp_settings()['expire_h'] );
+		$hours  = max( 1, min( LP_MAX_H, $hours ) );
+		$qcm    = isset( $_POST['qcm'] ) ? ( '0' === (string) $_POST['qcm'] ? 0 : 1 ) : 1;
 		for ( $i = 1; $i <= $tables; $i++ ) {
 			$wpdb->insert(
 				LP_DB::t( 'parties' ),
@@ -248,7 +261,8 @@ class LP_Admin {
 					'table_no' => $i,
 					'auteur'   => get_current_user_id(),
 					'created'  => gmdate( 'Y-m-d H:i:s', $now ),
-					'expires'  => gmdate( 'Y-m-d H:i:s', $now + 3600 * max( 1, (int) lp_settings()['expire_h'] ) ),
+					'expires'  => gmdate( 'Y-m-d H:i:s', $now + 3600 * $hours ),
+					'qcm'      => $qcm,
 					'statut'   => 'active',
 				)
 			);
@@ -819,7 +833,7 @@ class LP_Admin {
 			'quarantaine_max'  => array( 'Durée maximale de la quarantaine (tours)', 1, 9 ),
 			'quarantaine_prix' => array( 'Prix pour sortir de quarantaine ($)', 0, 5000 ),
 			'frais_dossier'    => array( 'Frais de dossier pour lever une hypothèque ($)', 0, 5000 ),
-			'expire_h'         => array( 'Durée d’ouverture d’une partie (heures)', 1, 72 ),
+			'expire_h'         => array( 'Durée proposée pour une nouvelle partie (heures, 144 = 6 jours au maximum)', 1, LP_MAX_H ),
 			'rate_per_min'     => array( 'Requêtes par minute et par téléphone', 30, 1000 ),
 		);
 		foreach ( $fields as $k => $f ) {
@@ -844,6 +858,9 @@ class LP_Admin {
 			if ( isset( $_POST[ $k ] ) ) {
 				$s[ $k ] = max( 0, (int) $_POST[ $k ] );
 			}
+		}
+		$s['expire_h'] = max( 1, min( LP_MAX_H, (int) $s['expire_h'] ) );
+		if ( false ) {
 		}
 		$cap = sanitize_key( wp_unslash( $_POST['capability'] ?? '' ) );
 		if ( in_array( $cap, array( 'manage_options', 'edit_others_posts', 'edit_posts' ), true ) ) {
@@ -877,7 +894,7 @@ class LP_Admin {
 			),
 			'Après la partie' => array(
 				'Mes parties › Résultats : réussite par plateau, questions ratées et export CSV.',
-				'Une partie se ferme automatiquement après ' . (int) lp_settings()['expire_h'] . ' heures, ou avec « Terminer la partie ».',
+				'Une partie reste ouverte pendant la durée choisie à sa création, 6 jours au maximum (pour jouer sur plusieurs cours). Ensuite elle se termine seule et le PDF des questions est créé ; le banquier ou vous pouvez aussi la terminer avant.',
 			),
 		);
 		foreach ( $steps as $h => $list ) {
