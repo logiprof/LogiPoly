@@ -144,7 +144,7 @@ class LP_Admin {
 			self::page_groupe( sanitize_key( wp_unslash( $_GET['groupe'] ) ) ); // phpcs:ignore
 			return;
 		}
-		self::header( 'Mes parties', 'Chaque partie a un plateau par table, avec son code de 4 lettres et sa fiche A5 à QR code.' );
+		self::header( 'Mes parties', 'Chaque partie a un plateau par table, avec son code de 4 lettres et sa fiche A4 à QR code.' );
 		$tp   = LP_DB::t( 'parties' );
 		$tt   = LP_DB::t( 'tirages' );
 		$tj   = LP_DB::t( 'joueurs' );
@@ -173,7 +173,7 @@ class LP_Admin {
 			echo '<td>' . (int) $g['tables'] . '<br><span class="lp-muted">' . (int) ( $nbj[ $g['groupe'] ]->n ?? 0 ) . ' joueurs</span></td>';
 			echo '<td>' . ( $q ? '<strong>' . round( 100 * $j / $q ) . ' %</strong><br><span class="lp-muted">' . $j . ' / ' . $q . ' questions</span>' : '<span class="lp-muted">Pas encore jouée</span>' ) . '</td>';
 			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
-			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A5</a> <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $g['groupe'] ) ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
+			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A4</a> <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $g['groupe'] ) ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}
@@ -193,7 +193,7 @@ class LP_Admin {
 		self::header( $g['nom'], 'Créée le ' . get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) . ( $active ? ' · ouverte jusqu’au ' . get_date_from_gmt( $g['expires'], 'd.m.Y à H:i' ) : ' · terminée' ) );
 		$print = self::action_url( 'fiches', array( 'groupe' => $groupe ) );
 		$csv   = self::action_url( 'export_bilan', array( 'groupe' => $groupe ) );
-		echo '<div class="lp-actions"><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Imprimer les fiches A5</a> <a class="button" href="' . esc_url( $csv ) . '">Exporter le bilan (CSV)</a> ';
+		echo '<div class="lp-actions"><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Imprimer les fiches A4</a> <a class="button" href="' . esc_url( $csv ) . '">Exporter le bilan (CSV)</a> ';
 		if ( $active ) {
 			echo '<form method="post" action="' . esc_url( self::post_url() ) . '" style="display:inline">';
 			wp_nonce_field( 'lp_end_partie' );
@@ -270,7 +270,7 @@ class LP_Admin {
 			return;
 		}
 		if ( $g ) {
-			self::header( 'Modifier la partie', 'Les codes et les fiches A5 restent les mêmes ; les changements valent pour les prochaines cartes tirées.' );
+			self::header( 'Modifier la partie', 'Les codes et les fiches A4 restent les mêmes ; les changements valent pour les prochaines cartes tirées.' );
 		} else {
 			self::header( 'Nouvelle partie', 'Choisissez les modules : les cartes Question sont tirées au hasard dans leurs questions, toutes charges mélangées.' );
 		}
@@ -288,7 +288,7 @@ class LP_Admin {
 			$n = count( $tables );
 			echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="' . (int) $n . '" max="12" value="' . (int) $n . '"></label> <span class="lp-muted">Vous pouvez ajouter des plateaux (nouveaux codes, à imprimer) ; les plateaux existants restent tels quels.</span></p>';
 		} else {
-			echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A5 par plateau, 6 joueurs au maximum chacun.</span></p>';
+			echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A4 par plateau, 6 joueurs au maximum chacun.</span></p>';
 		}
 		echo '<fieldset style="margin:0 0 1em"><legend><strong>Propositions de réponse (QCM et vrai/faux)</strong></legend>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1"' . checked( $qcm, 1, false ) . '> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
@@ -422,7 +422,7 @@ class LP_Admin {
 				)
 			);
 		}
-		self::back( 'logipoly', 'Partie créée : imprimez les fiches A5 et posez-en une sur chaque plateau.', array( 'groupe' => $groupe ) );
+		self::back( 'logipoly', 'Partie créée : imprimez les fiches A4 et posez-en une sur chaque plateau.', array( 'groupe' => $groupe ) );
 	}
 
 	public static function update_partie() {
@@ -475,7 +475,7 @@ class LP_Admin {
 		}
 		$msg = 'Partie modifiée.';
 		if ( $want > count( $tables ) ) {
-			$msg .= ' ' . ( $want - count( $tables ) ) . ' plateau(x) ajouté(s) : imprimez leurs fiches A5.';
+			$msg .= ' ' . ( $want - count( $tables ) ) . ' plateau(x) ajouté(s) : imprimez leurs fiches A4.';
 		}
 		if ( $created + 3600 * $hours < time() ) {
 			$msg .= ' Attention : avec cette durée, la partie est déjà fermée.';
@@ -549,7 +549,7 @@ class LP_Admin {
 	}
 
 	/**
-	 * Fiches A5 imprimables : une par plateau, avec QR code et code.
+	 * Fiches A4 imprimables : une par plateau, avec QR code et code.
 	 */
 	public static function fiches() {
 		global $wpdb;
@@ -566,23 +566,58 @@ class LP_Admin {
 			$titles[ $m['code'] ] = $m['titre'];
 		}
 		header( 'Content-Type: text/html; charset=utf-8' );
+		$n    = count( $mods );
+		$mode = ! $n ? 'none' : ( $n <= 24 ? 'm2' : ( $n <= 40 ? 'm3' : 'codes' ) );
 		echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>LogiPoly – fiches des plateaux</title>';
-		echo '<style>' . self::font_faces() . '@page{size:A5 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}.sheet{width:148mm;height:210mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always}.top{padding:11mm 10mm 2mm;display:flex;align-items:center;justify-content:center}.logo{height:21mm;width:auto;max-width:118mm}.body{flex:1;min-height:0;padding:6mm 10mm 5mm;display:flex;flex-direction:column;align-items:center;gap:4mm;text-align:center}.nom{font-size:13pt;font-weight:600;color:#4A4F57}.plateau{font-family:"Archivo Expanded",Inter,sans-serif;font-size:28pt;font-weight:800;line-height:1}.qr{width:66mm;height:66mm}.qr svg{width:100%;height:100%}.code{font-size:13pt}.code b{display:inline-block;margin-left:2mm;padding:1mm 4mm;border-radius:2mm;background:#FFE500;border:.5mm solid #23272D;font-family:"Archivo Expanded",Inter,sans-serif;font-size:22pt;letter-spacing:2pt;font-weight:800}.how{font-size:10.5pt;color:#2B3036;line-height:1.4;max-width:118mm}.mods{margin-top:auto;font-size:9pt;color:#4A4F57;line-height:1.35;border-top:1px solid #ddd;padding-top:3mm;width:100%}.bar{padding:0 10mm 7mm}.bar svg{display:block;width:100%;height:3.2mm}@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px}</style></head><body>';
-		echo '<div class="noprint"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">Imprimer les fiches (A5)</button></div>';
-		$modtext = $mods ? implode( ' · ', array_map( function ( $c ) use ( $titles ) {
-			return $c . ( isset( $titles[ $c ] ) ? ' ' . $titles[ $c ] : '' );
-		}, $mods ) ) : 'Tous les modules de la banque';
+		echo '<style>' . self::font_faces() . '@page{size:A4 portrait;margin:0}*{box-sizing:border-box}body{margin:0;background:#ddd;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1B1E22}'
+			. '.sheet{width:210mm;height:297mm;margin:8mm auto;background:#fff;display:flex;flex-direction:column;overflow:hidden;page-break-after:always;break-after:page}'
+			. '.top{padding:14mm 16mm 0;display:flex;justify-content:center}.logo{height:26mm;width:auto;max-width:150mm}'
+			. '.body{flex:1;min-height:0;padding:7mm 16mm 6mm;display:flex;flex-direction:column;align-items:center;gap:5mm;text-align:center}'
+			. '.nom{font-size:15pt;font-weight:600;color:#4A4F57;max-width:170mm}.plateau{font-family:"Archivo Expanded",Inter,sans-serif;font-size:40pt;font-weight:800;line-height:1}'
+			. '.qr{width:' . ( $n <= 8 ? 92 : 80 ) . 'mm;height:' . ( $n <= 8 ? 92 : 80 ) . 'mm}.qr svg{width:100%;height:100%}'
+			. '.code{font-size:15pt}.code b{display:inline-block;margin-left:3mm;padding:1.5mm 5mm;border-radius:2.5mm;background:#FFE500;border:.6mm solid #23272D;font-family:"Archivo Expanded",Inter,sans-serif;font-size:28pt;letter-spacing:3pt;font-weight:800;vertical-align:middle}'
+			. '.how{margin:0;font-size:12pt;color:#2B3036;line-height:1.45;max-width:165mm}.how span{color:#5A606A}'
+			. '.mods{margin-top:auto;width:100%;border-top:.3mm solid #D7D4CC;padding-top:4mm;text-align:left}'
+			. '.mods h3{margin:0 0 2.5mm;font:800 10.5pt/1.2 "Archivo Expanded",Inter,sans-serif;text-align:center}'
+			. '.mods ul{list-style:none;margin:0;padding:0;display:grid;gap:1.2mm 6mm;color:#2B3036}'
+			. '.mods li{break-inside:avoid}.mods li b{color:#1B1E22;margin-right:1.5mm}'
+			. '.m2 ul{grid-template-columns:repeat(2,minmax(0,1fr));font-size:9.5pt;line-height:1.3}'
+			. '.m3 ul{grid-template-columns:repeat(3,minmax(0,1fr));font-size:8.5pt;line-height:1.28}'
+			. '.codes ul{display:flex;flex-wrap:wrap;justify-content:center;gap:1.5mm 3mm;font-size:9pt}.codes li b{margin:0}'
+			. '.none p{margin:0;text-align:center;font-size:10pt;color:#4A4F57}'
+			. '.bar{padding:0 16mm 10mm}.bar svg{display:block;width:100%;height:4mm}'
+			. '@media print{body{background:#fff}.sheet{margin:0}.noprint{display:none}}.noprint{text-align:center;padding:10px;font-family:Inter,sans-serif}</style></head><body>';
+		echo '<div class="noprint"><button onclick="window.print()" style="font-size:16px;padding:8px 18px">Imprimer les fiches (A4)</button><p style="margin:6px 0 0;color:#555;font-size:13px">Une page A4 par plateau. Dans la fenêtre d’impression : format A4, marges « Aucune », échelle 100 %.</p></div>';
+		$list = '';
+		if ( 'none' === $mode ) {
+			$list = '<p>Tous les modules de la banque de questions.</p>';
+		} else {
+			$list = '<h3>' . ( 1 === $n ? 'Module de la partie' : $n . ' modules dans la partie' ) . '</h3><ul>';
+			foreach ( $mods as $c ) {
+				$list .= 'codes' === $mode ? '<li><b>' . esc_html( $c ) . '</b></li>' : '<li><b>' . esc_html( $c ) . '</b>' . esc_html( $titles[ $c ] ?? '' ) . '</li>';
+			}
+			$list .= '</ul>';
+		}
+		$cols = array( '#591139', '#24BAED', '#E93B7A', '#F17F27', '#E73C2A', '#FEE906', '#08A45A' );
+		$bar  = '<div class="bar"><svg viewBox="0 0 178 4" preserveAspectRatio="none" aria-hidden="true">';
+		$w    = ( 178 - 6 * 1.6 ) / 7;
+		foreach ( $cols as $i => $c ) {
+			$bar .= sprintf( '<rect x="%.2f" y="0" width="%.2f" height="4" rx="1" fill="%s"/>', $i * ( $w + 1.6 ), $w, $c );
+		}
+		$bar .= '</svg></div>';
 		foreach ( $tables as $p ) {
 			$url = LP_Front::url( $p['code'] );
 			echo '<section class="sheet"><div class="top"><img class="logo" src="' . esc_url( LP_URL . 'assets/logo-clair.svg' ) . '" alt="logiPOLY"></div><div class="body">';
 			echo '<div class="nom">' . esc_html( $p['nom'] ) . '</div><div class="plateau">Plateau ' . (int) $p['table_no'] . '</div>';
 			echo '<div class="qr" data-qr="' . esc_attr( $url ) . '"></div>';
 			echo '<div class="code">Code du plateau <b>' . esc_html( $p['code'] ) . '</b></div>';
-			echo '<p class="how">Scannez le QR code avec votre téléphone, entrez votre prénom et choisissez la couleur de votre pion. 6 joueurs au maximum par plateau.<br><span style="color:#5A606A">Sans QR code : ' . esc_html( LP_Front::url() ) . ' puis le code.</span></p>';
-			echo '<div class="mods"><strong>Modules :</strong> ' . esc_html( $modtext ) . '</div></div><div class="bar"><svg viewBox="0 0 128 3.2" preserveAspectRatio="none" aria-hidden="true"><rect x="0.00" y="0" width="17.26" height="3.2" rx=".8" fill="#591139"/><rect x="18.46" y="0" width="17.26" height="3.2" rx=".8" fill="#24BAED"/><rect x="36.91" y="0" width="17.26" height="3.2" rx=".8" fill="#E93B7A"/><rect x="55.37" y="0" width="17.26" height="3.2" rx=".8" fill="#F17F27"/><rect x="73.83" y="0" width="17.26" height="3.2" rx=".8" fill="#E73C2A"/><rect x="92.29" y="0" width="17.26" height="3.2" rx=".8" fill="#FEE906"/><rect x="110.74" y="0" width="17.26" height="3.2" rx=".8" fill="#08A45A"/></svg></div></section>';
+			echo '<p class="how">Scannez le QR code avec votre téléphone, entrez votre prénom et choisissez la couleur de votre pion. 6 joueurs au maximum par plateau.<br><span>Sans QR code : ' . esc_html( LP_Front::url() ) . ' puis le code.</span></p>';
+			echo '<div class="mods ' . esc_attr( $mode ) . '">' . $list . '</div></div>' . $bar . '</section>'; // phpcs:ignore
 		}
 		echo '<script src="' . esc_url( LP_URL . 'assets/qrcode.js?v=' . LP_VERSION ) . '"></script>'; // phpcs:ignore
-		echo '<script>document.querySelectorAll(".qr").forEach(function(el){var q=qrcode(0,"M");q.addData(el.getAttribute("data-qr"));q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});});</script>';
+		echo '<script>document.querySelectorAll(".qr").forEach(function(el){var q=qrcode(0,"M");q.addData(el.getAttribute("data-qr"));q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});});'
+			. 'function lpFit(){document.querySelectorAll(".sheet .body").forEach(function(b){var qr=b.querySelector(".qr"),mm=parseFloat(getComputedStyle(qr).width)/3.7795,k=0;while(b.scrollHeight>b.clientHeight+1&&mm>50&&k<40){mm-=3;qr.style.width=qr.style.height=mm+"mm";k++;}});}'
+			. 'if(document.fonts&&document.fonts.ready){document.fonts.ready.then(lpFit);}else{window.addEventListener("load",lpFit);}window.addEventListener("beforeprint",lpFit);</script>';
 		echo '</body></html>';
 		exit;
 	}
@@ -1127,7 +1162,7 @@ class LP_Admin {
 				'<strong>Banque de questions</strong> : LogiPoly a sa propre banque, remplie à partir de Sensei (ou copiée une fois depuis LogiTour). Ajoutez les nouvelles questions de Sensei quand vous en créez, et excluez celles qui ne conviennent pas au jeu.',
 				'<strong>Titres de propriété</strong> : les 27 titres du plateau sont prêts. Importez une fois le zip des logos.',
 				'<strong>Cartes Chance</strong> : le paquet de 61 cartes est prêt. Modifiez, désactivez ou ajoutez des cartes ; « Ce que fait l’appli » choisit l’effet automatique.',
-				'<strong>Nouvelle partie</strong> : un nom, le nombre de plateaux et les modules. Imprimez les fiches A5 et posez-en une sur chaque plateau.',
+				'<strong>Nouvelle partie</strong> : un nom, le nombre de plateaux et les modules. Imprimez les fiches A4 et posez-en une sur chaque plateau.',
 			),
 			'En classe' => array(
 				'Chaque joueur scanne le QR code de son plateau, tape son prénom et choisit la couleur de son pion (6 joueurs au maximum).',

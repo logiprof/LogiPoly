@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -18,7 +18,7 @@ Le plateau, les pions, les dés, les billets et les titres physiques restent sur
 * Banquier : un joueur, qui joue aussi, vend les titres et gère les hypothèques depuis son téléphone.
 * Titres de propriété : affichés chez le joueur avec prix, frais (doublés si le groupe est complet) et hypothèque ; les joueurs se cèdent leurs titres entre eux.
 * 6 joueurs au maximum par plateau, sans compte : prénom et couleur du pion. L'appli indique à qui c'est le tour.
-* Une fiche A5 par plateau avec QR code et code de 4 lettres. Résultats par partie et export CSV.
+* Une fiche A4 par plateau avec QR code et code de 4 lettres. Résultats par partie et export CSV.
 
 Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est présent, son classement est copié une fois dans la banque de LogiPoly.
 
@@ -27,11 +27,14 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 1. Extensions › Ajouter › Téléverser l'extension : choisir logipoly.zip, puis Activer.
 2. Réglages › Permaliens : cliquer une fois sur Enregistrer pour activer l'adresse /logipoly/.
 3. LogiPoly › Titres de propriété : compléter les prix, frais et groupes.
-4. LogiPoly › Nouvelle partie : choisir les modules, imprimer les fiches A5.
+4. LogiPoly › Nouvelle partie : choisir les modules, imprimer les fiches A4.
 
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.6.1 =
+* Fiches des plateaux en A4 (une page par plateau) au lieu de A5 : logo, QR code et code plus grands ; liste des modules en colonnes, titres complets (codes seuls au-delà de 40 modules) ; le QR code se réduit tout seul si la liste est longue, pour que tout tienne sur la page.
 
 = 1.6.0 =
 * Espace enseignant sur une page du site, avec le code court [logipoly_enseignant], comme pour LogiTour : Mes parties, Nouvelle partie, Guide et livret de règles. Créer, modifier, supprimer et terminer une partie, imprimer les fiches A5, PDF des questions et bilan CSV, sans passer par l'administration.
