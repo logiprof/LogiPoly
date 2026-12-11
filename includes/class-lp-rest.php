@@ -13,7 +13,7 @@ class LP_REST {
 
 	public static function routes() {
 		$open   = '__return_true';
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter' );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -73,7 +73,7 @@ class LP_REST {
 	 *
 	 * @return array|WP_Error [ partie, joueur ]
 	 */
-	private static function me( WP_REST_Request $req, $polling = false ) {
+	private static function me( WP_REST_Request $req, $polling = false, $allow_end = false ) {
 		global $wpdb;
 		$jeton = preg_replace( '/[^a-f0-9]/', '', (string) $req->get_param( 'jeton' ) );
 		if ( strlen( $jeton ) < 32 ) {
@@ -88,8 +88,14 @@ class LP_REST {
 			return new WP_Error( 'lp_jeton', 'Session perdue : rejoins le plateau à nouveau.', array( 'status' => 401 ) );
 		}
 		$p = LP_DB::partie( $j['partie_id'] );
-		if ( ! $p || ! empty( $p['expired'] ) ) {
+		if ( ! $p ) {
 			return new WP_Error( 'lp_fin', 'Cette partie est terminée.', array( 'status' => 410 ) );
+		}
+		if ( ! empty( $p['expired'] ) ) {
+			// Une partie terminée reste visible 14 jours, pour télécharger le PDF des questions.
+			if ( ! $allow_end || strtotime( $p['expires'] . ' UTC' ) < time() - 14 * DAY_IN_SECONDS ) {
+				return new WP_Error( 'lp_fin', 'Cette partie est terminée.', array( 'status' => 410 ) );
+			}
 		}
 		if ( ! $j['vu'] || strtotime( $j['vu'] . ' UTC' ) < time() - 20 ) {
 			$wpdb->update( LP_DB::t( 'joueurs' ), array( 'vu' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $j['id'] ) );
@@ -187,11 +193,14 @@ class LP_REST {
 
 	public static function r_state( WP_REST_Request $req ) {
 		global $wpdb;
-		$m = self::me( $req, true );
+		$m = self::me( $req, true, true );
 		if ( is_wp_error( $m ) ) {
 			return $m;
 		}
 		list( $p, $j ) = $m;
+		if ( ! empty( $p['expired'] ) ) {
+			return self::out( self::end_state( $p, $j ) );
+		}
 		$s       = lp_settings();
 		$pos     = LP_Game::possessions( $p );
 		$joueurs = self::joueurs_public( $p, $j['id'], $pos );
@@ -554,6 +563,43 @@ class LP_REST {
 			$r = LP_Game::title_action( $p, $j, (int) $req->get_param( 'possession' ), $op, (int) $req->get_param( 'to' ) );
 		}
 		return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true, 'message' => $r ) );
+	}
+
+	/**
+	 * État d'une partie terminée : le PDF des questions, créé d'office.
+	 */
+	private static function end_state( $p, $j ) {
+		return array(
+			'fin'     => true,
+			'partie'  => self::public_partie( $p ),
+			'pdf'     => LP_Pdf::file_url( $p ),
+			'nb'      => count( LP_Pdf::questions( (int) $p['id'] ) ),
+			'moi'     => array( 'id' => (int) $j['id'], 'prenom' => $j['prenom'] ),
+			'journal' => array(),
+		);
+	}
+
+	/**
+	 * Le banquier termine la partie de son plateau (double confirmation dans l'appli).
+	 */
+	public static function r_terminer( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		if ( ! (int) $j['banquier'] ) {
+			return new WP_Error( 'lp_banquier', 'Seul le banquier peut terminer la partie.', array( 'status' => 403 ) );
+		}
+		if ( 'TERMINER' !== strtoupper( (string) $req->get_param( 'confirmation' ) ) ) {
+			return new WP_Error( 'lp_confirm', 'Confirme deux fois pour terminer la partie.', array( 'status' => 400 ) );
+		}
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee', 'expires' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $p['id'] ) );
+		LP_DB::log( $p['id'], $j['id'], 'La partie est terminée par ' . $j['prenom'] . ' (banquier).' );
+		$p = LP_DB::partie( (int) $p['id'] );
+		LP_Pdf::file_url( $p );
+		return self::out( array( 'ok' => true, 'message' => 'Partie terminée : le PDF des questions est prêt.' ) );
 	}
 
 	public static function r_quitter( WP_REST_Request $req ) {

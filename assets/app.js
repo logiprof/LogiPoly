@@ -13,6 +13,7 @@
     bag: '<path d="M3 7h18l-2 13H5z"/><path d="M8 7a4 4 0 0 1 8 0"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    down: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
     bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
     skip: '<path d="M5 5l10 7-10 7zM19 5v14"/>',
     house: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 14h4v4H8zM12 14h4v4h-4zM10 10h4v4h-4z"/>'
@@ -48,6 +49,10 @@
     setTimeout(function () { t.remove(); }, 3200);
   }
   function fail(e) {
+    if (e && e.status === 410 && S.jeton && screen !== 'end') {
+      api('state').then(function (d) { if (d.fin) { D = d; stopPoll(); closeModal(); go('end'); } else { fail({ status: 401, message: e.message }); } }).catch(function () { var c = S.code; S = { code: c }; save(); stopPoll(); render('join', { error: e.message }); });
+      return;
+    }
     if (e && (e.status === 401 || e.status === 410)) {
       var code = S.code; S = { code: e.status === 410 ? '' : code }; save(); stopPoll();
       render('join', { error: e.message }); return;
@@ -82,6 +87,19 @@
   function logoTag(t, cls) {
     if (!t.logo) return '';
     return '<span class="lg ' + (cls || '') + (t.type === 'service' ? ' svc' : '') + '"><img src="' + esc(t.logo) + '" alt="" loading="lazy"></span>';
+  }
+
+  function viewEnd() {
+    var d = D || {}, p = d.partie || {};
+    return '<div class="join end"><div class="hero">' + logo(true) + '<span style="color:#C9CDD3">' + esc(p.nom || '') + (p.table ? ' · plateau ' + esc(p.table) : '') + '</span></div>' +
+      '<div class="card" style="display:flex;flex-direction:column;gap:12px;text-align:center"><h1 class="disp" style="margin:4px 0 0;font-size:26px;font-weight:800">Partie terminée</h1>' +
+      '<p style="margin:0;color:#4A4F57">' + (d.nb ? '<b>' + esc(d.nb) + '</b> question' + (d.nb > 1 ? 's' : '') + ' vue' + (d.nb > 1 ? 's' : '') + ' sur ce plateau. Le PDF les reprend toutes, avec les réponses : garde-le pour réviser.' : 'Aucune question n\'a été tirée sur ce plateau.') + '</p>' +
+      (d.pdf ? '<a class="btn yellow full dl" href="' + esc(d.pdf) + '" target="_blank" rel="noopener" download>' + svg('down', '#1B1E22', 20) + ' Télécharger le PDF des questions</a>' : '<p class="muted">Le PDF n\'a pas pu être créé : demande-le à ton enseignant.</p>') +
+      '<p class="muted" style="margin:0;font-size:13px">Ton enseignant a aussi ce document. Le lien reste disponible 14 jours.</p>' +
+      '<button class="btn full" data-a="leave">Fermer</button></div>' + strip() + '</div>';
+  }
+  function strip() {
+    return '<div class="gstrip" aria-hidden="true">' + ['#591139', '#24BAED', '#E93B7A', '#F17F27', '#E73C2A', '#FEE906', '#08A45A'].map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</div>';
   }
 
   function viewJoin(opt) {
@@ -149,7 +167,7 @@
     var m = me(), cur = player(D.tour) || {}, mine = myTurn();
     var inQ = m.quarantaine && !m.q_attente;
     var h = head() + '<main class="lp-main">';
-    h += '<section class="card"><div class="turn"><span class="pion' + (mine ? ' me' : '') + '" style="background:' + esc(cur.hex || '#ccc') + '"></span><div><small>' + (mine ? 'C\'est ton tour' : 'Tour de jeu') + '</small><b class="disp">' + (mine ? 'À toi, ' + esc(m.prenom) + ' !' : 'Au tour de ' + esc(cur.prenom || '…')) + '</b></div></div>' + chips() + '</section>';
+    h += '<section class="card"><div class="turn"><span class="pion' + (mine ? ' me' : '') + '" style="background:' + esc(cur.hex || '#ccc') + '"></span><div><small>' + (mine ? 'C\'est ton tour' : 'Tour de jeu') + '</small><b class="disp">' + (mine ? 'À toi, ' + esc(m.prenom) + ' !' : (/^[aeiouyhàâéèêëîïôöûü]/i.test(cur.prenom || '') ? 'Au tour d\'' : 'Au tour de ') + esc(cur.prenom || '…')) + '</b></div></div>' + chips() + '</section>';
     h += bands();
     if (D.en_cours) h += '<button class="btn teal full" data-a="resume">Reprendre ma question en cours</button>';
     if (inQ) {
@@ -177,6 +195,7 @@
       h += '<p class="sec-title">Sur le plateau</p><div class="journal">' + D.journal.slice(0, 5).map(function (l) { return '<span>• ' + esc(l.texte) + '</span>'; }).join('') + '</div>';
     }
     h += '<div style="display:flex;justify-content:space-between;gap:8px"><button class="linkbtn" data-a="order">Ordre de jeu</button><button class="linkbtn" data-a="quit">Quitter le plateau</button></div>';
+    if (m.banquier) h += '<button class="btn ko-line full" data-a="endgame">Terminer la partie</button><p class="muted" style="margin:-4px 0 0;font-size:12px;text-align:center">Réservé au banquier. Crée le PDF de toutes les questions vues, pour toute la table.</p>';
     return h + '</main>';
   }
 
@@ -448,6 +467,20 @@
     });
   }
 
+  function endGame() {
+    var m = modal('<h2>Terminer la partie ?</h2><p>Le jeu s\'arrête pour <b>tous les joueurs de ce plateau</b>. Plus personne ne pourra tirer de carte.</p><p class="muted" style="margin:0;font-size:13px">Le PDF de toutes les questions vues, avec les réponses, sera créé pour toute la table et pour l\'enseignant.</p><button class="btn ko full" data-x="next">Continuer</button><button class="btn full" data-close>Annuler</button>');
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      if (!e.target.closest('[data-x]')) return;
+      closeModal();
+      var c = modal('<h2>Vraiment terminer ?</h2><p>Cette action <b>ne peut pas être annulée</b>.</p><button class="btn ko full" data-x="ok">Oui, terminer la partie</button><button class="btn full" data-close>Non, on continue</button>');
+      c.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-close]')) { closeModal(); return; }
+        if (ev.target.closest('[data-x]')) { closeModal(); act('terminer', { confirmation: 'TERMINER' }); }
+      });
+    });
+  }
+
   function bankerSheet() {
     var bq = banker();
     var m = modal('<h2>Qui est le banquier ?</h2><p class="muted" style="margin:0;font-size:13px">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p><div class="list">' + players().map(function (j) {
@@ -476,7 +509,7 @@
   function rulesSheet() {
     var m = modal('<h2>Règles et aide</h2><div class="rules">' +
       '<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>' +
-      '<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ' + esc(me().frais_dossier || 50) + ' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li></ul>' +
+      '<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ' + esc(me().frais_dossier || 50) + ' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>' +
       '<h3>Chrono</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li></ul>' +
       '<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>' +
       '<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>' +
@@ -497,6 +530,7 @@
     else if (name === 'chance') html = viewChance();
     else if (name === 'titles') html = viewTitles();
     else if (name === 'bank') html = viewBank();
+    else if (name === 'end') html = viewEnd();
     root.innerHTML = html;
     if (name === 'question') startTick();
     if (opt && opt.top !== false) window.scrollTo(0, 0);
@@ -507,6 +541,7 @@
     if (!S.jeton) return Promise.resolve();
     return api('state').then(function (d) {
       D = d;
+      if (d.fin) { stopPoll(); closeModal(); if (screen !== 'end') go('end'); return; }
       var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau]);
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
       if (myTitles) {
@@ -617,6 +652,7 @@
       case 'sell': sellSheet(); break;
       case 'banktitle': bankTitleSheet(id); break;
       case 'setbank': bankerSheet(); break;
+      case 'endgame': endGame(); break;
       case 'order': orderSheet(); break;
       case 'question': Q = null; drawQuestion('normal'); break;
       case 'resume': Q = { d: D.en_cours, at: Date.now() }; render('question'); break;

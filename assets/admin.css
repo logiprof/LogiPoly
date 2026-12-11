@@ -1,8 +1,9 @@
+@font-face{font-family:"Archivo Expanded";src:url(fonts/ArchivoExpanded-ExtraBold.woff2) format("woff2");font-weight:800}
 .lp-wrap{max-width:1180px}
 .lp-head{display:flex;align-items:center;gap:18px;margin:14px 0 18px}
-.lp-head h1{margin:0;padding:0;font-size:24px;font-weight:700;color:#1B1E22}
+.lp-head h1{margin:0;padding:0;font-family:"Archivo Expanded",-apple-system,sans-serif;font-size:21px;font-weight:800;color:#1B1E22}
 .lp-sub{margin:4px 0 0;color:#4A4F57;font-size:14px}
-.lp-logo{display:flex;align-items:center;gap:6px;background:#23272D;color:#fff;border-radius:12px;padding:8px 12px;font-size:22px;line-height:1}
+.lp-logo{display:flex;align-items:center;background:#23272D;border-radius:14px;padding:10px 14px;line-height:0}
 .lp-logo .lp-logi{font-weight:300}
 .lp-logo .lp-poly{font-weight:800;letter-spacing:-.5px}
 .lp-card{background:#fff;border:1px solid #E2E0DA;border-radius:12px;padding:16px 18px;margin:0 0 16px}

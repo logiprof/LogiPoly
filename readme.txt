@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,12 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.4.0 =
+* Nouveau logo « plateau vu de dessus » et charte graphique : polices Archivo Expanded (titres) et Inter (texte) incluses dans l'extension, icône de l'appli, fiches A5 avec la bande des groupes.
+* Fin de partie : le banquier termine la partie avec une double confirmation ; un PDF de toutes les questions vues sur le plateau, avec les réponses et les explications, est créé d'office. Chaque joueur peut le télécharger pendant 14 jours.
+* Administration : PDF des questions par plateau ou pour toute la partie ; terminer une partie crée les PDF de tous les plateaux.
+* Bibliothèque tFPDF (LGPL) pour créer les PDF.
 
 = 1.3.0 =
 * Banquier : case « Je suis le banquier » à l'inscription, modifiable dans « Ordre de jeu ». Son écran « Banque » sert à vendre les titres, hypothéquer, lever une hypothèque (valeur + frais de dossier, 50 $ par défaut) et reprendre un titre.

@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '4';
+	const DB_VERSION = '5';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -49,6 +49,7 @@ class LP_DB {
 			created datetime NOT NULL,
 			expires datetime NOT NULL,
 			statut varchar(20) NOT NULL DEFAULT 'active',
+			pdf varchar(190) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			KEY code (code),
 			KEY groupe (groupe)

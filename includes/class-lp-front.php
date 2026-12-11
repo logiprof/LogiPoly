@@ -39,7 +39,7 @@ class LP_Front {
 		$cfg = array(
 			'rest'  => esc_url_raw( rest_url( LP_REST::NS ) ),
 			'code'  => isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : '', // phpcs:ignore
-			'logo'  => LP_URL . 'assets/logo-sombre.png',
+			'logo'  => LP_URL . 'assets/logo-sombre.svg',
 		);
 		$v = LP_VERSION;
 		?><!doctype html>
@@ -54,7 +54,9 @@ class LP_Front {
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>LogiPoly</title>
 <link rel="icon" href="<?php echo esc_url( LP_URL . 'assets/icone.png' ); ?>">
-<link rel="apple-touch-icon" href="<?php echo esc_url( LP_URL . 'assets/icone.png' ); ?>">
+<link rel="apple-touch-icon" href="<?php echo esc_url( LP_URL . 'assets/icone-180.png' ); ?>">
+<link rel="icon" type="image/svg+xml" href="<?php echo esc_url( LP_URL . 'assets/icone.svg' ); ?>">
+<link rel="preload" href="<?php echo esc_url( LP_URL . 'assets/fonts/ArchivoExpanded-ExtraBold.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?php echo esc_url( LP_URL . 'assets/app.css?v=' . $v ); ?>">
 </head>
 <body>

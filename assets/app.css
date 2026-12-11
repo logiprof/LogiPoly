@@ -1,3 +1,7 @@
+@font-face{font-family:"Archivo Expanded";src:url(fonts/ArchivoExpanded-Light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Archivo Expanded";src:url(fonts/ArchivoExpanded-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Archivo Expanded";src:url(fonts/ArchivoExpanded-ExtraBold.woff2) format("woff2");font-weight:700 900;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/Inter-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* LogiPoly – appli des joueurs */
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -5,7 +9,7 @@ body{background:#F3F1EC;color:#1B1E22;font-family:Inter,-apple-system,"Segoe UI"
 button,input{font:inherit}
 button{cursor:pointer}
 #lp-app{min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:#F3F1EC}
-.disp{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+.disp{font-family:"Archivo Expanded",Inter,system-ui,sans-serif}
 .muted{color:#5A606A}
 .hide{display:none!important}
 
@@ -46,8 +50,8 @@ button{cursor:pointer}
 
 /* Boutons */
 .big{border:0;border-radius:16px;min-height:66px;padding:10px 16px;display:flex;align-items:center;gap:14px;color:#fff;text-align:left;width:100%}
-.big .ic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:none;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:24px}
-.big b{display:block;font-size:19px;font-family:"Space Grotesk",Inter,sans-serif}
+.big .ic{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:none;font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:700;font-size:24px}
+.big b{display:block;font-size:18px;font-weight:800;font-family:"Archivo Expanded",Inter,system-ui,sans-serif}
 .big span span{font-size:12px;opacity:.92}
 .big.q{background:#0E7C86}.big.c{background:#C4561B}.big.k{background:#23272D}
 .big:disabled{opacity:.5}
@@ -78,12 +82,12 @@ button{cursor:pointer}
 .qscreen.chance{background:#C4561B}
 .qscreen.quar{background:#23272D}
 .qtop{color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 6px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.qtop .t{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:18px;text-align:center;flex:1}
+.qtop .t{font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:800;font-size:16px;text-align:center;flex:1}
 .qinfo{display:flex;align-items:center;gap:16px;padding:4px 20px 16px;color:#fff}
 .ring{position:relative;width:84px;height:84px;flex:none}
 .ring svg{position:absolute;inset:0}
 .ring .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ring .v b{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;line-height:1}
+.ring .v b{font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:600;font-size:24px;line-height:1}
 .ring .v span{font-size:10px;opacity:.9}
 .ring.over .v b{color:#FFE500}
 .qinfo .who{display:flex;flex-direction:column;gap:3px;font-size:13px}
@@ -93,17 +97,17 @@ button{cursor:pointer}
 .qhead{display:flex;gap:10px;align-items:stretch}
 .qcode{width:92px;flex:none;border-radius:14px;background:#DADDE2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;text-align:center}
 .qcode small{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:#4A4F57}
-.qcode b{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px}
+.qcode b{font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:800;font-size:17px}
 .qtheme{flex:1;border-radius:14px;background:#F4E2BF;border-left:6px solid #B7791F;padding:9px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .qtheme small{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#7A4F0E}
-.qtheme b{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:15px;line-height:1.25;color:#3B2A08}
+.qtheme b{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.25;color:#3B2A08}
 .qbox,.abox{border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .qbox{background:#fff;box-shadow:0 4px 14px rgba(27,30,34,.06)}
 .abox{background:#DDF1E6}
 .lbl{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0B5F67}
 .lbl .dot{width:34px;height:34px;border-radius:50%;background:#0E7C86;display:flex;align-items:center;justify-content:center}
 .abox .lbl{color:#1F5C39}.abox .lbl .dot{background:#2E7D4F}
-.qtext{margin:0;font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:21px;line-height:1.3}
+.qtext{margin:0;font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:19px;line-height:1.37}
 .qcontent{font-size:15px;line-height:1.5}
 .qcontent p{margin:0 0 8px}
 .qimg{max-width:100%;border-radius:10px}
@@ -122,14 +126,14 @@ button{cursor:pointer}
 .ccard.keep{background:#FFF8CC;border:2px dashed #C4A400}
 .ccard.keep .top{background:transparent;color:#3D3200}
 .ccard .body{padding:16px;display:flex;flex-direction:column;gap:10px}
-.ccard h2{margin:0;font-family:"Space Grotesk",Inter,sans-serif;font-size:26px}
+.ccard h2{margin:0;font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:800;font-size:23px;line-height:1.15}
 .ccard p{margin:0;font-size:16px;line-height:1.5}
 
 /* Titres */
 .title-card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 22px rgba(27,30,34,.10)}
 .title-card .top{color:#fff;padding:12px 16px}
 .title-card .top small{display:block;font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;opacity:.95}
-.title-card .top b{font-family:"Space Grotesk",Inter,sans-serif;font-size:24px}
+.title-card .top b{font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:800;font-size:20px;line-height:1.15;display:block}
 .title-card .rows{padding:4px 16px 10px;font-size:14px}
 .title-card .rows div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ECEAE5}
 .title-card .rows div:last-child{border-bottom:0}
@@ -158,15 +162,15 @@ button{cursor:pointer}
 /* Feuille modale */
 .modal{position:fixed;inset:0;background:rgba(15,17,20,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .modal .box{background:#F3F1EC;width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
-.modal h2{margin:0;font-family:"Space Grotesk",Inter,sans-serif;font-size:21px}
+.modal h2{margin:0;font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-weight:800;font-size:19px;line-height:1.2}
 .modal p{margin:0;line-height:1.5}
 .toast{position:fixed;left:50%;width:max-content;max-width:min(92vw,440px);bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1B1E22;color:#fff;padding:12px 16px;border-radius:12px;z-index:30;max-width:92vw;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .rules h3{margin:8px 0 4px;font-size:15px}
 .rules ul{margin:0;padding-left:20px;line-height:1.5}
 @media (prefers-reduced-motion:no-preference){.ring circle.fg{transition:stroke-dasharray .9s linear}}
 /* Logos */
-.lp-logo-img{height:26px;width:auto;display:block}
-.lp-logo-img.big{height:54px}
+.lp-logo-img{height:30px;width:auto;display:block}
+.lp-logo-img.big{height:64px}
 .tline .lg{width:56px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;margin-left:8px}
 .tline .lg img{max-width:100%;max-height:100%;object-fit:contain}
 .tline .lg.svc{background:#23272D;border-radius:6px;padding:3px}
@@ -190,3 +194,7 @@ button{cursor:pointer}
 .title-card .hint{margin:-4px 16px 12px;font-size:12px}
 .btn small{display:block;font-size:12px;font-weight:500;opacity:.8;margin-top:2px}
 .btn:has(small){flex-direction:column;min-height:56px}
+/* Fin de partie */
+.btn.ko-line{background:#fff;border-color:#B3261E;color:#B3261E;font-weight:700}
+.btn.dl{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;min-height:56px}
+.gstrip{display:flex;gap:4px;padding:4px 2px}.gstrip i{flex:1;height:6px;border-radius:2px}
