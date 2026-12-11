@@ -23,6 +23,48 @@ class LP_Admin {
 		return lp_settings()['capability'];
 	}
 
+	/** Adresse de la page qui porte [logipoly_enseignant] ; vide dans l'administration. */
+	public static $front = '';
+
+	const VIEWS = array( 'logipoly' => 'parties', 'logipoly-nouvelle' => 'nouvelle', 'logipoly-guide' => 'guide' );
+
+	/** Lien vers une page de LogiPoly (administration ou espace enseignant). */
+	public static function page_url( $page, $args = array() ) {
+		if ( self::$front ) {
+			return add_query_arg( array_merge( array( 'lp' => self::VIEWS[ $page ] ?? 'parties' ), $args ), self::$front );
+		}
+		return add_query_arg( array_merge( array( 'page' => $page ), $args ), admin_url( 'admin.php' ) );
+	}
+
+	/** Cible des formulaires. */
+	public static function post_url() {
+		return self::$front ? self::$front : admin_url( 'admin-post.php' );
+	}
+
+	/** Lien d'action signé (fiches, pdf, export_bilan). */
+	public static function action_url( $action, $args = array() ) {
+		if ( self::$front ) {
+			return wp_nonce_url( add_query_arg( array_merge( array( 'lp' => $action ), $args ), self::$front ), 'lp_' . $action );
+		}
+		return wp_nonce_url( add_query_arg( array_merge( array( 'action' => 'lp_' . $action ), $args ), admin_url( 'admin-post.php' ) ), 'lp_' . $action );
+	}
+
+	/** L'utilisateur peut-il gérer cette partie ? (son auteur, ou un administrateur) */
+	public static function can_manage( $groupe ) {
+		global $wpdb;
+		if ( lp_is_admin() ) {
+			return true;
+		}
+		$auteur = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(auteur) FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s', $groupe ) ); // phpcs:ignore
+		return $auteur && get_current_user_id() === $auteur;
+	}
+
+	private static function guard( $groupe ) {
+		if ( ! self::can_manage( $groupe ) ) {
+			wp_die( 'Cette partie appartient à un autre enseignant.', 'LogiPoly', array( 'response' => 403 ) );
+		}
+	}
+
 	public static function menu() {
 		$cap = self::cap();
 		add_menu_page( 'LogiPoly', 'LogiPoly', $cap, 'logipoly', array( __CLASS__, 'page_list' ), 'dashicons-money-alt', 32 );
@@ -51,14 +93,14 @@ class LP_Admin {
 	}
 
 	private static function check( $action ) {
-		if ( ! current_user_can( self::cap() ) ) {
+		if ( ! current_user_can( self::$front ? 'logipoly_teacher' : self::cap() ) ) {
 			wp_die( 'Accès refusé.' );
 		}
 		check_admin_referer( $action );
 	}
 
 	private static function back( $page, $msg, $args = array() ) {
-		wp_safe_redirect( add_query_arg( array_merge( array( 'page' => $page, 'lp_msg' => rawurlencode( $msg ) ), $args ), admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( self::page_url( $page, array_merge( array( 'lp_msg' => rawurlencode( $msg ) ), $args ) ) );
 		exit;
 	}
 
@@ -73,7 +115,18 @@ class LP_Admin {
 	}
 
 	private static function header( $title, $sub = '' ) {
-		echo '<div class="wrap lp-wrap"><div class="lp-head"><div class="lp-logo"><img src="' . esc_url( LP_URL . 'assets/logo-sombre.svg' ) . '" alt="logiPOLY" width="157" height="35"></div><div><h1>' . esc_html( $title ) . '</h1>';
+		echo '<div class="wrap lp-wrap' . ( self::$front ? ' lp-front' : '' ) . '">';
+		if ( self::$front ) {
+			$cur = sanitize_key( $_GET['lp'] ?? 'parties' ); // phpcs:ignore
+			$cur = isset( $_GET['edit'] ) ? 'nouvelle' : $cur; // phpcs:ignore
+			echo '<nav class="lp-nav" aria-label="Espace enseignant LogiPoly">';
+			foreach ( array( 'logipoly' => 'Mes parties', 'logipoly-nouvelle' => 'Nouvelle partie', 'logipoly-guide' => 'Guide' ) as $pg => $lab ) {
+				$v = self::VIEWS[ $pg ];
+				echo '<a href="' . esc_url( self::page_url( $pg ) ) . '"' . ( $v === $cur ? ' aria-current="page"' : '' ) . '>' . esc_html( $lab ) . '</a>';
+			}
+			echo '<a href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '" target="_blank" rel="noopener">Livret de règles</a></nav>';
+		}
+		echo '<div class="lp-head"><div class="lp-logo"><img src="' . esc_url( LP_URL . 'assets/logo-sombre.svg' ) . '" alt="logiPOLY" width="157" height="35"></div><div><h1>' . esc_html( $title ) . '</h1>';
 		if ( $sub ) {
 			echo '<p class="lp-sub">' . esc_html( $sub ) . '</p>';
 		}
@@ -95,8 +148,9 @@ class LP_Admin {
 		$tp   = LP_DB::t( 'parties' );
 		$tt   = LP_DB::t( 'tirages' );
 		$tj   = LP_DB::t( 'joueurs' );
-		$rows = (array) $wpdb->get_results( "SELECT groupe, MIN(nom) AS nom, MIN(modules) AS modules, MIN(created) AS created, MAX(expires) AS expires, COUNT(*) AS tables, MIN(statut) AS statut, MAX(auteur) AS auteur FROM $tp GROUP BY groupe ORDER BY created DESC LIMIT 100", ARRAY_A ); // phpcs:ignore
-		echo '<div class="lp-card"><div class="lp-card-head"><h2>Parties</h2><a class="button button-primary lp-yellow" href="' . esc_url( admin_url( 'admin.php?page=logipoly-nouvelle' ) ) . '">Nouvelle partie</a></div>';
+		$mine = lp_is_admin() ? '' : $wpdb->prepare( ' WHERE auteur = %d', get_current_user_id() );
+		$rows = (array) $wpdb->get_results( "SELECT groupe, MIN(nom) AS nom, MIN(modules) AS modules, MIN(created) AS created, MAX(expires) AS expires, COUNT(*) AS tables, MIN(statut) AS statut, MAX(auteur) AS auteur FROM $tp$mine GROUP BY groupe ORDER BY created DESC LIMIT 200", ARRAY_A ); // phpcs:ignore
+		echo '<div class="lp-card"><div class="lp-card-head"><h2>Parties</h2><a class="button button-primary lp-yellow" href="' . esc_url( self::page_url( 'logipoly-nouvelle' ) ) . '">Nouvelle partie</a></div>';
 		if ( ! $rows ) {
 			echo '<p class="lp-muted">Aucune partie pour le moment : créez-en une avec « Nouvelle partie ».</p></div></div>';
 			return;
@@ -107,18 +161,19 @@ class LP_Admin {
 		echo '<table class="widefat striped lp-table"><thead><tr><th>Partie</th><th>Modules</th><th>Plateaux</th><th>Résultats</th><th>État</th><th>Actions</th></tr></thead><tbody>';
 		foreach ( $rows as $g ) {
 			$active = 'active' === $g['statut'] && strtotime( $g['expires'] . ' UTC' ) > time();
-			$link   = add_query_arg( array( 'page' => 'logipoly', 'groupe' => $g['groupe'] ), admin_url( 'admin.php' ) );
-			$print  = wp_nonce_url( admin_url( 'admin-post.php?action=lp_fiches&groupe=' . $g['groupe'] ), 'lp_fiches' );
+			$link   = self::page_url( 'logipoly', array( 'groupe' => $g['groupe'] ) );
+			$print  = self::action_url( 'fiches', array( 'groupe' => $g['groupe'] ) );
 			$mods   = LP_Draw::modules_of( $g );
 			$st     = $stats[ $g['groupe'] ] ?? null;
 			$q      = (int) ( $st->q ?? 0 );
 			$j      = (int) ( $st->j ?? 0 );
-			echo '<tr><td><a href="' . esc_url( $link ) . '"><strong>' . esc_html( $g['nom'] ) . '</strong></a><br><span class="lp-muted">' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y H:i' ) ) . '</span></td>';
+			$who = ( lp_is_admin() && (int) $g['auteur'] !== get_current_user_id() ) ? get_userdata( (int) $g['auteur'] ) : null;
+			echo '<tr><td><a href="' . esc_url( $link ) . '"><strong>' . esc_html( $g['nom'] ) . '</strong></a><br><span class="lp-muted">' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y H:i' ) ) . ( $who ? ' · ' . esc_html( $who->display_name ) : '' ) . '</span></td>';
 			echo '<td>' . esc_html( $mods ? implode( ', ', array_slice( $mods, 0, 8 ) ) . ( count( $mods ) > 8 ? '…' : '' ) : 'Tous les modules' ) . '</td>';
 			echo '<td>' . (int) $g['tables'] . '<br><span class="lp-muted">' . (int) ( $nbj[ $g['groupe'] ]->n ?? 0 ) . ' joueurs</span></td>';
 			echo '<td>' . ( $q ? '<strong>' . round( 100 * $j / $q ) . ' %</strong><br><span class="lp-muted">' . $j . ' / ' . $q . ' questions</span>' : '<span class="lp-muted">Pas encore jouée</span>' ) . '</td>';
 			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
-			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A5</a> <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-nouvelle&edit=' . $g['groupe'] ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
+			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A5</a> <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $g['groupe'] ) ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}
@@ -128,7 +183,7 @@ class LP_Admin {
 		$tp     = LP_DB::t( 'parties' );
 		$tt     = LP_DB::t( 'tirages' );
 		$tables = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tp WHERE groupe = %s ORDER BY table_no", $groupe ), ARRAY_A ); // phpcs:ignore
-		if ( ! $tables ) {
+		if ( ! $tables || ! self::can_manage( $groupe ) ) {
 			self::header( 'Partie introuvable' );
 			echo '</div>';
 			return;
@@ -136,17 +191,17 @@ class LP_Admin {
 		$g      = $tables[0];
 		$active = 'active' === $g['statut'] && strtotime( $g['expires'] . ' UTC' ) > time();
 		self::header( $g['nom'], 'Créée le ' . get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) . ( $active ? ' · ouverte jusqu’au ' . get_date_from_gmt( $g['expires'], 'd.m.Y à H:i' ) : ' · terminée' ) );
-		$print = wp_nonce_url( admin_url( 'admin-post.php?action=lp_fiches&groupe=' . $groupe ), 'lp_fiches' );
-		$csv   = wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_bilan&groupe=' . $groupe ), 'lp_export_bilan' );
+		$print = self::action_url( 'fiches', array( 'groupe' => $groupe ) );
+		$csv   = self::action_url( 'export_bilan', array( 'groupe' => $groupe ) );
 		echo '<div class="lp-actions"><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Imprimer les fiches A5</a> <a class="button" href="' . esc_url( $csv ) . '">Exporter le bilan (CSV)</a> ';
 		if ( $active ) {
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">';
+			echo '<form method="post" action="' . esc_url( self::post_url() ) . '" style="display:inline">';
 			wp_nonce_field( 'lp_end_partie' );
 			echo '<input type="hidden" name="action" value="lp_end_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button" onclick="return confirm(\'Terminer la partie ? Les téléphones ne pourront plus tirer de cartes, et chaque plateau reçoit son PDF des questions.\') &amp;&amp; confirm(\'Vraiment terminer ? Cette action ne peut pas être annulée.\')">Terminer la partie</button></form>';
 		}
-		echo ' <a class="button" target="_blank" rel="noopener" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_pdf&groupe=' . $groupe ), 'lp_pdf' ) ) . '">PDF des questions (tous les plateaux)</a>';
-		echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-nouvelle&edit=' . $groupe ) ) . '">Modifier</a> ' . self::delete_button( $groupe, $g['nom'] );
-		echo ' <a class="button-link" href="' . esc_url( admin_url( 'admin.php?page=logipoly' ) ) . '">← Toutes les parties</a></div>';
+		echo ' <a class="button" target="_blank" rel="noopener" href="' . esc_url( self::action_url( 'pdf', array( 'groupe' => $groupe ) ) ) . '">PDF des questions (tous les plateaux)</a>';
+		echo ' <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $groupe ) ) ) . '">Modifier</a> ' . self::delete_button( $groupe, $g['nom'] );
+		echo ' <a class="button-link" href="' . esc_url( self::page_url( 'logipoly' ) ) . '">← Toutes les parties</a></div>';
 
 		$mods = LP_Draw::modules_of( $g );
 		echo '<p class="lp-muted"><strong>Modules :</strong> ' . esc_html( $mods ? implode( ', ', $mods ) : 'tous les modules de la banque' ) . ' · <strong>Propositions de réponse :</strong> ' . ( isset( $g['qcm'] ) && ! (int) $g['qcm'] ? 'masquées (réponse orale)' : 'affichées, à toucher' ) . '</p>';
@@ -161,7 +216,7 @@ class LP_Admin {
 				$hex     = lp_couleurs()[ $jj['couleur'] ]['hex'] ?? '#888';
 				$names[] = '<span class="lp-dot" style="background:' . esc_attr( $hex ) . '"></span>' . esc_html( $jj['prenom'] );
 			}
-			echo '<tr><td><strong>Plateau ' . (int) $p['table_no'] . '</strong></td><td><code>' . esc_html( $p['code'] ) . '</code></td><td>' . ( $names ? implode( ' ', $names ) : '<span class="lp-muted">—</span>' ) . '</td><td>' . (int) $st['j'] . ' / ' . (int) $st['q'] . ' justes</td><td>' . (int) $st['c'] . '</td><td>' . (int) $pos . '</td><td><a target="_blank" rel="noopener" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_pdf&groupe=' . $groupe . '&table=' . (int) $p['table_no'] ), 'lp_pdf' ) ) . '">Questions</a></td></tr>'; // phpcs:ignore
+			echo '<tr><td><strong>Plateau ' . (int) $p['table_no'] . '</strong></td><td><code>' . esc_html( $p['code'] ) . '</code></td><td>' . ( $names ? implode( ' ', $names ) : '<span class="lp-muted">—</span>' ) . '</td><td>' . (int) $st['j'] . ' / ' . (int) $st['q'] . ' justes</td><td>' . (int) $st['c'] . '</td><td>' . (int) $pos . '</td><td><a target="_blank" rel="noopener" href="' . esc_url( self::action_url( 'pdf', array( 'groupe' => $groupe, 'table' => (int) $p['table_no'] ) ) ) . '">Questions</a></td></tr>'; // phpcs:ignore
 		}
 		echo '</tbody></table></div>';
 
@@ -188,7 +243,7 @@ class LP_Admin {
 	private static function delete_button( $groupe, $nom ) {
 		$q1 = 'Supprimer la partie « ' . $nom . ' » ? Les plateaux, les joueurs, les résultats et les PDF des questions seront effacés.';
 		$q2 = 'Vraiment supprimer ? Cette action ne peut pas être annulée.';
-		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">' . wp_nonce_field( 'lp_delete_partie', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="lp_delete_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button lp-danger" onclick="return confirm(' . esc_attr( wp_json_encode( $q1 ) ) . ') &amp;&amp; confirm(' . esc_attr( wp_json_encode( $q2 ) ) . ')">Supprimer</button></form>';
+		return '<form method="post" action="' . esc_url( self::post_url() ) . '" style="display:inline">' . wp_nonce_field( 'lp_delete_partie', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="lp_delete_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button lp-danger" onclick="return confirm(' . esc_attr( wp_json_encode( $q1 ) ) . ') &amp;&amp; confirm(' . esc_attr( wp_json_encode( $q2 ) ) . ')">Supprimer</button></form>';
 	}
 
 	/** Clé d'orientation d'un module : tc (tronc commun), stockage, distribution… */
@@ -209,7 +264,7 @@ class LP_Admin {
 		$edit   = sanitize_key( wp_unslash( $_GET['edit'] ?? '' ) ); // phpcs:ignore
 		$tables = $edit ? (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s ORDER BY table_no', $edit ), ARRAY_A ) : array(); // phpcs:ignore
 		$g      = $tables ? $tables[0] : null;
-		if ( $edit && ! $g ) {
+		if ( $edit && ( ! $g || ! self::can_manage( $edit ) ) ) {
 			self::header( 'Partie introuvable' );
 			echo '</div>';
 			return;
@@ -222,7 +277,7 @@ class LP_Admin {
 		$mods   = LP_Bank::modules();
 		$chosen = $g ? LP_Draw::modules_of( $g ) : array();
 		$qcm    = $g ? ( isset( $g['qcm'] ) ? (int) $g['qcm'] : 1 ) : 1;
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="lp-card lp-form">';
+		echo '<form method="post" action="' . esc_url( self::post_url() ) . '" class="lp-card lp-form">';
 		wp_nonce_field( $g ? 'lp_update_partie' : 'lp_create_partie' );
 		echo '<input type="hidden" name="action" value="' . ( $g ? 'lp_update_partie' : 'lp_create_partie' ) . '">';
 		if ( $g ) {
@@ -257,7 +312,7 @@ class LP_Admin {
 		echo '</select></label> <span class="lp-muted">6 jours au maximum, pour jouer sur plusieurs cours. Ensuite la partie se termine seule et le PDF des questions est créé pour chaque plateau ; le banquier peut aussi la terminer avant.</span></p>';
 		echo '<h2>Modules</h2>';
 		if ( ! $mods ) {
-			echo '<p class="lp-warn">La banque de questions est vide : remplissez-la dans <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Banque de questions</a>.</p>';
+			echo '<p class="lp-warn">La banque de questions est vide : ' . ( self::$front ? 'demandez à l’administrateur du site de la remplir.' : 'remplissez-la dans <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Banque de questions</a>.' ) . '</p>';
 		} else {
 			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.</p>';
 			$by   = array();
@@ -316,7 +371,7 @@ class LP_Admin {
 			echo '<p><label><input type="checkbox" name="rouvrir" value="1"> <strong>Rouvrir la partie</strong> <span class="lp-muted">(elle a été terminée ; les joueurs reprennent là où ils en étaient, jusqu’à la fin de la durée choisie)</span></label></p>';
 		}
 		if ( $g ) {
-			echo '<p><button class="button button-primary button-hero lp-yellow">Enregistrer les modifications</button> <a class="button-link" href="' . esc_url( admin_url( 'admin.php?page=logipoly&groupe=' . $edit ) ) . '">Annuler</a></p></form></div>';
+			echo '<p><button class="button button-primary button-hero lp-yellow">Enregistrer les modifications</button> <a class="button-link" href="' . esc_url( self::page_url( 'logipoly', array( 'groupe' => $edit ) ) ) . '">Annuler</a></p></form></div>';
 		} else {
 			echo '<p><button class="button button-primary button-hero lp-yellow">Créer la partie</button></p></form></div>';
 		}
@@ -374,6 +429,7 @@ class LP_Admin {
 		global $wpdb;
 		self::check( 'lp_update_partie' );
 		$g      = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		self::guard( $g );
 		$tp     = LP_DB::t( 'parties' );
 		$tables = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $tp WHERE groupe = %s ORDER BY table_no", $g ), ARRAY_A ); // phpcs:ignore
 		if ( ! $tables ) {
@@ -434,6 +490,7 @@ class LP_Admin {
 		global $wpdb;
 		self::check( 'lp_delete_partie' );
 		$g    = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		self::guard( $g );
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, pdf, nom FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s', $g ), ARRAY_A ); // phpcs:ignore
 		if ( ! $rows ) {
 			self::back( 'logipoly', 'Partie introuvable.' );
@@ -457,6 +514,7 @@ class LP_Admin {
 		global $wpdb;
 		self::check( 'lp_end_partie' );
 		$g = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		self::guard( $g );
 		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee', 'expires' => gmdate( 'Y-m-d H:i:s' ) ), array( 'groupe' => $g, 'statut' => 'active' ) );
 		foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s', $g ) ) as $pid ) { // phpcs:ignore
 			$p = LP_DB::partie( (int) $pid );
@@ -474,6 +532,7 @@ class LP_Admin {
 		global $wpdb;
 		self::check( 'lp_pdf' );
 		$g     = sanitize_key( wp_unslash( $_GET['groupe'] ?? '' ) );
+		self::guard( $g );
 		$table = (int) ( $_GET['table'] ?? 0 );
 		$ids   = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s ORDER BY table_no', $g ) ); // phpcs:ignore
 		$list  = array();
@@ -494,11 +553,9 @@ class LP_Admin {
 	 */
 	public static function fiches() {
 		global $wpdb;
-		if ( ! current_user_can( self::cap() ) ) {
-			wp_die( 'Accès refusé.' );
-		}
-		check_admin_referer( 'lp_fiches' );
+		self::check( 'lp_fiches' );
 		$g      = sanitize_key( wp_unslash( $_GET['groupe'] ?? '' ) );
+		self::guard( $g );
 		$tables = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s ORDER BY table_no', $g ), ARRAY_A ); // phpcs:ignore
 		if ( ! $tables ) {
 			wp_die( 'Partie introuvable.' );
@@ -546,11 +603,9 @@ class LP_Admin {
 
 	public static function export_bilan() {
 		global $wpdb;
-		if ( ! current_user_can( self::cap() ) ) {
-			wp_die( 'Accès refusé.' );
-		}
-		check_admin_referer( 'lp_export_bilan' );
+		self::check( 'lp_export_bilan' );
 		$g    = sanitize_key( wp_unslash( $_GET['groupe'] ?? '' ) );
+		self::guard( $g );
 		$data = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT p.table_no, j.prenom, t.type, t.item_id, t.contexte, t.verdict, t.drawn_at FROM ' . LP_DB::t( 'tirages' ) . ' t JOIN ' . LP_DB::t( 'parties' ) . ' p ON p.id = t.partie_id LEFT JOIN ' . LP_DB::t( 'joueurs' ) . " j ON j.id = t.joueur_id WHERE p.groupe = %s AND t.verdict <> 'annule' ORDER BY p.table_no, t.id", $g ), ARRAY_A ); // phpcs:ignore
 		$cards = array_column( LP_DB::cards(), 'titre', 'id' );
 		$rows  = array();
@@ -1027,7 +1082,17 @@ class LP_Admin {
 		foreach ( $caps as $k => $l ) {
 			echo '<option value="' . esc_attr( $k ) . '"' . selected( $s['capability'], $k, false ) . '>' . esc_html( $l ) . '</option>';
 		}
-		echo '</select></label></p><p><button class="button button-primary lp-yellow">Enregistrer</button></p></form>';
+		echo '</select></label></p>';
+		$roles = wp_roles()->get_names();
+		echo '<fieldset style="margin:0 0 1em"><legend><strong>Espace enseignant</strong> (page avec le code court <code>[logipoly_enseignant]</code>) : rôles qui y ont accès</legend><p class="lp-muted" style="margin:.3em 0">Les administrateurs y ont toujours accès. Chaque enseignant ne voit que ses parties ; les administrateurs voient toutes les parties.</p>';
+		foreach ( $roles as $k => $l ) {
+			if ( 'administrator' === $k ) {
+				continue;
+			}
+			echo '<label style="display:inline-block;margin:0 14px 6px 0"><input type="checkbox" name="roles[]" value="' . esc_attr( $k ) . '"' . checked( in_array( $k, (array) $s['roles'], true ), true, false ) . '> ' . esc_html( translate_user_role( $l ) ) . ' <span class="lp-muted">(' . esc_html( $k ) . ')</span></label>';
+		}
+		echo '</fieldset><p><button class="button button-primary lp-yellow">Enregistrer</button></p></form>';
+		echo '<div class="lp-card"><h2>Espace enseignant</h2><p>Créez une page avec le code court <code>[logipoly_enseignant]</code> : les enseignants connectés y créent, modifient, impriment et terminent leurs parties, sans passer par l’administration.</p></div>';
 		echo '<div class="lp-card"><h2>Appli des joueurs</h2><p>Adresse : <a href="' . esc_url( LP_Front::url() ) . '" target="_blank" rel="noopener">' . esc_html( LP_Front::url() ) . '</a></p><p class="lp-muted">Si l’adresse affiche une page introuvable, allez dans Réglages › Permaliens et cliquez une fois sur Enregistrer.</p></div></div>';
 	}
 
@@ -1043,8 +1108,7 @@ class LP_Admin {
 			}
 		}
 		$s['expire_h'] = max( 1, min( LP_MAX_H, (int) $s['expire_h'] ) );
-		if ( false ) {
-		}
+		$s['roles'] = array_values( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['roles'] ?? array() ) ) ) );
 		$cap = sanitize_key( wp_unslash( $_POST['capability'] ?? '' ) );
 		if ( in_array( $cap, array( 'manage_options', 'edit_others_posts', 'edit_posts' ), true ) ) {
 			$s['capability'] = $cap;

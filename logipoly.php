@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LogiPoly – cartes numériques
  * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de sa propre banque de questions Sensei selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau. Fonctionne sans LogiTour.
- * Version: 1.5.2
+ * Version: 1.6.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: LogiProf – Fontes Carlos
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LP_VERSION', '1.5.2' );
+define( 'LP_VERSION', '1.6.0' );
 define( 'LP_FILE', __FILE__ );
 define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LP_URL', plugin_dir_url( __FILE__ ) );
@@ -30,6 +30,7 @@ require_once LP_DIR . 'includes/class-lp-pdf.php';
 require_once LP_DIR . 'includes/class-lp-rest.php';
 require_once LP_DIR . 'includes/class-lp-front.php';
 require_once LP_DIR . 'includes/class-lp-admin.php';
+require_once LP_DIR . 'includes/class-lp-shortcode.php';
 
 new LP_Updater( LP_FILE, LP_VERSION );
 
@@ -39,6 +40,7 @@ register_deactivation_hook( __FILE__, 'flush_rewrite_rules' );
 add_action( 'plugins_loaded', array( 'LP_DB', 'maybe_upgrade' ) );
 add_action( 'rest_api_init', array( 'LP_REST', 'routes' ) );
 LP_Front::init();
+LP_Shortcode::init();
 if ( is_admin() ) {
 	LP_Admin::init();
 }
@@ -46,6 +48,42 @@ if ( is_admin() ) {
 /**
  * Réglages avec valeurs par défaut.
  */
+/**
+ * Administrateur du site : voit toutes les parties.
+ */
+function lp_is_admin( $user = null ) {
+	$user = $user ? $user : wp_get_current_user();
+	return $user && $user->exists() && ( in_array( 'administrator', (array) $user->roles, true ) || is_super_admin( $user->ID ) );
+}
+
+/**
+ * Enseignant (rôle choisi dans les réglages, comme pour LogiTour), ou personne qui gère LogiPoly dans l'administration.
+ */
+function lp_is_teacher( $user = null ) {
+	$user = $user ? $user : wp_get_current_user();
+	if ( ! $user || ! $user->exists() ) {
+		return false;
+	}
+	return lp_is_admin( $user ) || user_can( $user, lp_settings()['capability'] ) || (bool) array_intersect( (array) $user->roles, (array) lp_settings()['roles'] );
+}
+
+add_filter(
+	'user_has_cap',
+	function ( $allcaps, $caps, $args, $user ) {
+		if ( in_array( 'logipoly_teacher', (array) $caps, true ) ) {
+			static $busy = false;
+			if ( ! $busy ) {
+				$busy                        = true;
+				$allcaps['logipoly_teacher'] = lp_is_teacher( $user );
+				$busy                        = false;
+			}
+		}
+		return $allcaps;
+	},
+	10,
+	4
+);
+
 /** Durée maximale d'une partie : 6 jours. */
 define( 'LP_MAX_H', 144 );
 
@@ -66,6 +104,8 @@ function lp_settings() {
 		'frais_dossier'   => 50,
 		'rate_per_min'    => 150,
 		'capability'      => 'edit_others_posts',
+		// Rôles qui ont accès à l'espace enseignant [logipoly_enseignant] (les administrateurs y ont toujours accès).
+		'roles'           => array( 'um_enseignant-logistique' ),
 	);
 	$saved = get_option( 'lp_settings', array() );
 	$s     = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );

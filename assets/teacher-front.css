@@ -1,0 +1,44 @@
+/* Espace enseignant [logipoly_enseignant] : éléments de l'administration WordPress, à la charte logiPOLY. */
+@font-face{font-family:Inter;src:url(fonts/Inter-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+.lp-front{--ink:#1B1E22;--ink2:#4A4F57;--line:#D7D4CC;--bg:#F3F1EC;--anth:#23272D;--yellow:#FFE500;--teal:#0E7C86;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.5;color:var(--ink);max-width:1240px;margin:0 auto}
+.lp-front *,.lp-front *::before,.lp-front *::after{box-sizing:border-box}
+.lp-front h1,.lp-front h2,.lp-front h3{letter-spacing:0;text-transform:none;color:var(--ink)}
+.lp-front h2{font-family:"Archivo Expanded",Inter,sans-serif;font-weight:800;font-size:17px;line-height:1.25;margin:0 0 12px}
+.lp-front .wp-header-end{display:none}
+.lp-front a{color:var(--teal)}
+.lp-front .button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border-radius:12px;border:1.5px solid var(--anth);background:#fff;color:var(--anth);font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;line-height:1.2;box-shadow:none}
+.lp-front .button:hover{background:var(--bg);color:var(--anth)}
+.lp-front .button-small{min-height:30px;padding:0 10px;font-size:13px;border-radius:9px}
+.lp-front .button-primary{background:var(--anth);color:var(--yellow);border-color:var(--anth)}
+.lp-front .button.lp-yellow,.lp-front .button.lp-yellow:hover{background:var(--yellow);border-color:var(--anth);color:var(--ink);font-weight:700}
+.lp-front .button-hero{min-height:52px;padding:0 26px;font-size:16px}
+.lp-front .button.lp-danger{border-color:#B3261E}
+.lp-front .button-link{border:0;background:none;color:var(--teal);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
+.lp-front input[type="text"],.lp-front input[type="number"],.lp-front select{min-height:42px;border:1.5px solid #8C8F94;border-radius:10px;padding:6px 10px;font:inherit;background:#fff;color:var(--ink);max-width:100%}
+.lp-front input[type="checkbox"],.lp-front input[type="radio"]{accent-color:var(--anth);width:18px;height:18px;vertical-align:-3px}
+.lp-front .regular-text{width:100%;max-width:440px}
+.lp-front fieldset{border:0;padding:0;margin:0 0 1em}
+.lp-front .lp-mods{border:1px solid var(--line);padding:8px 12px 12px}
+.lp-front .notice{border-left:4px solid #2E7D4F;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);padding:10px 14px;margin:0 0 14px;border-radius:8px}
+.lp-front .notice p{margin:0}
+.lp-front .notice-dismiss{display:none}
+.lp-front .widefat{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lp-front .widefat th,.lp-front .widefat td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+.lp-front .widefat th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#5A606A}
+.lp-front .widefat.striped tbody tr:nth-child(odd){background:#FAF9F6}
+.lp-front code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.95em}
+.lp-front .lp-card{border-color:var(--line);border-radius:16px;padding:18px 20px}
+.lp-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.lp-nav a{padding:8px 16px;border-radius:999px;text-decoration:none;color:var(--ink);background:#ECEAE4;font-weight:600;font-size:14px}
+.lp-nav a[aria-current="page"]{background:var(--anth);color:var(--yellow)}
+@media (max-width:782px){
+  .lp-front .lp-table thead{display:none}
+  .lp-front .lp-table tr{display:grid;gap:4px;padding:10px 0}
+  .lp-front .lp-table td{border:0;padding:2px 10px}
+  .lp-front .lp-row-actions{min-width:0;display:flex;flex-wrap:wrap;gap:6px}
+  .lp-front .lp-head{flex-wrap:wrap}
+  .lp-front .lp-mod-grid{grid-template-columns:1fr}
+}
+.lp-gate{border:1px solid #D7D4CC;border-left:6px solid #FFE500;border-radius:12px;padding:18px 22px;background:#fff;font-family:Inter,system-ui,sans-serif;color:#1B1E22}
+.lp-gate p{margin:0 0 8px}
+.lp-gate-btn{display:inline-block;padding:10px 18px;border-radius:12px;background:#23272D;color:#FFE500!important;font-weight:700;text-decoration:none}
