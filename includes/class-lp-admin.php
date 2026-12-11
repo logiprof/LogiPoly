@@ -857,6 +857,7 @@ class LP_Admin {
 
 	public static function page_guide() {
 		self::header( 'Guide de l’enseignant', 'LogiPoly remplace les paquets de cartes : le plateau, les pions, les dés, les billets et les titres restent sur la table.' );
+		echo '<p><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '">Livret de règles (PDF A4, à imprimer)</a></p>';
 		$steps = array(
 			'Préparer' => array(
 				'<strong>Banque de questions</strong> : LogiPoly a sa propre banque, remplie à partir de Sensei (ou copiée une fois depuis LogiTour). Ajoutez les nouvelles questions de Sensei quand vous en créez, et excluez celles qui ne conviennent pas au jeu.',

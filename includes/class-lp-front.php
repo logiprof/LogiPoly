@@ -40,6 +40,7 @@ class LP_Front {
 			'rest'  => esc_url_raw( rest_url( LP_REST::NS ) ),
 			'code'  => isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : '', // phpcs:ignore
 			'logo'  => LP_URL . 'assets/logo-sombre.svg',
+			'livret' => LP_URL . 'assets/logipoly-regles-du-jeu.pdf',
 		);
 		$v = LP_VERSION;
 		?><!doctype html>
