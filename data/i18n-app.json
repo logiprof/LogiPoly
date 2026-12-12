@@ -1,0 +1,830 @@
+{
+ " !": {
+  "de": "!",
+  "it": "!"
+ },
+ " $ : je sors</button>": {
+  "de": " $ bezahlt: Ich gehe raus</button>",
+  "it": " $: esco</button>"
+ },
+ " $ de frais de dossier).</li><li>Il garde l'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>": {
+  "de": " $ Bearbeitungsgebühr).</li><li>Sie hält das Geld der Bank von ihrem eigenen getrennt.</li><li>Untereinander könnt ihr euch Besitzkarten selbst weitergeben.</li><li>Am Schluss tippt die Bank auf «Partie beenden» und bestätigt zweimal: Dann können alle das PDF aller gesehenen Fragen mit den Antworten herunterladen.</li></ul>",
+  "it": " $ di spese di pratica).</li><li>Tiene il denaro della banca separato dal suo.</li><li>Tra giocatori potete cedervi un titolo da soli.</li><li>Alla fine il banchiere tocca «Termina la partita» e conferma due volte: ognuno può allora scaricare il PDF di tutte le domande viste, con le risposte.</li></ul>"
+ },
+ " $ de frais)</small></button>": {
+  "de": " $ Gebühren)</small></button>",
+  "it": " $ di spese)</small></button>"
+ },
+ " $</b> (ou le montant de l'enchère). À quel joueur ?</p><div class=\"list\">": {
+  "de": " $</b> (oder der gebotene Betrag). An wen?</p><div class=\"list\">",
+  "it": " $</b> (o l’importo dell’offerta). A quale giocatore?</p><div class=\"list\">"
+ },
+ " $</b></div><div><span>Groupe complet</span><b>": {
+  "de": " $</b></div><div><span>Ganze Gruppe</span><b>",
+  "it": " $</b></div><div><span>Gruppo completo</span><b>"
+ },
+ " (moi)": {
+  "de": " (ich)",
+  "it": " (io)"
+ },
+ " (tour ": {
+  "de": " (Runde ",
+  "it": " (turno "
+ },
+ " : frais doublés jusqu'à son prochain tour</span></div>": {
+  "de": ": doppelte Gebühren bis zur nächsten Runde</span></div>",
+  "it": ": spese raddoppiate fino al suo prossimo turno</span></div>"
+ },
+ " <button class=\"linkbtn\" data-a=\"titles\">Tout voir</button></p>": {
+  "de": " <button class=\"linkbtn\" data-a=\"titles\">Alle anzeigen</button></p>",
+  "it": " <button class=\"linkbtn\" data-a=\"titles\">Vedi tutto</button></p>"
+ },
+ " <em>· banquier</em>": {
+  "de": " <em>· Bank</em>",
+  "it": " <em>· banchiere</em>"
+ },
+ " <em>· passe son tour</em>": {
+  "de": " <em>· setzt aus</em>",
+  "it": " <em>· salta il turno</em>"
+ },
+ " <em>· quarantaine</em>": {
+  "de": " <em>· Quarantäne</em>",
+  "it": " <em>· quarantena</em>"
+ },
+ " <span class=\"bk\">banquier</span>": {
+  "de": " <span class=\"bk\">Bank</span>",
+  "it": " <span class=\"bk\">banchiere</span>"
+ },
+ " ?</h2><p>Ce téléphone reprend sa place sur le plateau. L'ancien téléphone sera déconnecté.</p><button class=\"btn dark full\" data-x=\"ok\">Oui, c'est moi</button><button class=\"btn full\" data-close>Annuler</button>": {
+  "de": "?</h2><p>Dieses Handy übernimmt den Platz am Spielbrett. Das alte Handy wird abgemeldet.</p><button class=\"btn dark full\" data-x=\"ok\">Ja, das bin ich</button><button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": "?</h2><p>Questo telefono riprende il suo posto sul tabellone. Il vecchio telefono sarà disconnesso.</p><button class=\"btn dark full\" data-x=\"ok\">Sì, sono io</button><button class=\"btn full\" data-close>Annulla</button>"
+ },
+ " ?</h2><p>Le titre quitte ": {
+  "de": "?</h2><p>Die Besitzkarte verlässt ",
+  "it": "?</h2><p>Il titolo lascia "
+ },
+ " Livret de règles complet (PDF)</a><div class=\"rules\">": {
+  "de": " Vollständiges Regelheft (PDF, Französisch)</a><div class=\"rules\">",
+  "it": " Libretto completo delle regole (PDF, in francese)</a><div class=\"rules\">"
+ },
+ " Télécharger le PDF des questions</a>": {
+  "de": " PDF der Fragen herunterladen</a>",
+  "it": " Scarica il PDF delle domande</a>"
+ },
+ " Vendre un titre · ": {
+  "de": " Besitzkarte verkaufen · ",
+  "it": " Vendi un titolo · "
+ },
+ " Voir la réponse</button>": {
+  "de": " Antwort anzeigen</button>",
+  "it": " Vedi la risposta</button>"
+ },
+ " ajoute ici les entreprises que tu achètes.": {
+  "de": " fügt hier die Unternehmen hinzu, die du kaufst.",
+  "it": " aggiunge qui le aziende che compri."
+ },
+ " et redevient libre à la vente.</p><button class=\"btn ko full\" data-x=\"ok\">Reprendre</button><button class=\"btn full\" data-close>Annuler</button>": {
+  "de": " und ist wieder frei zum Verkauf.</p><button class=\"btn ko full\" data-x=\"ok\">Zurücknehmen</button><button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": " e torna libero per la vendita.</p><button class=\"btn ko full\" data-x=\"ok\">Riprendi</button><button class=\"btn full\" data-close>Annulla</button>"
+ },
+ " joueurs.</div>": {
+  "de": " Spielende.</div>",
+  "it": " giocatori.</div>"
+ },
+ " juste": {
+  "de": " richtig",
+  "it": " giusta"
+ },
+ " justes": {
+  "de": " richtig",
+  "it": " giuste"
+ },
+ " libre": {
+  "de": " frei",
+  "it": " libero"
+ },
+ " libres": {
+  "de": " frei",
+  "it": " liberi"
+ },
+ " questions": {
+  "de": " Fragen ziehen",
+  "it": " domande"
+ },
+ " répond": {
+  "de": " antwortet",
+  "it": " risponde"
+ },
+ " service possédé": {
+  "de": " Dienst im Besitz",
+  "it": " servizio posseduto"
+ },
+ " services possédés": {
+  "de": " Dienste im Besitz",
+  "it": " servizi posseduti"
+ },
+ " sur ": {
+  "de": " von ",
+  "it": " su "
+ },
+ " sur ce plateau. Le PDF les reprend toutes, avec les réponses : garde-le pour réviser.": {
+  "de": " an diesem Spielbrett. Das PDF enthält alle mit den Antworten: Behalte es zum Repetieren.",
+  "it": " su questo tabellone. Il PDF le riprende tutte, con le risposte: conservalo per ripassare."
+ },
+ " verse ": {
+  "de": " zahlt ",
+  "it": " versa "
+ },
+ " · hypothéquée": {
+  "de": " · mit Hypothek",
+  "it": " · ipotecata"
+ },
+ " · plateau ": {
+  "de": " · Spielbrett ",
+  "it": " · tabellone "
+ },
+ " · valeur hypothécaire ": {
+  "de": " · Hypothekenwert ",
+  "it": " · valore ipotecario "
+ },
+ " » activé pour ta prochaine Carte Question</span></div>": {
+  "de": "» aktiviert für deine nächste Fragekarte</span></div>",
+  "it": "» attivato per la tua prossima Carta Domanda</span></div>"
+ },
+ "\">Activer « ": {
+  "de": "\">Aktivieren: «",
+  "it": "\">Attiva «"
+ },
+ "\">Changer de question (« ": {
+  "de": "\">Frage wechseln («",
+  "it": "\">Cambia domanda («"
+ },
+ "\">Céder à un joueur</button></div>": {
+  "de": "\">Weitergeben</button></div>",
+  "it": "\">Cedi a un giocatore</button></div>"
+ },
+ ", pris par ": {
+  "de": ", vergeben an ",
+  "it": ", presa da "
+ },
+ "</b> question vue": {
+  "de": "</b> Frage gesehen",
+  "it": "</b> domanda vista"
+ },
+ "</b> questions vues": {
+  "de": "</b> Fragen gesehen",
+  "it": "</b> domande viste"
+ },
+ "</b></div><div class=\"qtheme\"><small>Thème</small><b>": {
+  "de": "</b></div><div class=\"qtheme\"><small>Thema</small><b>",
+  "it": "</b></div><div class=\"qtheme\"><small>Tema</small><b>"
+ },
+ "</b><span style=\"color:#C9CDD3\">Plateau ": {
+  "de": "</b><span style=\"color:#C9CDD3\">Spielbrett ",
+  "it": "</b><span style=\"color:#C9CDD3\">Tabellone "
+ },
+ "</button><span class=\"t\">Banque</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">": {
+  "de": "</button><span class=\"t\">Bank</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">",
+  "it": "</button><span class=\"t\">Banca</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">"
+ },
+ "</button><span class=\"t\">Carte Chance</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">": {
+  "de": "</button><span class=\"t\">Chance-Karte</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">",
+  "it": "</button><span class=\"t\">Carta Chance</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">"
+ },
+ "</button><span class=\"t\">Mes titres de propriété</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">": {
+  "de": "</button><span class=\"t\">Meine Besitzkarten</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">",
+  "it": "</button><span class=\"t\">I miei titoli di proprietà</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">"
+ },
+ "</div><button class=\"btn full\" data-close>Annuler</button>": {
+  "de": "</div><button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": "</div><button class=\"btn full\" data-close>Annulla</button>"
+ },
+ "</div><p class=\"muted\" style=\"margin:8px 0 0;font-size:12px\">Tu as changé de téléphone ? Touche ton prénom pour reprendre ta place.</p></div>": {
+  "de": "</div><p class=\"muted\" style=\"margin:8px 0 0;font-size:12px\">Handy gewechselt? Tippe auf deinen Vornamen, um deinen Platz wieder einzunehmen.</p></div>",
+  "it": "</div><p class=\"muted\" style=\"margin:8px 0 0;font-size:12px\">Hai cambiato telefono? Tocca il tuo nome per riprendere il tuo posto.</p></div>"
+ },
+ "</div><p class=\"sec-title\">Banquier</p><div class=\"list\"><button class=\"tline\" data-a=\"setbank\"><span class=\"bar\" style=\"background:#FFE500\"></span><span class=\"n\">": {
+  "de": "</div><p class=\"sec-title\">Bank</p><div class=\"list\"><button class=\"tline\" data-a=\"setbank\"><span class=\"bar\" style=\"background:#FFE500\"></span><span class=\"n\">",
+  "it": "</div><p class=\"sec-title\">Banchiere</p><div class=\"list\"><button class=\"tline\" data-a=\"setbank\"><span class=\"bar\" style=\"background:#FFE500\"></span><span class=\"n\">"
+ },
+ "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Prix d'achat : <b>": {
+  "de": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Kaufpreis: <b>",
+  "it": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Prezzo d’acquisto: <b>"
+ },
+ "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Propriétaire : <b>": {
+  "de": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Besitzer/in: <b>",
+  "it": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Proprietario: <b>"
+ },
+ "</span><span class=\"r\">C'est moi</span></button>": {
+  "de": "</span><span class=\"r\">Das bin ich</span></button>",
+  "it": "</span><span class=\"r\">Sono io</span></button>"
+ },
+ "</span><span class=\"r\">Changer</span></button></div><button class=\"btn full\" data-close>Fermer</button>": {
+  "de": "</span><span class=\"r\">Ändern</span></button></div><button class=\"btn full\" data-close>Schliessen</button>",
+  "it": "</span><span class=\"r\">Cambia</span></button></div><button class=\"btn full\" data-close>Chiudi</button>"
+ },
+ "</span><span><b>Banque</b><span>Vendre un titre, hypothèques</span></span></button>": {
+  "de": "</span><span><b>Bank</b><span>Besitzkarte verkaufen, Hypotheken</span></span></button>",
+  "it": "</span><span><b>Banca</b><span>Vendere un titolo, ipoteche</span></span></button>"
+ },
+ "</span><span><b>Carte Chance</b><span>Case Chance</span></span></button>": {
+  "de": "</span><span><b>Chance-Karte</b><span>Chance-Feld</span></span></button>",
+  "it": "</span><span><b>Carta Chance</b><span>Casella Chance</span></span></button>"
+ },
+ "</span><span><b>Sortir de quarantaine</b><span>Réponds juste à une question</span></span></button>": {
+  "de": "</span><span><b>Aus der Quarantäne</b><span>Beantworte eine Frage richtig</span></span></button>",
+  "it": "</span><span><b>Uscire dalla quarantena</b><span>Rispondi giusto a una domanda</span></span></button>"
+ },
+ "</span>Explication</div><p class=\"expl\" style=\"margin:0\">": {
+  "de": "</span>Erklärung</div><p class=\"expl\" style=\"margin:0\">",
+  "it": "</span>Spiegazione</div><p class=\"expl\" style=\"margin:0\">"
+ },
+ "</span>Question</div><p class=\"qtext\">": {
+  "de": "</span>Frage</div><p class=\"qtext\">",
+  "it": "</span>Domanda</div><p class=\"qtext\">"
+ },
+ "</span>Réponse</div><p class=\"atext\">": {
+  "de": "</span>Antwort</div><p class=\"atext\">",
+  "it": "</span>Risposta</div><p class=\"atext\">"
+ },
+ "</ul><p><b>Rappel de la carte :</b> ": {
+  "de": "</ul><p><b>Zur Erinnerung, die Karte:</b> ",
+  "it": "</ul><p><b>Promemoria della carta:</b> "
+ },
+ "<b class=\"mk\">Juste</b>": {
+  "de": "<b class=\"mk\">Richtig</b>",
+  "it": "<b class=\"mk\">Giusto</b>"
+ },
+ "<b class=\"mk\">Ton choix</b>": {
+  "de": "<b class=\"mk\">Deine Wahl</b>",
+  "it": "<b class=\"mk\">La tua scelta</b>"
+ },
+ "<button class=\"big q\" data-a=\"question\"><span class=\"ic\">?</span><span><b>Carte Question</b><span>Case d'une entreprise qui a un propriétaire</span></span></button>": {
+  "de": "<button class=\"big q\" data-a=\"question\"><span class=\"ic\">?</span><span><b>Fragekarte</b><span>Feld eines Unternehmens mit Besitzer/in</span></span></button>",
+  "it": "<button class=\"big q\" data-a=\"question\"><span class=\"ic\">?</span><span><b>Carta Domanda</b><span>Casella di un’azienda che ha un proprietario</span></span></button>"
+ },
+ "<button class=\"btn dark full\" data-a=\"capply\">Aller en quarantaine</button>": {
+  "de": "<button class=\"btn dark full\" data-a=\"capply\">In die Quarantäne gehen</button>",
+  "it": "<button class=\"btn dark full\" data-a=\"capply\">Vai in quarantena</button>"
+ },
+ "<button class=\"btn dark full\" data-a=\"capply\">Appliquer la carte</button>": {
+  "de": "<button class=\"btn dark full\" data-a=\"capply\">Karte anwenden</button>",
+  "it": "<button class=\"btn dark full\" data-a=\"capply\">Applica la carta</button>"
+ },
+ "<button class=\"btn dark full\" data-a=\"capply\">C'est fait</button>": {
+  "de": "<button class=\"btn dark full\" data-a=\"capply\">Erledigt</button>",
+  "it": "<button class=\"btn dark full\" data-a=\"capply\">Fatto</button>"
+ },
+ "<button class=\"btn dark full\" data-a=\"cstart\">Tirer ": {
+  "de": "<button class=\"btn dark full\" data-a=\"cstart\">",
+  "it": "<button class=\"btn dark full\" data-a=\"cstart\">Estrai "
+ },
+ "<button class=\"btn dark full\" data-a=\"home\">Retour au plateau</button>": {
+  "de": "<button class=\"btn dark full\" data-a=\"home\">Zurück zum Spielbrett</button>",
+  "it": "<button class=\"btn dark full\" data-a=\"home\">Torna al tabellone</button>"
+ },
+ "<button class=\"btn dark full\" data-a=\"seqnext\">Question suivante</button>": {
+  "de": "<button class=\"btn dark full\" data-a=\"seqnext\">Nächste Frage</button>",
+  "it": "<button class=\"btn dark full\" data-a=\"seqnext\">Domanda seguente</button>"
+ },
+ "<button class=\"btn dark full\" data-close>Retour au plateau</button>": {
+  "de": "<button class=\"btn dark full\" data-close>Zurück zum Spielbrett</button>",
+  "it": "<button class=\"btn dark full\" data-close>Torna al tabellone</button>"
+ },
+ "<button class=\"btn dark full\" data-x=\"activer\">Activer</button>": {
+  "de": "<button class=\"btn dark full\" data-x=\"activer\">Aktivieren</button>",
+  "it": "<button class=\"btn dark full\" data-x=\"activer\">Attiva</button>"
+ },
+ "<button class=\"btn dark full\" data-x=\"hypothequer\">Hypothéquer<small>La banque verse ": {
+  "de": "<button class=\"btn dark full\" data-x=\"hypothequer\">Hypothek aufnehmen<small>Die Bank zahlt ",
+  "it": "<button class=\"btn dark full\" data-x=\"hypothequer\">Ipoteca<small>La banca versa "
+ },
+ "<button class=\"btn dark full\" data-x=\"lever\">Lever l'hypothèque<small>": {
+  "de": "<button class=\"btn dark full\" data-x=\"lever\">Hypothek ablösen<small>",
+  "it": "<button class=\"btn dark full\" data-x=\"lever\">Togli l’ipoteca<small>"
+ },
+ "<button class=\"btn dark full\" type=\"submit\">Entrer dans la partie</button></form>": {
+  "de": "<button class=\"btn dark full\" type=\"submit\">Partie beitreten</button></form>",
+  "it": "<button class=\"btn dark full\" type=\"submit\">Entra nella partita</button></form>"
+ },
+ "<button class=\"btn dark full\" type=\"submit\">Rejoindre le plateau</button><p class=\"muted\" style=\"margin:0;font-size:13px\">Le code est écrit sur la fiche posée sur le plateau. Tu peux aussi scanner son QR code.</p></form>": {
+  "de": "<button class=\"btn dark full\" type=\"submit\">Spielbrett beitreten</button><p class=\"muted\" style=\"margin:0;font-size:13px\">Der Code steht auf dem Blatt beim Spielbrett. Du kannst auch seinen QR-Code scannen.</p></form>",
+  "it": "<button class=\"btn dark full\" type=\"submit\">Entra nel tabellone</button><p class=\"muted\" style=\"margin:0;font-size:13px\">Il codice è scritto sulla scheda posata sul tabellone. Puoi anche scansionare il suo codice QR.</p></form>"
+ },
+ "<button class=\"btn full\" data-a=\"leave\">Fermer</button></div>": {
+  "de": "<button class=\"btn full\" data-a=\"leave\">Schliessen</button></div>",
+  "it": "<button class=\"btn full\" data-a=\"leave\">Chiudi</button></div>"
+ },
+ "<button class=\"btn full\" data-close>Annuler</button>": {
+  "de": "<button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": "<button class=\"btn full\" data-close>Annulla</button>"
+ },
+ "<button class=\"btn full\" data-x=\"ceder\">Céder à un joueur</button>": {
+  "de": "<button class=\"btn full\" data-x=\"ceder\">Weitergeben</button>",
+  "it": "<button class=\"btn full\" data-x=\"ceder\">Cedi a un giocatore</button>"
+ },
+ "<button class=\"btn ghost full\" data-a=\"owner\">Le propriétaire répond à ma place</button>": {
+  "de": "<button class=\"btn ghost full\" data-a=\"owner\">Besitzer/in antwortet an meiner Stelle</button>",
+  "it": "<button class=\"btn ghost full\" data-a=\"owner\">Il proprietario risponde al mio posto</button>"
+ },
+ "<button class=\"btn ghost full\" data-close>Fermer</button>": {
+  "de": "<button class=\"btn ghost full\" data-close>Schliessen</button>",
+  "it": "<button class=\"btn ghost full\" data-close>Chiudi</button>"
+ },
+ "<button class=\"btn ko full\" data-x=\"reprendre\">Reprendre le titre<small>Faillite ou erreur de saisie</small></button><button class=\"btn ghost full\" data-close>Fermer</button>": {
+  "de": "<button class=\"btn ko full\" data-x=\"reprendre\">Besitzkarte zurücknehmen<small>Konkurs oder Eingabefehler</small></button><button class=\"btn ghost full\" data-close>Schliessen</button>",
+  "it": "<button class=\"btn ko full\" data-x=\"reprendre\">Riprendi il titolo<small>Fallimento o errore di inserimento</small></button><button class=\"btn ghost full\" data-close>Chiudi</button>"
+ },
+ "<button class=\"btn ko-line full\" data-a=\"endgame\">Terminer la partie</button><p class=\"muted\" style=\"margin:-4px 0 0;font-size:12px;text-align:center\">Réservé au banquier. Crée le PDF de toutes les questions vues, pour toute la table.</p>": {
+  "de": "<button class=\"btn ko-line full\" data-a=\"endgame\">Partie beenden</button><p class=\"muted\" style=\"margin:-4px 0 0;font-size:12px;text-align:center\">Nur für die Bank. Erstellt das PDF aller gesehenen Fragen für den ganzen Tisch.</p>",
+  "it": "<button class=\"btn ko-line full\" data-a=\"endgame\">Termina la partita</button><p class=\"muted\" style=\"margin:-4px 0 0;font-size:12px;text-align:center\">Riservato al banchiere. Crea il PDF di tutte le domande viste, per tutto il tavolo.</p>"
+ },
+ "<button class=\"btn teal full\" data-a=\"resume\">Reprendre ma question en cours</button>": {
+  "de": "<button class=\"btn teal full\" data-a=\"resume\">Meine offene Frage fortsetzen</button>",
+  "it": "<button class=\"btn teal full\" data-a=\"resume\">Riprendi la mia domanda in corso</button>"
+ },
+ "<button class=\"btn yellow full\" data-a=\"qpay\">J'ai payé ": {
+  "de": "<button class=\"btn yellow full\" data-a=\"qpay\">Ich habe ",
+  "it": "<button class=\"btn yellow full\" data-a=\"qpay\">Ho pagato "
+ },
+ "<button class=\"linkbtn\" data-a=\"leave\">Changer de plateau</button></div>": {
+  "de": "<button class=\"linkbtn\" data-a=\"leave\">Spielbrett wechseln</button></div>",
+  "it": "<button class=\"linkbtn\" data-a=\"leave\">Cambia tabellone</button></div>"
+ },
+ "<div class=\"card\" style=\"display:flex;flex-direction:column;gap:12px;text-align:center\"><h1 class=\"disp\" style=\"margin:4px 0 0;font-size:26px;font-weight:800\">Partie terminée</h1>": {
+  "de": "<div class=\"card\" style=\"display:flex;flex-direction:column;gap:12px;text-align:center\"><h1 class=\"disp\" style=\"margin:4px 0 0;font-size:26px;font-weight:800\">Partie beendet</h1>",
+  "it": "<div class=\"card\" style=\"display:flex;flex-direction:column;gap:12px;text-align:center\"><h1 class=\"disp\" style=\"margin:4px 0 0;font-size:26px;font-weight:800\">Partita terminata</h1>"
+ },
+ "<div class=\"card\"><p class=\"sec-title\" style=\"margin:0 0 8px\">Déjà sur le plateau</p><div class=\"list\">": {
+  "de": "<div class=\"card\"><p class=\"sec-title\" style=\"margin:0 0 8px\">Schon am Spielbrett</p><div class=\"list\">",
+  "it": "<div class=\"card\"><p class=\"sec-title\" style=\"margin:0 0 8px\">Già sul tabellone</p><div class=\"list\">"
+ },
+ "<div class=\"err\">Ce plateau a déjà ": {
+  "de": "<div class=\"err\">Dieses Spielbrett hat schon ",
+  "it": "<div class=\"err\">Questo tabellone ha già "
+ },
+ "<div class=\"row2\"><button class=\"btn ok\" data-a=\"verdict\" data-v=\"juste\">Juste</button><button class=\"btn ko\" data-a=\"verdict\" data-v=\"faux\">Faux</button></div>": {
+  "de": "<div class=\"row2\"><button class=\"btn ok\" data-a=\"verdict\" data-v=\"juste\">Richtig</button><button class=\"btn ko\" data-a=\"verdict\" data-v=\"faux\">Falsch</button></div>",
+  "it": "<div class=\"row2\"><button class=\"btn ok\" data-a=\"verdict\" data-v=\"juste\">Giusto</button><button class=\"btn ko\" data-a=\"verdict\" data-v=\"faux\">Sbagliato</button></div>"
+ },
+ "<div style=\"display:flex;justify-content:space-between;gap:8px\"><button class=\"linkbtn\" data-a=\"order\">Ordre de jeu</button><button class=\"linkbtn\" data-a=\"quit\">Quitter le plateau</button></div>": {
+  "de": "<div style=\"display:flex;justify-content:space-between;gap:8px\"><button class=\"linkbtn\" data-a=\"order\">Spielreihenfolge</button><button class=\"linkbtn\" data-a=\"quit\">Spielbrett verlassen</button></div>",
+  "it": "<div style=\"display:flex;justify-content:space-between;gap:8px\"><button class=\"linkbtn\" data-a=\"order\">Ordine di gioco</button><button class=\"linkbtn\" data-a=\"quit\">Lascia il tabellone</button></div>"
+ },
+ "<div><span>Prestations en cas de mauvaise réponse</span><b>": {
+  "de": "<div><span>Leistungen bei falscher Antwort</span><b>",
+  "it": "<div><span>Prestazioni in caso di risposta sbagliata</span><b>"
+ },
+ "<div><span>Prestations à encaisser</span><b>": {
+  "de": "<div><span>Einzunehmende Leistungen</span><b>",
+  "it": "<div><span>Prestazioni da incassare</span><b>"
+ },
+ "<div><span>Prix d'achat</span><b>": {
+  "de": "<div><span>Kaufpreis</span><b>",
+  "it": "<div><span>Prezzo d’acquisto</span><b>"
+ },
+ "<div><span>Valeur hypothécaire</span><b>": {
+  "de": "<div><span>Hypothekenwert</span><b>",
+  "it": "<div><span>Valore ipotecario</span><b>"
+ },
+ "<form id=\"f-join\" class=\"card\" style=\"display:flex;flex-direction:column;gap:12px\"><label class=\"field\">Code du plateau<input class=\"code\" id=\"code\" maxlength=\"4\" autocomplete=\"off\" autocapitalize=\"characters\" inputmode=\"text\" value=\"": {
+  "de": "<form id=\"f-join\" class=\"card\" style=\"display:flex;flex-direction:column;gap:12px\"><label class=\"field\">Code des Spielbretts<input class=\"code\" id=\"code\" maxlength=\"4\" autocomplete=\"off\" autocapitalize=\"characters\" inputmode=\"text\" value=\"",
+  "it": "<form id=\"f-join\" class=\"card\" style=\"display:flex;flex-direction:column;gap:12px\"><label class=\"field\">Codice del tabellone<input class=\"code\" id=\"code\" maxlength=\"4\" autocomplete=\"off\" autocapitalize=\"characters\" inputmode=\"text\" value=\""
+ },
+ "<form id=\"f-reg\" class=\"card\" style=\"display:flex;flex-direction:column;gap:12px\"><label class=\"field\">Ton prénom<input id=\"prenom\" maxlength=\"30\" autocomplete=\"given-name\" required></label><div class=\"field\">Couleur de ton pion<div class=\"colors\" role=\"radiogroup\">": {
+  "de": "<form id=\"f-reg\" class=\"card\" style=\"display:flex;flex-direction:column;gap:12px\"><label class=\"field\">Dein Vorname<input id=\"prenom\" maxlength=\"30\" autocomplete=\"given-name\" required></label><div class=\"field\">Farbe deiner Spielfigur<div class=\"colors\" role=\"radiogroup\">",
+  "it": "<form id=\"f-reg\" class=\"card\" style=\"display:flex;flex-direction:column;gap:12px\"><label class=\"field\">Il tuo nome<input id=\"prenom\" maxlength=\"30\" autocomplete=\"given-name\" required></label><div class=\"field\">Colore della tua pedina<div class=\"colors\" role=\"radiogroup\">"
+ },
+ "<h2>Ordre de jeu</h2><p class=\"muted\" style=\"font-size:13px\">Touche le joueur qui doit jouer maintenant, si l'appli s'est décalée par rapport au plateau.</p><div class=\"list\">": {
+  "de": "<h2>Spielreihenfolge</h2><p class=\"muted\" style=\"font-size:13px\">Tippe auf die Person, die jetzt spielt, falls die App nicht mehr mit dem Spielbrett übereinstimmt.</p><div class=\"list\">",
+  "it": "<h2>Ordine di gioco</h2><p class=\"muted\" style=\"font-size:13px\">Tocca il giocatore che deve giocare ora, se l’app non corrisponde più al tabellone.</p><div class=\"list\">"
+ },
+ "<h2>Quel titre vends-tu ?</h2>": {
+  "de": "<h2>Welche Besitzkarte verkaufst du?</h2>",
+  "it": "<h2>Quale titolo vendi?</h2>"
+ },
+ "<h2>Qui est le banquier ?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p><div class=\"list\">": {
+  "de": "<h2>Wer ist die Bank?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Die Bank verkauft die Besitzkarten und verwaltet die Hypotheken auf ihrem Handy. Sie spielt auch mit.</p><div class=\"list\">",
+  "it": "<h2>Chi è il banchiere?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Il banchiere vende i titoli e gestisce le ipoteche sul suo telefono. Gioca anche lui.</p><div class=\"list\">"
+ },
+ "<h2>Quitter le plateau ?</h2><p>Tes titres et tes cartes en main seront retirés de la partie.</p><button class=\"btn ko full\" data-x=\"ok\">Quitter</button><button class=\"btn full\" data-close>Annuler</button>": {
+  "de": "<h2>Spielbrett verlassen?</h2><p>Deine Besitzkarten und Karten werden aus der Partie entfernt.</p><button class=\"btn ko full\" data-x=\"ok\">Verlassen</button><button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": "<h2>Lasciare il tabellone?</h2><p>I tuoi titoli e le carte in mano saranno tolti dalla partita.</p><button class=\"btn ko full\" data-x=\"ok\">Lascia</button><button class=\"btn full\" data-close>Annulla</button>"
+ },
+ "<h2>Reprendre ": {
+  "de": "<h2>Zurücknehmen: ",
+  "it": "<h2>Riprendere "
+ },
+ "<h2>Règles et aide</h2><a class=\"btn full dl\" href=\"": {
+  "de": "<h2>Regeln und Hilfe</h2><a class=\"btn full dl\" href=\"",
+  "it": "<h2>Regole e aiuto</h2><a class=\"btn full dl\" href=\""
+ },
+ "<h2>Terminer la partie ?</h2><p>Le jeu s'arrête pour <b>tous les joueurs de ce plateau</b>. Plus personne ne pourra tirer de carte.</p><p class=\"muted\" style=\"margin:0;font-size:13px\">Le PDF de toutes les questions vues, avec les réponses, sera créé pour toute la table et pour l'enseignant.</p><button class=\"btn ko full\" data-x=\"next\">Continuer</button><button class=\"btn full\" data-close>Annuler</button>": {
+  "de": "<h2>Partie beenden?</h2><p>Das Spiel endet für <b>alle Spielenden an diesem Spielbrett</b>. Niemand kann mehr eine Karte ziehen.</p><p class=\"muted\" style=\"margin:0;font-size:13px\">Das PDF aller gesehenen Fragen mit den Antworten wird für den ganzen Tisch und für die Lehrperson erstellt.</p><button class=\"btn ko full\" data-x=\"next\">Weiter</button><button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": "<h2>Terminare la partita?</h2><p>Il gioco si ferma per <b>tutti i giocatori di questo tabellone</b>. Nessuno potrà più estrarre carte.</p><p class=\"muted\" style=\"margin:0;font-size:13px\">Il PDF di tutte le domande viste, con le risposte, sarà creato per tutto il tavolo e per il docente.</p><button class=\"btn ko full\" data-x=\"next\">Continua</button><button class=\"btn full\" data-close>Annulla</button>"
+ },
+ "<h2>Tu es ": {
+  "de": "<h2>Bist du ",
+  "it": "<h2>Sei "
+ },
+ "<h2>Vendre ": {
+  "de": "<h2>Verkaufen: ",
+  "it": "<h2>Vendi "
+ },
+ "<h2>Vraiment terminer ?</h2><p>Cette action <b>ne peut pas être annulée</b>.</p><button class=\"btn ko full\" data-x=\"ok\">Oui, terminer la partie</button><button class=\"btn full\" data-close>Non, on continue</button>": {
+  "de": "<h2>Wirklich beenden?</h2><p>Das kann <b>nicht rückgängig gemacht werden</b>.</p><button class=\"btn ko full\" data-x=\"ok\">Ja, Partie beenden</button><button class=\"btn full\" data-close>Nein, weiterspielen</button>",
+  "it": "<h2>Terminare davvero?</h2><p>Questa azione <b>non può essere annullata</b>.</p><button class=\"btn ko full\" data-x=\"ok\">Sì, termina la partita</button><button class=\"btn full\" data-close>No, continuiamo</button>"
+ },
+ "<h2>Zone quarantaine</h2><p>Tu arrives en Zone quarantaine ? À ton prochain tour, tu devras répondre juste à une question pour sortir.</p><button class=\"btn dark full\" data-x=\"ok\">Oui, je vais en quarantaine</button><button class=\"btn full\" data-close>Annuler</button>": {
+  "de": "<h2>Quarantänezone</h2><p>Du kommst in die Quarantänezone? In deiner nächsten Runde musst du eine Frage richtig beantworten, um herauszukommen.</p><button class=\"btn dark full\" data-x=\"ok\">Ja, ich gehe in die Quarantäne</button><button class=\"btn full\" data-close>Abbrechen</button>",
+  "it": "<h2>Zona quarantena</h2><p>Arrivi nella zona quarantena? Al tuo prossimo turno dovrai rispondere giusto a una domanda per uscire.</p><button class=\"btn dark full\" data-x=\"ok\">Sì, vado in quarantena</button><button class=\"btn full\" data-close>Annulla</button>"
+ },
+ "<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ": {
+  "de": "<h3>Bank</h3><ul><li>Eine Person ist zugleich die Bank. Sie verkauft die Besitzkarten, zahlt das Geld der Hypotheken aus und kassiert ihre Ablösung (Hypothekenwert + ",
+  "it": "<h3>Banchiere</h3><ul><li>Un giocatore è anche il banchiere. Vende i titoli, versa il denaro delle ipoteche e ne incassa il riscatto (valore ipotecario + "
+ },
+ "<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s'affichent, touche ta réponse : l'appli dit tout de suite si c'est juste. Sans réponse à la fin du chrono, c'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>": {
+  "de": "<h3>Zeit und Antworten</h3><ul><li>60 Sekunden, oder 120 Sekunden für Mathe- und Rechenfragen.</li><li>Wenn Antwortmöglichkeiten erscheinen, tippe deine Antwort an: Die App sagt sofort, ob sie richtig ist. Ohne Antwort bei Zeitende ist sie falsch.</li><li>Sonst antworte laut und tippe dann auf «Antwort anzeigen»: Der Tisch entscheidet Richtig oder Falsch.</li></ul>",
+  "it": "<h3>Tempo e risposte</h3><ul><li>60 secondi, o 120 secondi per le domande di matematica e di calcolo.</li><li>Se appaiono le proposte, tocca la tua risposta: l’app dice subito se è giusta. Senza risposta alla fine del tempo, è sbagliata.</li><li>Altrimenti rispondi ad alta voce, poi tocca «Vedi la risposta»: il tavolo decide Giusto o Sbagliato.</li></ul>"
+ },
+ "<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>": {
+  "de": "<h3>Codes zum Aktivieren</h3><ul><li>Manche Chance-Karten bleiben auf deinem Handy. Tippe sie im richtigen Moment an, um sie zu aktivieren, oder gib sie jemandem weiter.</li></ul>",
+  "it": "<h3>Codici da attivare</h3><ul><li>Alcune carte Chance restano nel tuo telefono. Toccale al momento giusto per attivarle, o cedile a un altro giocatore.</li></ul>"
+ },
+ "<h3>Groupe complet</h3><ul><li>Tu possèdes toutes les entreprises d'une couleur : tu encaisses le double des frais sur chacune.</li></ul></div><button class=\"btn dark full\" data-close>Fermer</button>": {
+  "de": "<h3>Ganze Gruppe</h3><ul><li>Dir gehören alle Unternehmen einer Farbe: Du nimmst auf jedem die doppelten Gebühren ein.</li></ul></div><button class=\"btn dark full\" data-close>Schliessen</button>",
+  "it": "<h3>Gruppo completo</h3><ul><li>Possiedi tutte le aziende di un colore: incassi il doppio delle spese su ognuna.</li></ul></div><button class=\"btn dark full\" data-close>Chiudi</button>"
+ },
+ "<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>": {
+  "de": "<h3>Quarantänezone</h3><ul><li>Tippe auf <b>Quarantäne</b>, wenn du dort ankommst. Beantworte in deiner nächsten Runde eine Frage richtig, um herauszukommen.</li><li>Nach 2 Fehlversuchen kannst du 200 $ bezahlen. Die Quarantäne dauert höchstens 3 Runden.</li></ul>",
+  "it": "<h3>Zona quarantena</h3><ul><li>Tocca <b>Quarantena</b> quando ci arrivi. Al tuo turno seguente, rispondi giusto a una domanda per uscire.</li><li>Dopo 2 fallimenti puoi pagare 200 $. La quarantena dura al massimo 3 turni.</li></ul>"
+ },
+ "<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S'il a juste, tu paies les frais ; s'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>": {
+  "de": "<h3>In deiner Runde</h3><ul><li>Würfle und rücke deine Spielfigur auf dem Spielbrett vor.</li><li>Freies Unternehmen: Kauf es bei der Bank. Sie fügt es unter «Meine Besitzkarten» hinzu und gibt dir die Karte. Wenn du ablehnst, wird es versteigert.</li><li>Unternehmen der Konkurrenz: Tippe auf <b>Fragekarte</b>. Richtige Antwort: Du zahlst nichts. Falsche: Du zahlst die Gebühren der Besitzkarte.</li><li>Die Besitzerin oder der Besitzer darf an deiner Stelle antworten: Tippe auf «Besitzer/in antwortet» und gib das Handy weiter. Richtig: Du zahlst die Gebühren; falsch: Du erhältst 100 $.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>.</li><li>Beende mit <b>Runde beenden</b>.</li></ul>",
+  "it": "<h3>Al tuo turno</h3><ul><li>Lancia i dadi e fai avanzare la tua pedina sul tabellone.</li><li>Azienda libera: comprala dal banchiere. La aggiunge in «I miei titoli» e ti dà la carta. Se rifiuti, va all’asta.</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Risposta giusta: non paghi niente. Sbagliata: paghi le spese del titolo.</li><li>Il proprietario può rispondere al tuo posto: tocca «Risponde il proprietario» e passagli il telefono. Se ha giusto, paghi le spese; se sbaglia, ti versa 100 $.</li><li>Casella Chance: tocca <b>Carta Chance</b>.</li><li>Termina con <b>Fine del mio turno</b>.</li></ul>"
+ },
+ "<label class=\"check\"><input type=\"checkbox\" id=\"banquier\"><span><b>Je suis le banquier</b><small>Tu vends les titres, tu gères les hypothèques, et tu joues aussi.</small></span></label>": {
+  "de": "<label class=\"check\"><input type=\"checkbox\" id=\"banquier\"><span><b>Ich bin die Bank</b><small>Du verkaufst die Besitzkarten, verwaltest die Hypotheken und spielst auch mit.</small></span></label>",
+  "it": "<label class=\"check\"><input type=\"checkbox\" id=\"banquier\"><span><b>Sono il banchiere</b><small>Vendi i titoli, gestisci le ipoteche e giochi anche tu.</small></span></label>"
+ },
+ "<p class=\"muted hint\">Hypothéquer ou lever l'hypothèque : va voir le banquier.</p>": {
+  "de": "<p class=\"muted hint\">Hypothek aufnehmen oder ablösen: Geh zur Bank.</p>",
+  "it": "<p class=\"muted hint\">Ipotecare o togliere l’ipoteca: vai dal banchiere.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0\">Aucun titre pour l'instant.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0\">Noch keine Besitzkarte.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0\">Nessun titolo per ora.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0\">Aucun titre vendu pour l'instant.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0\">Noch keine Besitzkarte verkauft.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0\">Nessun titolo venduto per ora.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">La carte reste dans « Mes codes à activer ». Touche-la au bon moment pour l'utiliser, ou cède-la à un autre joueur.</p><button class=\"btn dark full\" data-a=\"home\">Garder dans ma main</button>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Die Karte bleibt unter «Meine Codes zum Aktivieren». Tippe sie im richtigen Moment an oder gib sie jemandem weiter.</p><button class=\"btn dark full\" data-a=\"home\">Behalten</button>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">La carta resta in «I miei codici da attivare». Toccala al momento giusto per usarla, o cedila a un altro giocatore.</p><button class=\"btn dark full\" data-a=\"home\">Tienila in mano</button>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">Le joueur refuse d'acheter ? Mets l'entreprise aux enchères, puis vends-la au gagnant pour le montant de son enchère.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Will die Person nicht kaufen? Versteigere das Unternehmen und verkaufe es dem Höchstbietenden zum gebotenen Betrag.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Il giocatore non vuole comprare? Metti l’azienda all’asta, poi vendila al vincitore per l’importo della sua offerta.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">Les cartes Chance « à activer » que tu tires restent ici.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Gezogene Chance-Karten «zum Aktivieren» bleiben hier.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Le carte Chance «da attivare» che estrai restano qui.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">Quand tu achètes une entreprise, le banquier l'ajoute ici.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Wenn du ein Unternehmen kaufst, fügt die Bank es hier hinzu.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Quando compri un’azienda, il banchiere la aggiunge qui.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">Ton enseignant a aussi ce document. Le lien reste disponible 14 jours.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Deine Lehrperson hat dieses Dokument auch. Der Link bleibt 14 Tage gültig.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Anche il tuo docente ha questo documento. Il link resta disponibile 14 giorni.</p>"
+ },
+ "<p class=\"muted\">Le PDF n'a pas pu être créé : demande-le à ton enseignant.</p>": {
+  "de": "<p class=\"muted\">Das PDF konnte nicht erstellt werden: Frag deine Lehrperson danach.</p>",
+  "it": "<p class=\"muted\">Non è stato possibile creare il PDF: chiedilo al tuo docente.</p>"
+ },
+ "<p class=\"pick-hint\">Plusieurs réponses sont justes : touche-les toutes, puis Valider.</p>": {
+  "de": "<p class=\"pick-hint\">Mehrere Antworten sind richtig: Tippe alle an, dann Bestätigen.</p>",
+  "it": "<p class=\"pick-hint\">Più risposte sono giuste: toccale tutte, poi Conferma.</p>"
+ },
+ "<p class=\"sec-title\">Chez les autres joueurs</p><div class=\"list\">": {
+  "de": "<p class=\"sec-title\">Bei den anderen Spielenden</p><div class=\"list\">",
+  "it": "<p class=\"sec-title\">Dagli altri giocatori</p><div class=\"list\">"
+ },
+ "<p class=\"sec-title\">Mes codes à activer · ": {
+  "de": "<p class=\"sec-title\">Meine Codes zum Aktivieren · ",
+  "it": "<p class=\"sec-title\">I miei codici da attivare · "
+ },
+ "<p class=\"sec-title\">Mes titres · ": {
+  "de": "<p class=\"sec-title\">Meine Besitzkarten · ",
+  "it": "<p class=\"sec-title\">I miei titoli · "
+ },
+ "<p class=\"sec-title\">Sur le plateau</p><div class=\"journal\">": {
+  "de": "<p class=\"sec-title\">Am Spielbrett</p><div class=\"journal\">",
+  "it": "<p class=\"sec-title\">Sul tabellone</p><div class=\"journal\">"
+ },
+ "<p class=\"sec-title\">Titres vendus · ": {
+  "de": "<p class=\"sec-title\">Verkaufte Besitzkarten · ",
+  "it": "<p class=\"sec-title\">Titoli venduti · "
+ },
+ "<p style=\"margin:0;color:#C9CDD3\">Les cartes du jeu sur ton téléphone</p></div>": {
+  "de": "<p style=\"margin:0;color:#C9CDD3\">Die Spielkarten auf deinem Handy</p></div>",
+  "it": "<p style=\"margin:0;color:#C9CDD3\">Le carte del gioco sul tuo telefono</p></div>"
+ },
+ "<p><b>Activée :</b> elle s'appliquera à ta prochaine Carte Question.</p><button class=\"btn full\" data-x=\"annuler\">Désactiver</button>": {
+  "de": "<p><b>Aktiviert:</b> Sie gilt für deine nächste Fragekarte.</p><button class=\"btn full\" data-x=\"annuler\">Deaktivieren</button>",
+  "it": "<p><b>Attivata:</b> si applicherà alla tua prossima Carta Domanda.</p><button class=\"btn full\" data-x=\"annuler\">Disattiva</button>"
+ },
+ "<span class=\"info\">Plateau ": {
+  "de": "<span class=\"info\">Spielbrett ",
+  "it": "<span class=\"info\">Tabellone "
+ },
+ "<span class=\"pill\">Code promo activé</span>": {
+  "de": "<span class=\"pill\">Promo-Code aktiviert</span>",
+  "it": "<span class=\"pill\">Codice promo attivato</span>"
+ },
+ "<span class=\"pill\">Flux tendu : 30 s</span>": {
+  "de": "<span class=\"pill\">Just-in-time: 30 s</span>",
+  "it": "<span class=\"pill\">Flusso teso: 30 s</span>"
+ },
+ "<span class=\"pill\">Heures sup. : chrono doublé</span>": {
+  "de": "<span class=\"pill\">Überstunden: doppelte Zeit</span>",
+  "it": "<span class=\"pill\">Straordinari: tempo raddoppiato</span>"
+ },
+ "<span class=\"pill\">Le propriétaire répond</span>": {
+  "de": "<span class=\"pill\">Besitzer/in antwortet</span>",
+  "it": "<span class=\"pill\">Risponde il proprietario</span>"
+ },
+ "<span class=\"tag ok\">Groupe complet : frais doublés</span>": {
+  "de": "<span class=\"tag ok\">Ganze Gruppe: doppelte Gebühren</span>",
+  "it": "<span class=\"tag ok\">Gruppo completo: spese raddoppiate</span>"
+ },
+ "<span class=\"tag\">Hypothéquée : aucun frais</span>": {
+  "de": "<span class=\"tag\">Mit Hypothek: keine Gebühren</span>",
+  "it": "<span class=\"tag\">Ipotecata: nessuna spesa</span>"
+ },
+ "<span class=\"tag\">Hypothéquée</span>": {
+  "de": "<span class=\"tag\">Mit Hypothek</span>",
+  "it": "<span class=\"tag\">Ipotecata</span>"
+ },
+ "<span>Aucun banquier sur ce plateau. <button class=\"linkbtn\" data-a=\"setbank\">Désigner le banquier</button></span></div>": {
+  "de": "<span>Keine Bank an diesem Spielbrett. <button class=\"linkbtn\" data-a=\"setbank\">Bank bestimmen</button></span></div>",
+  "it": "<span>Nessun banchiere su questo tabellone. <button class=\"linkbtn\" data-a=\"setbank\">Designa il banchiere</button></span></div>"
+ },
+ "<span>Black Friday chez ": {
+  "de": "<span>Black Friday bei ",
+  "it": "<span>Black Friday da "
+ },
+ "<span>Flux tendu : ta prochaine question n'aura que 30 secondes</span></div>": {
+  "de": "<span>Just-in-time: Deine nächste Frage hat nur 30 Sekunden</span></div>",
+  "it": "<span>Flusso teso: la tua prossima domanda avrà solo 30 secondi</span></div>"
+ },
+ "<span>Garde l'argent de la banque séparé de ta fortune personnelle.</span></div>": {
+  "de": "<span>Halte das Geld der Bank von deinem eigenen Vermögen getrennt.</span></div>",
+  "it": "<span>Tieni il denaro della banca separato dal tuo patrimonio personale.</span></div>"
+ },
+ "<span>Tu passes ton prochain tour.</span></div>": {
+  "de": "<span>Du setzt in der nächsten Runde aus.</span></div>",
+  "it": "<span>Salti il tuo prossimo turno.</span></div>"
+ },
+ ">Fin de mon tour</button></div>": {
+  "de": ">Runde beenden</button></div>",
+  "it": ">Fine del mio turno</button></div>"
+ },
+ ">Quarantaine</button><button class=\"btn dark\" data-a=\"endturn\"": {
+  "de": ">Quarantäne</button><button class=\"btn dark\" data-a=\"endturn\"",
+  "it": ">Quarantena</button><button class=\"btn dark\" data-a=\"endturn\""
+ },
+ ">Valider ma réponse</button>": {
+  "de": ">Antwort bestätigen</button>",
+  "it": ">Conferma la mia risposta</button>"
+ },
+ "Active-la au bon moment et montre-la aux autres joueurs.": {
+  "de": "Aktiviere sie im richtigen Moment und zeig sie den anderen.",
+  "it": "Attivala al momento giusto e mostrala agli altri giocatori."
+ },
+ "Active-la avant de tirer une Carte Question : le chrono sera doublé.": {
+  "de": "Aktiviere sie, bevor du eine Fragekarte ziehst: Die Zeit wird verdoppelt.",
+  "it": "Attivala prima di estrarre una Carta Domanda: il tempo sarà raddoppiato."
+ },
+ "Active-la avant de tirer une Carte Question sur l'entreprise d'un concurrent.": {
+  "de": "Aktiviere sie, bevor du auf dem Unternehmen der Konkurrenz eine Fragekarte ziehst.",
+  "it": "Attivala prima di estrarre una Carta Domanda sull’azienda di un concorrente."
+ },
+ "Active-la quand tu es en Zone quarantaine pour sortir sans répondre.": {
+  "de": "Aktiviere sie in der Quarantänezone, um ohne Antwort herauszukommen.",
+  "it": "Attivala quando sei in zona quarantena per uscire senza rispondere."
+ },
+ "Au tour d'": {
+  "de": "An der Reihe: ",
+  "it": "Tocca a "
+ },
+ "Au tour de ": {
+  "de": "An der Reihe: ",
+  "it": "Tocca a "
+ },
+ "Aucun": {
+  "de": "Niemand",
+  "it": "Nessuno"
+ },
+ "Aucun autre joueur sur le plateau.": {
+  "de": "Niemand sonst am Spielbrett.",
+  "it": "Nessun altro giocatore sul tabellone."
+ },
+ "Aucune question n'a été tirée sur ce plateau.": {
+  "de": "An diesem Spielbrett wurde keine Frage gezogen.",
+  "it": "Su questo tabellone non è stata estratta nessuna domanda."
+ },
+ "C'est ton tour": {
+  "de": "Du bist dran",
+  "it": "Tocca a te"
+ },
+ "C'est à toi de jouer !": {
+  "de": "Du bist dran!",
+  "it": "Tocca a te!"
+ },
+ "Carte Question": {
+  "de": "Fragekarte",
+  "it": "Carta Domanda"
+ },
+ "Chance": {
+  "de": "Chance",
+  "it": "Chance"
+ },
+ "Chance · Code à activer": {
+  "de": "Chance · Code zum Aktivieren",
+  "it": "Chance · Codice da attivare"
+ },
+ "Chance · Effet immédiat": {
+  "de": "Chance · Sofortige Wirkung",
+  "it": "Chance · Effetto immediato"
+ },
+ "Chance · Quarantaine": {
+  "de": "Chance · Quarantäne",
+  "it": "Chance · Quarantena"
+ },
+ "Chance · Questions": {
+  "de": "Chance · Fragen",
+  "it": "Chance · Domande"
+ },
+ "Choisis la couleur de ton pion.": {
+  "de": "Wähle die Farbe deiner Spielfigur.",
+  "it": "Scegli il colore della tua pedina."
+ },
+ "Code à activer</div><div class=\"body\"><h2>": {
+  "de": "Code zum Aktivieren</div><div class=\"body\"><h2>",
+  "it": "Codice da attivare</div><div class=\"body\"><h2>"
+ },
+ "Connexion impossible, réessaie.": {
+  "de": "Keine Verbindung, versuch es nochmals.",
+  "it": "Connessione impossibile, riprova."
+ },
+ "Céder ": {
+  "de": "Weitergeben: ",
+  "it": "Cedere "
+ },
+ "Céder « ": {
+  "de": "Weitergeben: «",
+  "it": "Cedere «"
+ },
+ "Elle s'utilise juste après une mauvaise réponse : un bouton apparaît alors sous le résultat.": {
+  "de": "Sie wird gleich nach einer falschen Antwort eingesetzt: Dann erscheint ein Knopf unter dem Ergebnis.",
+  "it": "Si usa subito dopo una risposta sbagliata: appare allora un pulsante sotto il risultato."
+ },
+ "Elle s'utilise pendant une Carte Question, avant de répondre : un bouton apparaît alors sous la question.": {
+  "de": "Sie wird während einer Fragekarte vor dem Antworten eingesetzt: Dann erscheint ein Knopf unter der Frage.",
+  "it": "Si usa durante una Carta Domanda, prima di rispondere: appare allora un pulsante sotto la domanda."
+ },
+ "Entreprises": {
+  "de": "Unternehmen",
+  "it": "Aziende"
+ },
+ "Erreur réseau": {
+  "de": "Netzwerkfehler",
+  "it": "Errore di rete"
+ },
+ "Hyp. ": {
+  "de": "Hyp. ",
+  "it": "Ip. "
+ },
+ "Hypothéquée": {
+  "de": "Mit Hypothek",
+  "it": "Ipotecata"
+ },
+ "Le banquier": {
+  "de": "Die Bank",
+  "it": "Il banchiere"
+ },
+ "Module": {
+  "de": "Modul",
+  "it": "Modulo"
+ },
+ "Nouveau titre : ": {
+  "de": "Neue Besitzkarte: ",
+  "it": "Nuovo titolo: "
+ },
+ "Pas de réponse enregistrée : voir la correction dans Sensei.": {
+  "de": "Keine Antwort hinterlegt: siehe Lösung im Unterricht.",
+  "it": "Nessuna risposta registrata: vedi la correzione nel corso."
+ },
+ "Passe ton téléphone au propriétaire.": {
+  "de": "Gib dein Handy der Besitzerin oder dem Besitzer.",
+  "it": "Passa il tuo telefono al proprietario."
+ },
+ "Question ": {
+  "de": "Frage ",
+  "it": "Domanda "
+ },
+ "Question pour ": {
+  "de": "Frage für ",
+  "it": "Domanda per "
+ },
+ "Retour au plateau": {
+  "de": "Zurück zum Spielbrett",
+  "it": "Torna al tabellone"
+ },
+ "Seconde chance": {
+  "de": "Zweite Chance",
+  "it": "Seconda possibilità"
+ },
+ "Service": {
+  "de": "Dienst",
+  "it": "Servizio"
+ },
+ "Service complémentaire": {
+  "de": "Zusatzdienst",
+  "it": "Servizio complementare"
+ },
+ "Services complémentaires": {
+  "de": "Zusatzdienste",
+  "it": "Servizi complementari"
+ },
+ "Sortie de quarantaine": {
+  "de": "Aus der Quarantäne",
+  "it": "Uscita dalla quarantena"
+ },
+ "Titre cédé.": {
+  "de": "Besitzkarte weitergegeben.",
+  "it": "Titolo ceduto."
+ },
+ "Titre de propriété": {
+  "de": "Besitzkarte",
+  "it": "Titolo di proprietà"
+ },
+ "Tour de jeu": {
+  "de": "Spielrunde",
+  "it": "Turno di gioco"
+ },
+ "Tu es en Zone quarantaine : tente ta sortie avec une question.": {
+  "de": "Du bist in der Quarantänezone: Versuch mit einer Frage herauszukommen.",
+  "it": "Sei nella zona quarantena: tenta di uscire con una domanda."
+ },
+ "Tu es en Zone quarantaine : tu tenteras ta sortie à ton tour.": {
+  "de": "Du bist in der Quarantänezone: Du versuchst in deiner Runde herauszukommen.",
+  "it": "Sei nella zona quarantena: tenterai di uscire al tuo turno."
+ },
+ "Tu es en Zone quarantaine. À ton prochain tour, réponds juste à une question pour sortir.": {
+  "de": "Du bist in der Quarantänezone. Beantworte in deiner nächsten Runde eine Frage richtig, um herauszukommen.",
+  "it": "Sei nella zona quarantena. Al tuo prossimo turno, rispondi giusto a una domanda per uscire."
+ },
+ "Tu es le banquier : tes propres achats se font aussi dans « Banque ».": {
+  "de": "Du bist die Bank: Deine eigenen Käufe machst du auch unter «Bank».",
+  "it": "Sei il banchiere: anche i tuoi acquisti si fanno in «Banca»."
+ },
+ "Voir le résultat de la carte": {
+  "de": "Ergebnis der Karte anzeigen",
+  "it": "Vedi il risultato della carta"
+ },
+ "joue maintenant": {
+  "de": "spielt jetzt",
+  "it": "gioca ora"
+ },
+ "la question": {
+  "de": "Frage ziehen",
+  "it": "la domanda"
+ },
+ "les ": {
+  "de": "",
+  "it": "le "
+ },
+ "sur ": {
+  "de": "von ",
+  "it": "su "
+ },
+ "temps écoulé": {
+  "de": "Zeit abgelaufen",
+  "it": "tempo scaduto"
+ },
+ "À toi, ": {
+  "de": "Du bist dran, ",
+  "it": "Tocca a te, "
+ },
+ "Écris ton prénom.": {
+  "de": "Schreib deinen Vornamen.",
+  "it": "Scrivi il tuo nome."
+ },
+ "● À toi · ": {
+  "de": "● Du bist dran · ",
+  "it": "● Tocca a te · "
+ }
+}

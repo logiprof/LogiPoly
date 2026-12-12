@@ -1,0 +1,368 @@
+[
+ {
+  "fr": "Tournée bouclée",
+  "fr_texte": "Votre chauffeur a terminé sa tournée avant midi ! Avancez jusqu'à la case GO et recevez 200 $.",
+  "titre": "Tour abgeschlossen",
+  "texte": "Ihr Chauffeur hat seine Tour vor Mittag beendet! Ziehen Sie bis zum Feld GO und erhalten Sie 200 $."
+ },
+ {
+  "fr": "Feu vert au quai",
+  "fr_texte": "Le quai se libère pile au bon moment. Avancez de 2 cases.",
+  "titre": "Grünes Licht an der Rampe",
+  "texte": "Die Rampe wird genau im richtigen Moment frei. Rücken Sie 2 Felder vor."
+ },
+ {
+  "fr": "Autoroute dégagée",
+  "fr_texte": "Pas un seul bouchon entre Genève et Zurich ! Avancez de 4 cases.",
+  "titre": "Freie Autobahn",
+  "texte": "Kein einziger Stau zwischen Genf und Zürich! Rücken Sie 4 Felder vor."
+ },
+ {
+  "fr": "Retour au dépôt",
+  "fr_texte": "Le camion doit rentrer au dépôt pour recharger. Avancez jusqu'à la case GO, sans toucher les 200 $.",
+  "titre": "Zurück ins Depot",
+  "texte": "Der Lastwagen muss zum Nachladen ins Depot zurück. Ziehen Sie bis zum Feld GO, ohne die 200 $ zu erhalten."
+ },
+ {
+  "fr": "Joyeux anniversaire",
+  "fr_texte": "L'équipe de l'entrepôt vous a préparé un gâteau… sur une palette ! La banque vous offre 150 $.",
+  "titre": "Alles Gute zum Geburtstag",
+  "texte": "Das Lagerteam hat Ihnen einen Kuchen gebacken… auf einer Palette! Die Bank schenkt Ihnen 150 $."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction Amazon ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung Amazon! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction Brenntag ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung Brenntag! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction Conforama ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung Conforama! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction COOP ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung COOP! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction Hornbach ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung Hornbach! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction La Poste ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung La Poste! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction Planzer ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung Planzer! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Livraison urgente",
+  "fr_texte": "Un client vous appelle en urgence : direction TNT ! Allez-y directement et jouez la case normalement. Si vous passez par GO, vous ne touchez pas les 200 $.",
+  "titre": "Dringende Lieferung",
+  "texte": "Eine Kundin ruft Sie dringend an: Richtung TNT! Gehen Sie direkt dorthin und spielen Sie das Feld normal. Wenn Sie über GO ziehen, erhalten Sie die 200 $ nicht."
+ },
+ {
+  "fr": "Liquidation de stock",
+  "fr_texte": "Une entreprise brade tout avant de fermer ! Achetez pour la moitié de son prix une entreprise sans propriétaire sur laquelle vous vous arrêtez. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Lagerräumung",
+  "texte": "Ein Unternehmen verkauft vor der Schliessung alles zum Schleuderpreis! Kaufen Sie ein Unternehmen ohne Besitzer, auf dem Sie stehen bleiben, zum halben Preis. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Échange de palettes",
+  "fr_texte": "Une pleine contre une vide, et sans discuter ! Échangez une de vos entreprises contre celle d'un concurrent, qui ne peut pas refuser. Les entreprises d'un groupe complet ne peuvent pas être échangées.",
+  "titre": "Palettentausch",
+  "texte": "Eine volle gegen eine leere, ohne Diskussion! Tauschen Sie eines Ihrer Unternehmen gegen eines der Konkurrenz, die nicht ablehnen kann. Unternehmen einer ganzen Gruppe können nicht getauscht werden."
+ },
+ {
+  "fr": "Audit qualité raté",
+  "fr_texte": "L'auditeur a trouvé des cartons écrasés au fond de votre stock. Payez 100 $ à la banque.",
+  "titre": "Qualitätsaudit nicht bestanden",
+  "texte": "Der Auditor hat zerdrückte Kartons hinten in Ihrem Lager gefunden. Zahlen Sie 100 $ an die Bank."
+ },
+ {
+  "fr": "Note de crédit",
+  "fr_texte": "Le fournisseur reconnaît son erreur de facturation. La banque vous verse 150 $.",
+  "titre": "Gutschrift",
+  "texte": "Der Lieferant anerkennt seinen Rechnungsfehler. Die Bank zahlt Ihnen 150 $."
+ },
+ {
+  "fr": "Impôt sur les bénéfices",
+  "fr_texte": "Belle année pour vos entreprises… et pour le fisc ! Payez 250 $ à la banque.",
+  "titre": "Gewinnsteuer",
+  "texte": "Ein gutes Jahr für Ihre Unternehmen… und für den Fiskus! Zahlen Sie 250 $ an die Bank."
+ },
+ {
+  "fr": "Apéro de fin d'inventaire",
+  "fr_texte": "L'inventaire est terminé, et c'est vous qui offrez la tournée ! Versez 50 $ à chaque concurrent.",
+  "titre": "Apéro nach der Inventur",
+  "texte": "Die Inventur ist vorbei, und Sie spendieren die Runde! Zahlen Sie jeder Konkurrenz 50 $."
+ },
+ {
+  "fr": "Partenaire fiable",
+  "fr_texte": "Choisissez le concurrent qui ne vous a jamais laissé tomber : la banque vous verse 100 $ à chacun.",
+  "titre": "Zuverlässiger Partner",
+  "texte": "Wählen Sie die Konkurrenz, die Sie nie im Stich gelassen hat: Die Bank zahlt Ihnen beiden je 100 $."
+ },
+ {
+  "fr": "Partenaire peu fiable",
+  "fr_texte": "Désignez le concurrent qui livre toujours en retard. Tous les autres joueurs, vous compris, reçoivent 50 $ de la banque, sauf lui.",
+  "titre": "Unzuverlässiger Partner",
+  "texte": "Bestimmen Sie die Konkurrenz, die immer zu spät liefert. Alle anderen Spielenden, Sie eingeschlossen, erhalten 50 $ von der Bank, nur sie nicht."
+ },
+ {
+  "fr": "Pénalité de retard",
+  "fr_texte": "Désignez le concurrent qui ne respecte jamais ses délais : il verse 50 $ à chacun des autres joueurs, vous compris.",
+  "titre": "Verzugsstrafe",
+  "texte": "Bestimmen Sie die Konkurrenz, die ihre Fristen nie einhält: Sie zahlt allen anderen Spielenden, Sie eingeschlossen, je 50 $."
+ },
+ {
+  "fr": "Marche arrière",
+  "fr_texte": "Bip… bip… bip… le camion recule à quai. Reculez de 2 cases.",
+  "titre": "Rückwärtsgang",
+  "texte": "Piep… piep… piep… der Lastwagen setzt an die Rampe zurück. Gehen Sie 2 Felder zurück."
+ },
+ {
+  "fr": "Erreur d'aiguillage",
+  "fr_texte": "Votre colis est parti à Lugano au lieu de Lausanne ! Reculez de 4 cases.",
+  "titre": "Falsch geleitet",
+  "texte": "Ihr Paket ist nach Lugano statt nach Lausanne gefahren! Gehen Sie 4 Felder zurück."
+ },
+ {
+  "fr": "Contrôle des connaissances",
+  "fr_texte": "Le chef d'entrepôt veut vérifier vos acquis. Allez directement en Zone quarantaine, sans passer par GO ni toucher les 200 $.",
+  "titre": "Wissenskontrolle",
+  "texte": "Die Lagerleitung will Ihr Wissen prüfen. Gehen Sie direkt in die Quarantänezone, ohne über GO zu ziehen und ohne die 200 $ zu erhalten."
+ },
+ {
+  "fr": "Client exigeant",
+  "fr_texte": "Le client teste votre service : 2 questions, zéro erreur ! Si vous répondez juste aux deux, la banque vous verse 100 $. Une seule erreur, et vous payez 100 $ à la banque.",
+  "titre": "Anspruchsvolle Kundschaft",
+  "texte": "Die Kundschaft testet Ihren Service: 2 Fragen, null Fehler! Beantworten Sie beide richtig, zahlt Ihnen die Bank 100 $. Ein einziger Fehler, und Sie zahlen 100 $ an die Bank."
+ },
+ {
+  "fr": "Gros client, gros enjeu",
+  "fr_texte": "Un contrat énorme se joue sur 2 questions ! Si vous répondez juste aux deux, la banque vous verse 300 $. Une seule erreur, et vous payez 200 $ à la banque.",
+  "titre": "Grosskunde, grosser Einsatz",
+  "texte": "Ein riesiger Auftrag steht auf dem Spiel, mit 2 Fragen! Beantworten Sie beide richtig, zahlt Ihnen die Bank 300 $. Ein einziger Fehler, und Sie zahlen 200 $ an die Bank."
+ },
+ {
+  "fr": "Pari entre collègues",
+  "fr_texte": "Vous pariez que vous connaissez la réponse ! Répondez juste à une question : un concurrent de votre choix vous verse 100 $.",
+  "titre": "Wette unter Kollegen",
+  "texte": "Sie wetten, dass Sie die Antwort kennen! Beantworten Sie eine Frage richtig: Eine Konkurrenz Ihrer Wahl zahlt Ihnen 100 $."
+ },
+ {
+  "fr": "Petit pari",
+  "fr_texte": "Un pari vite fait à la pause café ! Répondez juste à une question : un concurrent de votre choix vous verse 50 $.",
+  "titre": "Kleine Wette",
+  "texte": "Eine schnelle Wette in der Kaffeepause! Beantworten Sie eine Frage richtig: Eine Konkurrenz Ihrer Wahl zahlt Ihnen 50 $."
+ },
+ {
+  "fr": "Frais d'exploitation",
+  "fr_texte": "Électricité, chauffage, assurances : chaque site coûte ! Payez 50 $ à la banque par entreprise que vous possédez.",
+  "titre": "Betriebskosten",
+  "texte": "Strom, Heizung, Versicherungen: Jeder Standort kostet! Zahlen Sie der Bank 50 $ pro Unternehmen, das Sie besitzen."
+ },
+ {
+  "fr": "Ristourne de fin d'année",
+  "fr_texte": "Votre voisin de droite est ravi de travailler avec vous : il vous verse 100 $.",
+  "titre": "Jahresendrabatt",
+  "texte": "Ihr Nachbar rechts arbeitet gerne mit Ihnen: Er zahlt Ihnen 100 $."
+ },
+ {
+  "fr": "Ristourne de fin d'année",
+  "fr_texte": "Votre voisin de gauche est ravi de travailler avec vous : il vous verse 100 $.",
+  "titre": "Jahresendrabatt",
+  "texte": "Ihr Nachbar links arbeitet gerne mit Ihnen: Er zahlt Ihnen 100 $."
+ },
+ {
+  "fr": "Zéro réclamation",
+  "fr_texte": "Pas une seule plainte de client ce mois-ci ! La banque vous verse 100 $.",
+  "titre": "Null Reklamationen",
+  "texte": "Diesen Monat keine einzige Kundenreklamation! Die Bank zahlt Ihnen 100 $."
+ },
+ {
+  "fr": "Livraisons en retard",
+  "fr_texte": "Vos camions sont arrivés après l'heure… chez tout le monde. Versez 100 $ à chaque concurrent.",
+  "titre": "Verspätete Lieferungen",
+  "texte": "Ihre Lastwagen sind überall zu spät angekommen. Zahlen Sie jeder Konkurrenz 100 $."
+ },
+ {
+  "fr": "OPA hostile",
+  "fr_texte": "Vous rachetez en douce les parts d'un concurrent ! Prenez-lui gratuitement une entreprise, sauf si elle fait partie d'un groupe complet.",
+  "titre": "Feindliche Übernahme",
+  "texte": "Sie kaufen heimlich die Anteile einer Konkurrenz! Nehmen Sie ihr gratis ein Unternehmen weg, ausser es gehört zu einer ganzen Gruppe."
+ },
+ {
+  "fr": "Logisticien de l'année",
+  "fr_texte": "Votre entrepôt remporte le prix d'excellence ! La banque vous verse 250 $.",
+  "titre": "Logistiker/in des Jahres",
+  "texte": "Ihr Lager gewinnt den Exzellenzpreis! Die Bank zahlt Ihnen 250 $."
+ },
+ {
+  "fr": "Sortie de quarantaine",
+  "fr_texte": "Votre formateur se porte garant de vous. Sortez de la Zone quarantaine sans répondre. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Aus der Quarantäne",
+  "texte": "Ihre Lehrperson bürgt für Sie. Verlassen Sie die Quarantänezone, ohne zu antworten. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Grève des transporteurs",
+  "fr_texte": "Les chauffeurs ont posé les clés ! Vos deux voisins, à gauche et à droite, passent leur prochain tour.",
+  "titre": "Chauffeurstreik",
+  "texte": "Die Chauffeure haben die Schlüssel abgegeben! Ihre beiden Nachbarn, links und rechts, setzen in der nächsten Runde aus."
+ },
+ {
+  "fr": "Audit surprise",
+  "fr_texte": "L'inspecteur débarque chez un concurrent de votre choix : il répond à une question. S'il se trompe, il vous verse 150 $. S'il répond juste, c'est vous qui lui versez 50 $.",
+  "titre": "Überraschungsaudit",
+  "texte": "Die Inspektion taucht bei einer Konkurrenz Ihrer Wahl auf: Sie beantwortet eine Frage. Liegt sie falsch, zahlt sie Ihnen 150 $. Antwortet sie richtig, zahlen Sie ihr 50 $."
+ },
+ {
+  "fr": "Inventaire tournant",
+  "fr_texte": "Tout le monde compte ses palettes ! Tous les joueurs, vous compris, répondent chacun à une question. Chaque joueur qui se trompe paie 50 $ à la banque.",
+  "titre": "Rollende Inventur",
+  "texte": "Alle zählen ihre Paletten! Alle Spielenden, Sie eingeschlossen, beantworten je eine Frage. Wer falsch liegt, zahlt 50 $ an die Bank."
+ },
+ {
+  "fr": "Chariot fou",
+  "fr_texte": "Un chariot élévateur fonce dans l'allée ! Le pion le plus proche devant vous recule de 3 cases.",
+  "titre": "Wilder Stapler",
+  "texte": "Ein Gabelstapler rast durch den Gang! Die nächste Spielfigur vor Ihnen geht 3 Felder zurück."
+ },
+ {
+  "fr": "Cross-docking",
+  "fr_texte": "La marchandise passe directement d'un quai à l'autre ! Lors d'une prochaine Carte Question, vous pouvez refuser la question et en tirer une autre. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Cross-Docking",
+  "texte": "Die Ware geht direkt von einer Rampe zur anderen! Bei einer nächsten Fragekarte dürfen Sie die Frage ablehnen und eine andere ziehen. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Fusion-acquisition",
+  "fr_texte": "Votre groupe s'agrandit ! Rachetez à un concurrent une de ses entreprises, au prix d'achat indiqué sur le titre. Il ne peut pas refuser, sauf si elle fait partie d'un groupe complet.",
+  "titre": "Fusion und Übernahme",
+  "texte": "Ihre Gruppe wächst! Kaufen Sie einer Konkurrenz eines ihrer Unternehmen zum Kaufpreis auf der Besitzkarte ab. Sie kann nicht ablehnen, ausser es gehört zu einer ganzen Gruppe."
+ },
+ {
+  "fr": "Hotline logistique",
+  "fr_texte": "Allô, le support ? Lors d'une prochaine Carte Question, un joueur de votre choix peut vous aider à répondre. Si la réponse est juste, vous lui versez 50 $ pour le service. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Logistik-Hotline",
+  "texte": "Hallo, Support? Bei einer nächsten Fragekarte darf Ihnen eine Person Ihrer Wahl beim Antworten helfen. Ist die Antwort richtig, zahlen Sie ihr 50 $ für den Dienst. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Duel express",
+  "fr_texte": "Défiez le joueur le plus riche ! Lisez la question à voix haute : le premier qui donne la bonne réponse reçoit 100 $ de l'autre. Si personne ne trouve, rien ne se passe.",
+  "titre": "Express-Duell",
+  "texte": "Fordern Sie die reichste Person heraus! Lesen Sie die Frage laut vor: Wer zuerst richtig antwortet, erhält 100 $ von der anderen Person. Findet niemand die Antwort, passiert nichts."
+ },
+ {
+  "fr": "Robin des quais",
+  "fr_texte": "Le joueur qui a le plus de liquidités verse 150 $ à celui qui en a le moins. Vous pouvez être l'un des deux !",
+  "titre": "Robin Hood der Rampen",
+  "texte": "Wer am meisten flüssige Mittel hat, zahlt 150 $ an die Person mit den wenigsten. Sie können eine der beiden sein!"
+ },
+ {
+  "fr": "Flux tendu",
+  "fr_texte": "Plus une minute à perdre ! À votre prochaine Carte Question, le chrono est réduit à 30 secondes. Si vous répondez juste quand même, la banque vous verse 100 $ en plus.",
+  "titre": "Just-in-time",
+  "texte": "Keine Minute zu verlieren! Bei Ihrer nächsten Fragekarte wird die Zeit auf 30 Sekunden verkürzt. Antworten Sie trotzdem richtig, zahlt Ihnen die Bank zusätzlich 100 $."
+ },
+ {
+  "fr": "Black Friday",
+  "fr_texte": "Les commandes explosent ! Jusqu'à votre prochain tour, tous les frais logistiques encaissés sur vos entreprises sont doublés.",
+  "titre": "Black Friday",
+  "texte": "Die Bestellungen explodieren! Bis zu Ihrer nächsten Runde werden alle Logistikgebühren, die Sie auf Ihren Unternehmen einnehmen, verdoppelt."
+ },
+ {
+  "fr": "Palette renversée",
+  "fr_texte": "Votre marchandise est à terre ! Payez à la banque 10 % de vos liquidités, arrondis aux 50 $ supérieurs (par exemple 870 $ : vous payez 100 $).",
+  "titre": "Umgekippte Palette",
+  "texte": "Ihre Ware liegt am Boden! Zahlen Sie der Bank 10 % Ihrer flüssigen Mittel, aufgerundet auf die nächsten 50 $ (zum Beispiel 870 $: Sie zahlen 100 $)."
+ },
+ {
+  "fr": "Code promo",
+  "fr_texte": "Les commandes affluent chez vos concurrents, et vous en profitez ! Avant de tirer une Carte Question sur l'entreprise d'un concurrent, activez la carte : si vous répondez juste, le propriétaire vous verse le double des frais logistiques indiqués sur son titre. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Promo-Code",
+  "texte": "Die Bestellungen strömen zur Konkurrenz, und Sie profitieren davon! Aktivieren Sie die Karte, bevor Sie auf dem Unternehmen einer Konkurrenz eine Fragekarte ziehen: Antworten Sie richtig, zahlt Ihnen die Besitzerin oder der Besitzer das Doppelte der Logistikgebühren auf der Besitzkarte. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Assurance marchandise",
+  "fr_texte": "Votre assureur couvre les dégâts ! La prochaine fois que vous devez payer des frais logistiques, activez la carte : l'assurance paie à votre place et vous ne payez rien. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Warenversicherung",
+  "texte": "Ihre Versicherung deckt den Schaden! Wenn Sie das nächste Mal Logistikgebühren zahlen müssen, aktivieren Sie die Karte: Die Versicherung zahlt an Ihrer Stelle, und Sie zahlen nichts. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Seconde chance",
+  "fr_texte": "Votre formateur vous accorde un rattrapage. Après une mauvaise réponse, activez la carte : une nouvelle question est tirée, et si vous répondez juste, la première erreur est effacée. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Zweite Chance",
+  "texte": "Ihre Lehrperson gewährt Ihnen eine Nachprüfung. Aktivieren Sie die Karte nach einer falschen Antwort: Eine neue Frage wird gezogen, und antworten Sie richtig, wird der erste Fehler gelöscht. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Exonération fiscale",
+  "fr_texte": "Le canton salue vos efforts écologiques ! La prochaine fois que vous tombez sur l'Écotaxe, la Taxe RPLP ou la Taxe de transit, activez la carte : vous ne payez rien. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Steuerbefreiung",
+  "texte": "Der Kanton lobt Ihre ökologischen Bemühungen! Wenn Sie das nächste Mal auf die Ökosteuer, die LSVA oder die Transitsteuer kommen, aktivieren Sie die Karte: Sie zahlen nichts. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Prime de rendement",
+  "fr_texte": "Vos sites tournent à plein régime ! La banque vous verse 50 $ par entreprise que vous possédez.",
+  "titre": "Leistungsprämie",
+  "texte": "Ihre Standorte laufen auf Hochtouren! Die Bank zahlt Ihnen 50 $ pro Unternehmen, das Sie besitzen."
+ },
+ {
+  "fr": "Contrat longue durée",
+  "fr_texte": "Un client signe pour 3 ans ! Activez la carte lors de votre prochain passage par GO : vous touchez 400 $ au lieu de 200 $. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Langzeitvertrag",
+  "texte": "Eine Kundin unterschreibt für 3 Jahre! Aktivieren Sie die Karte beim nächsten Durchgang über GO: Sie erhalten 400 $ statt 200 $. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Fret retour",
+  "fr_texte": "Votre camion ne rentre pas à vide ! Relancez les dés et rejouez tout de suite.",
+  "titre": "Rückfracht",
+  "texte": "Ihr Lastwagen fährt nicht leer zurück! Würfeln Sie nochmals und spielen Sie sofort weiter."
+ },
+ {
+  "fr": "Expert reconnu",
+  "fr_texte": "Votre réputation vous protège ! La prochaine fois que vous volez une question sur l'une de vos entreprises, activez la carte : si vous vous trompez, vous ne versez pas les 100 $ au joueur de passage. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Anerkannte Expertin, anerkannter Experte",
+  "texte": "Ihr Ruf schützt Sie! Wenn Sie das nächste Mal auf einem Ihrer Unternehmen eine Frage übernehmen, aktivieren Sie die Karte: Liegen Sie falsch, zahlen Sie der Person auf dem Feld die 100 $ nicht. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Livraison sur mesure",
+  "fr_texte": "Le client vous laisse choisir l'itinéraire ! Avancez jusqu'à la case de votre choix, sauf la Zone quarantaine. Si vous passez par GO, vous touchez les 200 $.",
+  "titre": "Lieferung nach Mass",
+  "texte": "Die Kundschaft lässt Sie die Route wählen! Ziehen Sie auf ein Feld Ihrer Wahl, ausser in die Quarantänezone. Wenn Sie über GO ziehen, erhalten Sie die 200 $."
+ },
+ {
+  "fr": "Remise fournisseur",
+  "fr_texte": "Votre fournisseur vous fait un prix d'ami ! La prochaine entreprise que vous achetez, à la banque ou aux enchères, vous coûte 100 $ de moins. Activez la carte au moment de l'achat. La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Lieferantenrabatt",
+  "texte": "Ihr Lieferant macht Ihnen einen Freundschaftspreis! Das nächste Unternehmen, das Sie kaufen, bei der Bank oder an der Versteigerung, kostet Sie 100 $ weniger. Aktivieren Sie die Karte beim Kauf. Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ },
+ {
+  "fr": "Cadeau client",
+  "fr_texte": "Vos livraisons impeccables font des envieux, et vos concurrents tiennent à vous remercier ! Chaque concurrent vous verse 50 $.",
+  "titre": "Kundengeschenk",
+  "texte": "Ihre tadellosen Lieferungen wecken Neid, und die Konkurrenz will sich bedanken! Jede Konkurrenz zahlt Ihnen 50 $."
+ },
+ {
+  "fr": "Heures supplémentaires",
+  "fr_texte": "Le chef vous accorde du temps en plus ! Activez la carte avant de tirer une Carte Question : le chrono est doublé (120 s au lieu de 60 s, 240 s au lieu de 120 s). La carte reste dans votre appli jusqu'à ce que vous l'activiez. Elle peut être échangée ou vendue.",
+  "titre": "Überstunden",
+  "texte": "Die Chefin gibt Ihnen mehr Zeit! Aktivieren Sie die Karte, bevor Sie eine Fragekarte ziehen: Die Zeit wird verdoppelt (120 s statt 60 s, 240 s statt 120 s). Die Karte bleibt in Ihrer App, bis Sie sie aktivieren. Sie kann getauscht oder verkauft werden."
+ }
+]

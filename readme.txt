@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,12 @@ Nécessite l'extension LogiBanque (banque de questions commune) et Sensei LMS (l
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.9.0 =
+* Langue de la partie : français, allemand ou italien, au choix de l'enseignant (Nouvelle partie et Modifier la partie). Appli des joueurs, messages, journal du plateau, cartes Chance (61 cartes traduites), groupes de titres, cartes Question et PDF de fin de partie dans cette langue. Le plateau et le livret imprimés restent en français.
+* Questions dans la langue de la partie, lues dans LogiQ (anciennement LogiBanque) ; une question pas encore traduite s'affiche en français.
+* Accueil de l'appli : choix Français · Deutsch · Italiano avant de saisir le code ; l'appli passe toute seule dans la langue de la partie.
+* Cartes Chance : champs allemand et italien dans l'éditeur.
 
 = 1.8.1 =
 * Mes parties : les parties sans enseignant (parties en ligne d’e-logiPOLY) ne sont plus listées ; elles se gèrent dans e-logiPOLY.

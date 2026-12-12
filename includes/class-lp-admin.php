@@ -89,7 +89,7 @@ class LP_Admin {
 		if ( ! $screen || false === strpos( (string) $screen->id, 'logipoly' ) || lp_bank_ok() || false !== strpos( (string) $screen->id, 'logipoly-banque' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> ' . ( LP_Bank::available() ? 'la banque LogiBanque ne contient aucune question jouable. <a href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiBanque</a>' : 'l’extension <strong>LogiBanque</strong> (banque de questions commune) n’est pas active : les cartes Question en ont besoin. <a href="' . esc_url( LP_Bank::TELECHARGER ) . '" target="_blank" rel="noopener">Télécharger LogiBanque</a> puis installez-la dans Extensions › Ajouter › Téléverser.' ) . '</p></div>';
+		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> ' . ( LP_Bank::available() ? 'la banque LogiQ ne contient aucune question jouable. <a href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiQ</a>' : 'l’extension <strong>LogiQ</strong> (banque de questions commune) n’est pas active : les cartes Question en ont besoin. <a href="' . esc_url( LP_Bank::TELECHARGER ) . '" target="_blank" rel="noopener">Télécharger LogiQ</a> puis installez-la dans Extensions › Ajouter › Téléverser.' ) . '</p></div>';
 	}
 
 	private static function check( $action ) {
@@ -294,6 +294,12 @@ class LP_Admin {
 		} else {
 			echo '<p><label><strong>Nombre de plateaux</strong><br><input type="number" name="tables" min="1" max="12" value="3"></label> <span class="lp-muted">Un code et une fiche A4 par plateau, 6 joueurs au maximum chacun.</span></p>';
 		}
+		$langue = $g ? LP_I18N::of( $g ) : 'fr';
+		echo '<fieldset style="margin:0 0 1em"><legend><strong>Langue de la partie</strong></legend><p style="margin:.4em 0">';
+		foreach ( LP_I18N::LANGS as $k => $l ) {
+			echo '<label style="margin-right:1.2em"><input type="radio" name="langue" value="' . esc_attr( $k ) . '"' . checked( $langue, $k, false ) . '> <span lang="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</span></label>';
+		}
+		echo '</p><p class="lp-muted" style="margin:.4em 0 0">Appli des joueurs, cartes Chance, cartes Question et PDF de fin de partie dans cette langue. Une question pas encore traduite s’affiche en français. Le plateau et le livret imprimés restent en français.</p></fieldset>';
 		echo '<fieldset style="margin:0 0 1em"><legend><strong>Propositions de réponse (QCM et vrai/faux)</strong></legend>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1"' . checked( $qcm, 1, false ) . '> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="0"' . checked( $qcm, 0, false ) . '> <strong>Masquer</strong> : l’élève répond de vive voix, sans voir les propositions, puis touche « Voir la réponse » ; la table valide Juste ou Faux.</label></p>';
@@ -321,7 +327,7 @@ class LP_Admin {
 		do_action( 'logipoly_partie_form', $g );
 		echo '<h2>Modules</h2>';
 		if ( ! $mods ) {
-			echo '<p class="lp-warn">' . ( LP_Bank::available() ? 'La banque de questions LogiBanque est vide' : 'L’extension LogiBanque (banque de questions) n’est pas active' ) . ' : ' . ( self::$front || ! current_user_can( 'manage_options' ) ? 'prévenez l’administrateur du site.' : '<a href="' . esc_url( LP_Bank::available() ? LP_Bank::admin_url() : admin_url( 'plugins.php' ) ) . '">voir ici</a>.' ) . '</p>';
+			echo '<p class="lp-warn">' . ( LP_Bank::available() ? 'La banque de questions LogiQ est vide' : 'L’extension LogiQ (banque de questions) n’est pas active' ) . ' : ' . ( self::$front || ! current_user_can( 'manage_options' ) ? 'prévenez l’administrateur du site.' : '<a href="' . esc_url( LP_Bank::available() ? LP_Bank::admin_url() : admin_url( 'plugins.php' ) ) . '">voir ici</a>.' ) . '</p>';
 		} else {
 			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.</p>';
 			$by   = array();
@@ -413,6 +419,7 @@ class LP_Admin {
 		$now    = time();
 		$hours  = lp_duree_h( $_POST['duree'] ?? lp_settings()['expire_h'] );
 		$qcm    = isset( $_POST['qcm'] ) ? ( '0' === (string) $_POST['qcm'] ? 0 : 1 ) : 1;
+		$langue = LP_I18N::clean( wp_unslash( $_POST['langue'] ?? 'fr' ) ); // phpcs:ignore
 		for ( $i = 1; $i <= $tables; $i++ ) {
 			$wpdb->insert(
 				LP_DB::t( 'parties' ),
@@ -426,6 +433,7 @@ class LP_Admin {
 					'created'  => gmdate( 'Y-m-d H:i:s', $now ),
 					'expires'  => lp_expires_at( $now, $hours ),
 					'qcm'      => $qcm,
+					'langue'   => $langue,
 					'statut'   => 'active',
 				)
 			);
@@ -450,12 +458,13 @@ class LP_Admin {
 		$nom     = mb_substr( $nom ? $nom : $first['nom'], 0, 190 );
 		$mods    = implode( ',', array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['modules'] ?? array() ) ) ) ) ) );
 		$qcm     = '0' === (string) ( $_POST['qcm'] ?? '1' ) ? 0 : 1;
+		$langue  = LP_I18N::clean( wp_unslash( $_POST['langue'] ?? LP_I18N::of( $first ) ) ); // phpcs:ignore
 		$hours   = lp_duree_h( $_POST['duree'] ?? 0 );
 		$created = strtotime( $first['created'] . ' UTC' );
 		$expires = lp_expires_at( $created, $hours );
 		$reopen  = ! empty( $_POST['rouvrir'] );
 		foreach ( $tables as $p ) {
-			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm );
+			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm, 'langue' => $langue );
 			if ( 'active' === $p['statut'] ) {
 				$data['expires'] = $expires;
 			} elseif ( $reopen ) {
@@ -479,6 +488,7 @@ class LP_Admin {
 					'created'  => $first['created'],
 					'expires'  => $expires,
 					'qcm'      => $qcm,
+					'langue'   => $langue,
 					'statut'   => ( 'active' === $first['statut'] || $reopen ) ? 'active' : 'terminee',
 				)
 			);
@@ -687,6 +697,12 @@ class LP_Admin {
 		echo '<h2>' . ( $c['id'] ? 'Modifier la carte' : 'Ajouter une carte' ) . '</h2>';
 		echo '<p><label>Titre<br><input type="text" name="titre" class="widefat" required value="' . esc_attr( $c['titre'] ) . '"></label></p>';
 		echo '<p><label>Texte<br><textarea name="texte" class="widefat" rows="4" required>' . esc_textarea( $c['texte'] ) . '</textarea></label></p>';
+		echo '<details' . ( $c['id'] ? ' open' : '' ) . '><summary>Allemand et italien (parties dans ces langues)</summary>';
+		foreach ( array( 'de' => 'Allemand', 'it' => 'Italien' ) as $l => $lab ) {
+			echo '<p><label>Titre · ' . $lab . '<br><input type="text" name="titre_' . $l . '" class="widefat" value="' . esc_attr( $c[ 'titre_' . $l ] ?? '' ) . '"></label></p>';
+			echo '<p><label>Texte · ' . $lab . '<br><textarea name="texte_' . $l . '" class="widefat" rows="3">' . esc_textarea( $c[ 'texte_' . $l ] ?? '' ) . '</textarea></label></p>';
+		}
+		echo '<p class="lp-muted">Vide : la carte s’affiche en français.</p></details>';
 		echo '<p><label>Ce que fait l’appli<br><select name="carte_action" class="widefat">';
 		foreach ( lp_actions() as $k => $a ) {
 			echo '<option value="' . esc_attr( $k ) . '"' . selected( $c['action'], $k, false ) . '>' . esc_html( $a['label'] ) . '</option>';
@@ -728,6 +744,10 @@ class LP_Admin {
 		$data   = array(
 			'titre'       => sanitize_text_field( wp_unslash( $_POST['titre'] ?? '' ) ),
 			'texte'       => sanitize_textarea_field( wp_unslash( $_POST['texte'] ?? '' ) ),
+			'titre_de'    => sanitize_text_field( wp_unslash( $_POST['titre_de'] ?? '' ) ),
+			'texte_de'    => sanitize_textarea_field( wp_unslash( $_POST['texte_de'] ?? '' ) ),
+			'titre_it'    => sanitize_text_field( wp_unslash( $_POST['titre_it'] ?? '' ) ),
+			'texte_it'    => sanitize_textarea_field( wp_unslash( $_POST['texte_it'] ?? '' ) ),
 			'action'      => isset( lp_actions()[ $action ] ) ? $action : '',
 			'exemplaires' => max( 1, min( 9, (int) ( $_POST['exemplaires'] ?? 1 ) ) ),
 			'actif'       => empty( $_POST['actif'] ) ? 0 : 1,
@@ -825,6 +845,7 @@ class LP_Admin {
 		self::check( 'lp_reset_cards' );
 		$wpdb->query( 'DELETE FROM ' . LP_DB::t( 'cartes' ) ); // phpcs:ignore
 		$n = LP_DB::import_cards( LP_DB::default_cards() );
+		LP_I18N::seed_cards(); // traductions allemandes et italiennes du paquet d'origine
 		self::back( 'logipoly-cartes', 'Paquet d’origine rétabli : ' . $n . ' cartes.' );
 	}
 
@@ -990,20 +1011,20 @@ class LP_Admin {
 	 * Banque de questions : LogiPoly lit la banque commune LogiBanque.
 	 */
 	public static function page_bank() {
-		self::header( 'Banque de questions', 'Les cartes Question sont tirées dans LogiBanque, la banque commune à tous les jeux de LogiProf.' );
+		self::header( 'Banque de questions', 'Les cartes Question sont tirées dans LogiQ, la banque commune à tous les jeux de LogiProf.' );
 		echo '<div class="lp-card">';
 		if ( ! LP_Bank::available() ) {
-			echo '<p class="lp-warn"><strong>LogiBanque n’est pas active.</strong> Installez et activez l’extension LogiBanque : sans elle, les cartes Question ne fonctionnent pas.</p>';
-			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::TELECHARGER ) . '" target="_blank" rel="noopener">Télécharger LogiBanque</a> <a class="button" href="' . esc_url( admin_url( 'plugin-install.php?tab=upload' ) ) . '">Téléverser une extension</a></p></div></div>';
+			echo '<p class="lp-warn"><strong>LogiQ n’est pas active.</strong> Installez et activez l’extension LogiQ : sans elle, les cartes Question ne fonctionnent pas.</p>';
+			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::TELECHARGER ) . '" target="_blank" rel="noopener">Télécharger LogiQ</a> <a class="button" href="' . esc_url( admin_url( 'plugin-install.php?tab=upload' ) ) . '">Téléverser une extension</a></p></div></div>';
 			return;
 		}
 		$mods  = LP_Bank::modules();
 		$total = array_sum( wp_list_pluck( $mods, 'n' ) );
 		echo '<p><strong>' . number_format_i18n( LP_Bank::count() ) . '</strong> questions jouables dans <strong>' . count( $mods ) . '</strong> modules actifs.</p>';
-		echo '<p>Pour ajouter, corriger, reclasser ou exclure des questions, ou activer un module, passez par LogiBanque (administrateurs). Une modification y est vue aussitôt par LogiPoly et par les autres jeux.</p>';
+		echo '<p>Pour ajouter, corriger, reclasser ou exclure des questions, ou activer un module, passez par LogiQ (administrateurs). Une modification y est vue aussitôt par LogiPoly et par les autres jeux.</p>';
 		echo '<p class="lp-muted">LogiPoly tire les questions des modules choisis pour la partie, sans les questions exclues, les doublons et celles qui demandent un document de contexte. Chaque tirage et chaque réponse juste ou fausse est compté dans les statistiques communes de LogiBanque.</p>';
 		if ( current_user_can( 'manage_options' ) ) {
-			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiBanque</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-modules' ) ) . '">Modules</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-stats' ) ) . '">Statistiques</a></p>';
+			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiQ</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-modules' ) ) . '">Modules</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-stats' ) ) . '">Statistiques</a></p>';
 		}
 		echo '</div>';
 		if ( $mods ) {
@@ -1085,7 +1106,7 @@ class LP_Admin {
 		echo '<p><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '">Livret de règles (PDF A4, à imprimer)</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-manuel-enseignant.pdf' ) . '">Manuel de l’enseignant (PDF A4)</a></p>';
 		$steps = array(
 			'Préparer' => array(
-				'<strong>Banque de questions</strong> : les questions viennent de LogiBanque, la banque commune à tous les jeux de LogiProf (questions des cours Sensei et questions propres). Les administrateurs y ajoutent, corrigent ou excluent les questions ; LogiPoly le voit aussitôt.',
+				'<strong>Banque de questions</strong> : les questions viennent de LogiQ, la banque commune à tous les jeux de LogiProf (questions des cours Sensei et questions propres). Les administrateurs y ajoutent, corrigent ou excluent les questions ; LogiPoly le voit aussitôt.',
 				'<strong>Titres de propriété</strong> : les 27 titres du plateau sont prêts. Importez une fois le zip des logos.',
 				'<strong>Cartes Chance</strong> : le paquet de 61 cartes est prêt. Modifiez, désactivez ou ajoutez des cartes ; « Ce que fait l’appli » choisit l’effet automatique.',
 				'<strong>Nouvelle partie</strong> : un nom, le nombre de plateaux et les modules. Imprimez les fiches A4 et posez-en une sur chaque plateau.',

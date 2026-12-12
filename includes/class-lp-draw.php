@@ -54,7 +54,7 @@ class LP_Draw {
 
 		$pool = LP_Bank::pool( self::modules_of( $p ) );
 		if ( ! $pool ) {
-			return new WP_Error( 'lp_vide', ! LP_Bank::available() ? 'La banque de questions LogiBanque n\'est pas active sur le site : prévenez l\'enseignant.' : ( lp_bank_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions LogiBanque est vide : prévenez l\'enseignant.' ), array( 'status' => 404 ) );
+			return new WP_Error( 'lp_vide', LP_I18N::t( ! LP_Bank::available() ? 'La banque de questions LogiQ n\'est pas active sur le site : prévenez l\'enseignant.' : ( lp_bank_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions LogiQ est vide : prévenez l\'enseignant.' ) ), array( 'status' => 404 ) );
 		}
 		$recent = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT item_id FROM $tt WHERE partie_id = %d AND type = 'question' AND verdict <> 'annule'", $p['id'] ) ) ); // phpcs:ignore
 		$free   = array_values( array_diff( $pool, $recent ) );
@@ -163,7 +163,7 @@ class LP_Draw {
 		global $wpdb;
 		$cards = LP_DB::cards( true );
 		if ( ! $cards ) {
-			return new WP_Error( 'lp_vide', 'Aucune carte Chance active.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_vide', LP_I18N::t( 'Aucune carte Chance active.' ), array( 'status' => 404 ) );
 		}
 		$tt     = LP_DB::t( 'tirages' );
 		$counts = array();
@@ -199,7 +199,7 @@ class LP_Draw {
 			}
 		}
 		if ( ! $eligible ) {
-			return new WP_Error( 'lp_vide', 'Toutes les cartes Chance sont dans les mains des joueurs.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_vide', LP_I18N::t( 'Toutes les cartes Chance sont dans les mains des joueurs.' ), array( 'status' => 404 ) );
 		}
 		$c    = $eligible[ random_int( 0, count( $eligible ) - 1 ) ];
 		$type = lp_card_type( $c['action'] );
@@ -228,7 +228,7 @@ class LP_Draw {
 				)
 			);
 		}
-		LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' tire la carte Chance « ' . $c['titre'] . ' ».' );
+		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s tire la carte Chance « %s ».', $j['prenom'], LP_I18N::card( $c )['titre'] ) );
 		$out           = LP_Game::card_public( $c );
 		$out['tirage'] = $tid;
 		$out['nb_questions'] = self::nb_questions( $p, $c['action'] );
@@ -257,7 +257,7 @@ class LP_Draw {
 		global $wpdb;
 		$t = self::tirage( $p, $tirage_id );
 		if ( ! $t || 'chance' !== $t['type'] || (int) $t['joueur_id'] !== (int) $j['id'] ) {
-			return new WP_Error( 'lp_tirage', 'Carte introuvable.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_tirage', LP_I18N::t( 'Carte introuvable.' ), array( 'status' => 404 ) );
 		}
 		if ( '' !== $t['verdict'] ) {
 			return array( 'message' => '' );
@@ -272,22 +272,22 @@ class LP_Draw {
 					$wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'joueurs' ) . ' SET sauter = sauter + 1 WHERE id = %d', $n['id'] ) ); // phpcs:ignore
 				}
 				$names = array_column( $v, 'prenom' );
-				$msg   = $names ? implode( ' et ', $names ) . ( count( $names ) > 1 ? ' passeront' : ' passera' ) . ' leur prochain tour : l\'appli s\'en occupe.' : 'Tu es seul sur le plateau : la carte n\'a pas d\'effet.';
+				$msg   = $names ? LP_I18N::f( count( $names ) > 1 ? '%s passeront leur prochain tour : l\'appli s\'en occupe.' : '%s passera son prochain tour : l\'appli s\'en occupe.', LP_I18N::join( $names ) ) : LP_I18N::t( 'Tu es seul sur le plateau : la carte n\'a pas d\'effet.' );
 				if ( $names ) {
-					LP_DB::log( $p['id'], $j['id'], 'Grève : ' . implode( ' et ', $names ) . ' passeront leur prochain tour.' );
+					LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'Grève : %s passeront leur prochain tour.', LP_I18N::join( $names ) ) );
 				}
 				break;
 			case 'black_friday':
 				LP_Game::add_effet( $p, 'black_friday', $j );
-				$msg = 'Le bandeau Black Friday s\'affiche sur tous les téléphones jusqu\'à ton prochain tour.';
+				$msg = LP_I18N::t( 'Le bandeau Black Friday s\'affiche sur tous les téléphones jusqu\'à ton prochain tour.' );
 				break;
 			case 'flux_tendu':
 				LP_Game::add_effet( $p, 'flux_tendu', $j );
-				$msg = 'Ta prochaine Carte Question n\'aura que 30 secondes de chrono.';
+				$msg = LP_I18N::t( 'Ta prochaine Carte Question n\'aura que 30 secondes de chrono.' );
 				break;
 			case 'quarantaine':
 				LP_Game::enter_quarantine( $p, $j );
-				$msg = 'Tu es en Zone quarantaine. Au prochain tour, l\'appli te proposera une question pour sortir.';
+				$msg = LP_I18N::t( 'Tu es en Zone quarantaine. Au prochain tour, l\'appli te proposera une question pour sortir.' );
 				break;
 		}
 		return array( 'message' => $msg );

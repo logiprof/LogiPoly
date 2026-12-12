@@ -126,7 +126,7 @@ class LP_Pdf_Doc extends tFPDF {
 		$this->ink( '0B5F67' );
 		$this->Cell( 16, 9.6, (string) $count, 0, 0, 'L' );
 		$this->SetFont( 'Inter', '', 10 );
-		$this->Cell( self::W - 26, 9.6, ( $count > 1 ? 'questions vues' : 'question vue' ) . ' sur ce plateau, avec leurs réponses. À relire pour réviser.', 0, 1, 'L' );
+		$this->Cell( self::W - 26, 9.6, LP_I18N::t( $count > 1 ? 'questions vues sur ce plateau, avec leurs réponses. À relire pour réviser.' : 'question vue sur ce plateau, avec sa réponse. À relire pour réviser.' ), 0, 1, 'L' );
 		$this->SetY( $y + 20 );
 	}
 
@@ -175,7 +175,7 @@ class LP_Pdf_Doc extends tFPDF {
 		$this->SetXY( self::ML + 12, $y + 0.2 );
 		$this->SetFont( 'Inter', 'B', 8 );
 		$this->ink( '0E7C86' );
-		$meta = ( $vues > 1 ? 'vue ' . $vues . ' fois' : '' ) . ( $ratees ? ( $vues > 1 ? ' · ' : '' ) . 'ratée ' . ( $ratees > 1 ? $ratees . ' fois' : 'une fois' ) : '' );
+		$meta = ( $vues > 1 ? LP_I18N::f( 'vue %d fois', $vues ) : '' ) . ( $ratees ? ( $vues > 1 ? ' · ' : '' ) . ( $ratees > 1 ? LP_I18N::f( 'ratée %d fois', $ratees ) : LP_I18N::t( 'ratée une fois' ) ) : '' );
 		$this->Cell( self::W - 12 - 40, 6, function_exists( 'mb_strtoupper' ) ? mb_strtoupper( LP_Pdf::clean( $label ), 'UTF-8' ) : LP_Pdf::clean( $label ), 0, 0, 'L' );
 		$this->SetFont( 'Inter', '', 8 );
 		$this->ink( '5A606A' );
@@ -249,7 +249,7 @@ class LP_Pdf_Doc extends tFPDF {
 		// Réponse attendue (sauf QCM et vrai/faux, déjà marqués).
 		if ( $rep && ( ! $choix || 'ordering' === $type ) ) {
 			$this->Ln( 1.5 );
-			$lab = 'ordering' === $type ? 'Bon ordre' : 'Réponse';
+			$lab = LP_I18N::t( 'ordering' === $type ? 'Bon ordre' : 'Réponse' );
 			$txt = 'ordering' === $type ? implode( "\n", array_map( function ( $r, $i ) { return ( $i + 1 ) . '. ' . $r; }, $rep, array_keys( $rep ) ) ) : implode( "\n", $rep );
 			$this->SetFont( 'InterSB', '', 10 );
 			$h  = $this->lines_h( $txt, self::W - 16, 4.9 ) + 9;
@@ -276,7 +276,7 @@ class LP_Pdf_Doc extends tFPDF {
 			$this->SetX( self::ML + 12 );
 			$this->SetFont( 'Inter', 'B', 9 );
 			$this->ink( '0B5F67' );
-			$this->Cell( 22, 4.6, 'Explication', 0, 0 );
+			$this->Cell( 22, 4.6, LP_I18N::t( 'Explication' ), 0, 0 );
 			$this->SetFont( 'Inter', '', 9 );
 			$this->ink( '4A4F57' );
 			$this->MultiCell( self::W - 34, 4.6, $expl, 0, 'L' );

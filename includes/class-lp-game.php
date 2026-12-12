@@ -42,24 +42,24 @@ class LP_Game {
 		global $wpdb;
 		$prenom = trim( mb_substr( sanitize_text_field( $prenom ), 0, 30 ) );
 		if ( '' === $prenom ) {
-			return new WP_Error( 'lp_prenom', 'Écris ton prénom.', array( 'status' => 400 ) );
+			return new WP_Error( 'lp_prenom', LP_I18N::t( 'Écris ton prénom.' ), array( 'status' => 400 ) );
 		}
 		if ( ! isset( lp_couleurs()[ $couleur ] ) ) {
-			return new WP_Error( 'lp_couleur', 'Choisis la couleur de ton pion.', array( 'status' => 400 ) );
+			return new WP_Error( 'lp_couleur', LP_I18N::t( 'Choisis la couleur de ton pion.' ), array( 'status' => 400 ) );
 		}
 		$all = self::joueurs( $p['id'] );
 		if ( count( $all ) >= self::MAX_JOUEURS ) {
-			return new WP_Error( 'lp_complet', 'Ce plateau a déjà 6 joueurs.', array( 'status' => 409 ) );
+			return new WP_Error( 'lp_complet', LP_I18N::t( 'Ce plateau a déjà 6 joueurs.' ), array( 'status' => 409 ) );
 		}
 		foreach ( $all as $j ) {
 			if ( $j['couleur'] === $couleur ) {
-				return new WP_Error( 'lp_couleur', 'Cette couleur est déjà prise : choisis-en une autre.', array( 'status' => 409 ) );
+				return new WP_Error( 'lp_couleur', LP_I18N::t( 'Cette couleur est déjà prise : choisis-en une autre.' ), array( 'status' => 409 ) );
 			}
 			if ( mb_strtolower( $j['prenom'] ) === mb_strtolower( $prenom ) ) {
-				return new WP_Error( 'lp_prenom', 'Ce prénom est déjà inscrit : touche-le dans la liste pour reprendre ta place, ou ajoute l\'initiale de ton nom.', array( 'status' => 409 ) );
+				return new WP_Error( 'lp_prenom', LP_I18N::t( 'Ce prénom est déjà inscrit : touche-le dans la liste pour reprendre ta place, ou ajoute l\'initiale de ton nom.' ), array( 'status' => 409 ) );
 			}
 			if ( $banquier && (int) $j['banquier'] ) {
-				return new WP_Error( 'lp_banquier', $j['prenom'] . ' est déjà banquier sur ce plateau.', array( 'status' => 409 ) );
+				return new WP_Error( 'lp_banquier', LP_I18N::f( '%s est déjà banquier sur ce plateau.', $j['prenom'] ), array( 'status' => 409 ) );
 			}
 		}
 		$ordre = $all ? max( array_map( 'intval', array_column( $all, 'ordre' ) ) ) + 1 : 1;
@@ -80,7 +80,7 @@ class LP_Game {
 		if ( ! (int) $p['tour'] ) {
 			$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => $id ), array( 'id' => $p['id'] ) );
 		}
-		LP_DB::log( $p['id'], $id, $prenom . ' rejoint le plateau' . ( $banquier ? ' comme banquier.' : '.' ) );
+		LP_DB::log( $p['id'], $id, LP_I18N::f( $banquier ? '%s rejoint le plateau comme banquier.' : '%s rejoint le plateau.', $prenom ) );
 		return self::joueur( $id );
 	}
 
@@ -91,7 +91,7 @@ class LP_Game {
 		global $wpdb;
 		$j = self::joueur( $joueur_id );
 		if ( ! $j || (int) $j['partie_id'] !== (int) $p['id'] ) {
-			return new WP_Error( 'lp_joueur', 'Joueur introuvable.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_joueur', LP_I18N::t( 'Joueur introuvable.' ), array( 'status' => 404 ) );
 		}
 		$jeton = self::new_jeton();
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'jeton' => $jeton, 'vu' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $j['id'] ) );
@@ -130,7 +130,7 @@ class LP_Game {
 		$wpdb->delete( LP_DB::t( 'joueurs' ), array( 'id' => $j['id'] ) );
 		$wpdb->delete( LP_DB::t( 'possessions' ), array( 'joueur_id' => $j['id'] ) );
 		$wpdb->update( LP_DB::t( 'main' ), array( 'statut' => 'retiree' ), array( 'joueur_id' => $j['id'], 'statut' => 'main' ) );
-		LP_DB::log( $p['id'], 0, $j['prenom'] . ' a quitté le plateau.' . ( (int) $j['banquier'] ? ' Désignez un nouveau banquier dans « Ordre de jeu ».' : '' ) );
+		LP_DB::log( $p['id'], 0, LP_I18N::f( '%s a quitté le plateau.', $j['prenom'] ) . ( (int) $j['banquier'] ? LP_I18N::t( ' Désignez un nouveau banquier dans « Ordre de jeu ».' ) : '' ) );
 	}
 
 	/* ------------------------------------------------------------ Banquier */
@@ -148,11 +148,11 @@ class LP_Game {
 		global $wpdb;
 		$to = self::joueur( (int) $to_id );
 		if ( ! $to || (int) $to['partie_id'] !== (int) $p['id'] ) {
-			return new WP_Error( 'lp_joueur', 'Choisis un joueur du plateau.', array( 'status' => 400 ) );
+			return new WP_Error( 'lp_joueur', LP_I18N::t( 'Choisis un joueur du plateau.' ), array( 'status' => 400 ) );
 		}
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'banquier' => 0 ), array( 'partie_id' => (int) $p['id'] ) );
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'banquier' => 1 ), array( 'id' => (int) $to['id'] ) );
-		LP_DB::log( $p['id'], $actor['id'], $to['prenom'] . ' devient le banquier.' );
+		LP_DB::log( $p['id'], $actor['id'], LP_I18N::f( '%s devient le banquier.', $to['prenom'] ) );
 		return $to;
 	}
 
@@ -190,7 +190,7 @@ class LP_Game {
 			if ( (int) $j['sauter'] > 0 && $n > 1 ) {
 				$wpdb->update( LP_DB::t( 'joueurs' ), array( 'sauter' => (int) $j['sauter'] - 1 ), array( 'id' => $j['id'] ) );
 				$all[ ( $i + $step ) % $n ]['sauter'] = (int) $j['sauter'] - 1;
-				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' passe son tour.' );
+				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s passe son tour.', $j['prenom'] ) );
 				continue;
 			}
 			$next = $j;
@@ -215,7 +215,7 @@ class LP_Game {
 		);
 		if ( count( $keep ) !== count( $effets ) ) {
 			self::save_effets( $p['id'], $keep );
-			LP_DB::log( $p['id'], $next['id'], 'Fin du Black Friday de ' . $next['prenom'] . '.' );
+			LP_DB::log( $p['id'], $next['id'], LP_I18N::f( 'Fin du Black Friday de %s.', $next['prenom'] ) );
 		}
 		return $next;
 	}
@@ -292,7 +292,7 @@ class LP_Game {
 	public static function enter_quarantine( $p, $j ) {
 		global $wpdb;
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'quarantaine' => 1, 'q_attente' => 1 ), array( 'id' => $j['id'] ) );
-		LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' part en Zone quarantaine.' );
+		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s part en Zone quarantaine.', $j['prenom'] ) );
 	}
 
 	/**
@@ -307,27 +307,27 @@ class LP_Game {
 		$t   = LP_DB::t( 'joueurs' );
 		if ( $juste ) {
 			$wpdb->update( $t, array( 'quarantaine' => 0, 'q_attente' => 0 ), array( 'id' => $j['id'] ) );
-			LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' sort de quarantaine.' );
-			return array( 'libre' => true, 'message' => 'Bonne réponse : tu sors de quarantaine. Lance les dés et reprends la partie !' );
+			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s sort de quarantaine.', $j['prenom'] ) );
+			return array( 'libre' => true, 'message' => LP_I18N::t( 'Bonne réponse : tu sors de quarantaine. Lance les dés et reprends la partie !' ) );
 		}
 		$essai = (int) $j['quarantaine'];
 		if ( $essai >= $max ) {
 			$wpdb->update( $t, array( 'quarantaine' => 0, 'q_attente' => 0 ), array( 'id' => $j['id'] ) );
-			LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' sort de quarantaine après ' . $max . ' tours.' );
-			return array( 'libre' => true, 'message' => 'Mauvaise réponse, mais la quarantaine dure au maximum ' . $max . ' tours : tu sors au prochain tour.' );
+			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s sort de quarantaine après %d tours.', $j['prenom'], $max ) );
+			return array( 'libre' => true, 'message' => LP_I18N::f( 'Mauvaise réponse, mais la quarantaine dure au maximum %d tours : tu sors au prochain tour.', $max ) );
 		}
 		$wpdb->update( $t, array( 'quarantaine' => $essai + 1, 'q_attente' => 1 ), array( 'id' => $j['id'] ) );
 		$payer = $essai + 1 >= 3 || $essai + 1 >= $max;
 		return array(
 			'libre'   => false,
-			'message' => 'Mauvaise réponse : tu restes en quarantaine et tu retentes au prochain tour.' . ( $payer ? ' Tu peux aussi payer ' . (int) $s['quarantaine_prix'] . ' $ à la banque pour sortir tout de suite.' : '' ),
+			'message' => LP_I18N::t( 'Mauvaise réponse : tu restes en quarantaine et tu retentes au prochain tour.' ) . ( $payer ? LP_I18N::f( ' Tu peux aussi payer %d $ à la banque pour sortir tout de suite.', (int) $s['quarantaine_prix'] ) : '' ),
 		);
 	}
 
 	public static function quarantine_pay( $p, $j ) {
 		global $wpdb;
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'quarantaine' => 0, 'q_attente' => 0 ), array( 'id' => $j['id'] ) );
-		LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' paie ' . (int) lp_settings()['quarantaine_prix'] . ' $ et sort de quarantaine.' );
+		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s paie %d $ et sort de quarantaine.', $j['prenom'], (int) lp_settings()['quarantaine_prix'] ) );
 	}
 
 	/* --------------------------------------------------------------- Main */
@@ -339,6 +339,7 @@ class LP_Game {
 	}
 
 	public static function card_public( $c ) {
+		$c   = LP_I18N::card( $c ); // dans la langue de la partie
 		$out = array(
 			'id'     => (int) $c['id'],
 			'titre'  => $c['titre'],
@@ -355,7 +356,7 @@ class LP_Game {
 
 	public static function hand_row( $main_id, $joueur_id ) {
 		global $wpdb;
-		return $wpdb->get_row( $wpdb->prepare( 'SELECT m.*, c.titre, c.action FROM ' . LP_DB::t( 'main' ) . ' m JOIN ' . LP_DB::t( 'cartes' ) . ' c ON c.id = m.carte_id WHERE m.id = %d AND m.joueur_id = %d', $main_id, $joueur_id ), ARRAY_A ); // phpcs:ignore
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT m.*, c.titre, c.titre_de, c.titre_it, c.action FROM ' . LP_DB::t( 'main' ) . ' m JOIN ' . LP_DB::t( 'cartes' ) . ' c ON c.id = m.carte_id WHERE m.id = %d AND m.joueur_id = %d', $main_id, $joueur_id ), ARRAY_A ); // phpcs:ignore
 	}
 
 	/**
@@ -384,10 +385,10 @@ class LP_Game {
 		$row = self::hand_row( $main_id, $from['id'] );
 		$to  = self::joueur( $to_id );
 		if ( ! $row || 'main' !== $row['statut'] || ! $to || (int) $to['partie_id'] !== (int) $p['id'] || (int) $to['id'] === (int) $from['id'] ) {
-			return new WP_Error( 'lp_carte', 'Impossible de céder cette carte.', array( 'status' => 400 ) );
+			return new WP_Error( 'lp_carte', LP_I18N::t( 'Impossible de céder cette carte.' ), array( 'status' => 400 ) );
 		}
 		$wpdb->update( LP_DB::t( 'main' ), array( 'joueur_id' => (int) $to['id'] ), array( 'id' => $row['id'] ) );
-		LP_DB::log( $p['id'], $from['id'], $from['prenom'] . ' cède « ' . $row['titre'] . ' » à ' . $to['prenom'] . '.' );
+		LP_DB::log( $p['id'], $from['id'], LP_I18N::f( '%1$s cède « %2$s » à %3$s.', $from['prenom'], LP_I18N::card( $row )['titre'], $to['prenom'] ) );
 		return true;
 	}
 
@@ -445,7 +446,7 @@ class LP_Game {
 				'possession' => (int) $o['possession_id'],
 				'id'         => (int) $o['id'],
 				'nom'        => $o['nom'],
-				'groupe'     => $o['groupe'],
+				'groupe'     => LP_I18N::t( $o['groupe'] ),
 				'couleur'    => $o['couleur'],
 				'type'       => $o['type'],
 				'prix'       => (int) $o['prix'],
@@ -469,21 +470,21 @@ class LP_Game {
 	public static function sell( $p, $banker, $titre_id, $to_id ) {
 		global $wpdb;
 		if ( ! (int) $banker['banquier'] ) {
-			return new WP_Error( 'lp_banquier', 'Seul le banquier vend les titres.', array( 'status' => 403 ) );
+			return new WP_Error( 'lp_banquier', LP_I18N::t( 'Seul le banquier vend les titres.' ), array( 'status' => 403 ) );
 		}
 		$titre_id = (int) $titre_id;
 		$t        = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d AND actif = 1', $titre_id ), ARRAY_A ); // phpcs:ignore
 		if ( ! $t ) {
-			return new WP_Error( 'lp_titre', 'Titre introuvable.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_titre', LP_I18N::t( 'Titre introuvable.' ), array( 'status' => 404 ) );
 		}
 		$to = self::joueur( (int) $to_id );
 		if ( ! $to || (int) $to['partie_id'] !== (int) $p['id'] ) {
-			return new WP_Error( 'lp_joueur', 'Choisis un joueur du plateau.', array( 'status' => 400 ) );
+			return new WP_Error( 'lp_joueur', LP_I18N::t( 'Choisis un joueur du plateau.' ), array( 'status' => 400 ) );
 		}
 		$owner = $wpdb->get_var( $wpdb->prepare( 'SELECT joueur_id FROM ' . LP_DB::t( 'possessions' ) . ' WHERE partie_id = %d AND titre_id = %d', $p['id'], $titre_id ) ); // phpcs:ignore
 		if ( $owner ) {
 			$o = self::joueur( $owner );
-			return new WP_Error( 'lp_titre', $t['nom'] . ' appartient déjà à ' . ( $o ? $o['prenom'] : 'un autre joueur' ) . '.', array( 'status' => 409 ) );
+			return new WP_Error( 'lp_titre', LP_I18N::f( '%1$s appartient déjà à %2$s.', $t['nom'], $o ? $o['prenom'] : LP_I18N::t( 'un autre joueur' ) ), array( 'status' => 409 ) );
 		}
 		$wpdb->insert(
 			LP_DB::t( 'possessions' ),
@@ -495,7 +496,7 @@ class LP_Game {
 			)
 		);
 		$self = (int) $to['id'] === (int) $banker['id'];
-		LP_DB::log( $p['id'], $banker['id'], $self ? $to['prenom'] . ' (banquier) achète ' . $t['nom'] . '.' : 'La banque vend ' . $t['nom'] . ' à ' . $to['prenom'] . '.' );
+		LP_DB::log( $p['id'], $banker['id'], $self ? LP_I18N::f( '%1$s (banquier) achète %2$s.', $to['prenom'], $t['nom'] ) : LP_I18N::f( 'La banque vend %1$s à %2$s.', $t['nom'], $to['prenom'] ) );
 		return $self ? 'Titre ajouté à tes titres : paie le prix avec ton argent à toi et mets-le dans la caisse de la banque.' : $t['nom'] . ' est maintenant chez ' . $to['prenom'] . ' : donne-lui son titre et encaisse le prix.';
 	}
 
@@ -512,16 +513,16 @@ class LP_Game {
 		global $wpdb;
 		$o = self::possession_row( $p, (int) $possession_id );
 		if ( ! $o ) {
-			return new WP_Error( 'lp_titre', 'Titre introuvable sur ce plateau.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_titre', LP_I18N::t( 'Titre introuvable sur ce plateau.' ), array( 'status' => 404 ) );
 		}
 		$owner = self::joueur( (int) $o['joueur_id'] );
 		$oname = $owner ? $owner['prenom'] : 'le joueur';
 		if ( 'ceder' === $what ) {
 			if ( (int) $o['joueur_id'] !== (int) $j['id'] ) {
-				return new WP_Error( 'lp_titre', 'Ce titre ne t\'appartient pas.', array( 'status' => 403 ) );
+				return new WP_Error( 'lp_titre', LP_I18N::t( 'Ce titre ne t\'appartient pas.' ), array( 'status' => 403 ) );
 			}
 		} elseif ( ! (int) $j['banquier'] ) {
-			return new WP_Error( 'lp_banquier', 'Va voir le banquier : c\'est lui qui s\'en occupe.', array( 'status' => 403 ) );
+			return new WP_Error( 'lp_banquier', LP_I18N::t( 'Va voir le banquier : c\'est lui qui s\'en occupe.' ), array( 'status' => 403 ) );
 		}
 		$t     = LP_DB::t( 'possessions' );
 		$val   = (int) $o['valeur'];
@@ -529,34 +530,34 @@ class LP_Game {
 		switch ( $what ) {
 			case 'hypothequer':
 				if ( 'service' === $o['type'] ) {
-					return new WP_Error( 'lp_titre', 'Les services complémentaires ne sont pas hypothécables.', array( 'status' => 400 ) );
+					return new WP_Error( 'lp_titre', LP_I18N::t( 'Les services complémentaires ne sont pas hypothécables.' ), array( 'status' => 400 ) );
 				}
 				if ( (int) $o['hypotheque'] ) {
-					return new WP_Error( 'lp_titre', $o['nom'] . ' est déjà hypothéquée.', array( 'status' => 409 ) );
+					return new WP_Error( 'lp_titre', LP_I18N::f( '%s est déjà hypothéquée.', $o['nom'] ), array( 'status' => 409 ) );
 				}
 				$wpdb->update( $t, array( 'hypotheque' => 1 ), array( 'id' => $o['id'] ) );
-				LP_DB::log( $p['id'], $j['id'], $oname . ' hypothèque ' . $o['nom'] . ' auprès de la banque.' );
+				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s hypothèque %2$s auprès de la banque.', $oname, $o['nom'] ) );
 				return 'Verse ' . $val . ' $ de la banque à ' . $oname . '.';
 			case 'lever':
 				if ( ! (int) $o['hypotheque'] ) {
-					return new WP_Error( 'lp_titre', $o['nom'] . ' n\'est pas hypothéquée.', array( 'status' => 409 ) );
+					return new WP_Error( 'lp_titre', LP_I18N::f( '%s n\'est pas hypothéquée.', $o['nom'] ), array( 'status' => 409 ) );
 				}
 				$wpdb->update( $t, array( 'hypotheque' => 0 ), array( 'id' => $o['id'] ) );
-				LP_DB::log( $p['id'], $j['id'], $oname . ' lève l\'hypothèque de ' . $o['nom'] . '.' );
+				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s lève l\'hypothèque de %2$s.', $oname, $o['nom'] ) );
 				return 'Encaisse ' . ( $val + $frais ) . ' $ de ' . $oname . ' (' . $val . ' $ + ' . $frais . ' $ de frais de dossier).';
 			case 'ceder':
 				$to = self::joueur( (int) $to_id );
 				if ( ! $to || (int) $to['partie_id'] !== (int) $p['id'] || (int) $to['id'] === (int) $j['id'] ) {
-					return new WP_Error( 'lp_joueur', 'Choisis un autre joueur du plateau.', array( 'status' => 400 ) );
+					return new WP_Error( 'lp_joueur', LP_I18N::t( 'Choisis un autre joueur du plateau.' ), array( 'status' => 400 ) );
 				}
 				$wpdb->update( $t, array( 'joueur_id' => (int) $to['id'] ), array( 'id' => $o['id'] ) );
-				LP_DB::log( $p['id'], $j['id'], $j['prenom'] . ' cède ' . $o['nom'] . ' à ' . $to['prenom'] . '.' );
+				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s cède %2$s à %3$s.', $j['prenom'], $o['nom'], $to['prenom'] ) );
 				return 'Titre cédé à ' . $to['prenom'] . ' : donne-lui la carte.';
 			case 'reprendre':
 				$wpdb->delete( $t, array( 'id' => $o['id'] ) );
-				LP_DB::log( $p['id'], $j['id'], 'La banque reprend ' . $o['nom'] . ' à ' . $oname . '.' );
+				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'La banque reprend %1$s à %2$s.', $o['nom'], $oname ) );
 				return $o['nom'] . ' revient à la banque : récupère la carte.';
 		}
-		return new WP_Error( 'lp_param', 'Action inconnue.', array( 'status' => 400 ) );
+		return new WP_Error( 'lp_param', LP_I18N::t( 'Action inconnue.' ), array( 'status' => 400 ) );
 	}
 }

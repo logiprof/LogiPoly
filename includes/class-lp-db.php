@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '7';
+	const DB_VERSION = '8';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -36,6 +36,10 @@ class LP_DB {
 			self::create_tables();
 			self::seed();
 		}
+		if ( get_option( 'lp_cartes_langues' ) !== LP_VERSION ) {
+			LP_I18N::seed_cards(); // cartes Chance en allemand et en italien
+			update_option( 'lp_cartes_langues', LP_VERSION, false );
+		}
 	}
 
 	public static function create_tables() {
@@ -59,6 +63,7 @@ class LP_DB {
 			statut varchar(20) NOT NULL DEFAULT 'active',
 			pdf varchar(190) NOT NULL DEFAULT '',
 			qcm tinyint(1) NOT NULL DEFAULT 1,
+			langue char(2) NOT NULL DEFAULT 'fr',
 			PRIMARY KEY  (id),
 			KEY code (code),
 			KEY groupe (groupe)
@@ -141,6 +146,10 @@ class LP_DB {
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			titre varchar(190) NOT NULL DEFAULT '',
 			texte text,
+			titre_de varchar(190) NOT NULL DEFAULT '',
+			texte_de text,
+			titre_it varchar(190) NOT NULL DEFAULT '',
+			texte_it text,
 			action varchar(40) NOT NULL DEFAULT '',
 			exemplaires int(11) NOT NULL DEFAULT 1,
 			actif tinyint(1) NOT NULL DEFAULT 1,
@@ -228,6 +237,10 @@ class LP_DB {
 				array(
 					'titre'       => $titre,
 					'texte'       => $texte,
+					'titre_de'    => sanitize_text_field( $r['titre_de'] ?? '' ),
+					'texte_de'    => sanitize_textarea_field( $r['texte_de'] ?? '' ),
+					'titre_it'    => sanitize_text_field( $r['titre_it'] ?? '' ),
+					'texte_it'    => sanitize_textarea_field( $r['texte_it'] ?? '' ),
 					'action'      => $action,
 					'exemplaires' => max( 1, min( 9, (int) ( $r['exemplaires'] ?? 1 ) ) ),
 					'actif'       => isset( $r['actif'] ) ? ( (int) $r['actif'] ? 1 : 0 ) : 1,

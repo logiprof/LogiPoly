@@ -131,16 +131,17 @@ class LP_Bank {
 	 * Contenu d'une question pour l'appli (texte, image, propositions, réponse, explication, repère, thème),
 	 * préparé par LogiBanque.
 	 */
-	public static function payload( $id, $with_answer, $seed ) {
+	public static function payload( $id, $with_answer, $seed, $lang = null ) {
 		if ( ! self::available() ) {
-			$out = array( 'id' => (int) $id, 'type' => 'single-line', 'texte' => 'LogiBanque n’est pas active sur le site.', 'contenu' => '', 'image' => '', 'choix' => array(), 'module' => '', 'module_titre' => '', 'repere' => '', 'theme' => '', 'niveau' => 0 );
+			$out = array( 'id' => (int) $id, 'type' => 'single-line', 'texte' => LP_I18N::t( 'LogiQ n’est pas active sur le site.' ), 'contenu' => '', 'image' => '', 'choix' => array(), 'module' => '', 'module_titre' => '', 'repere' => '', 'theme' => '', 'niveau' => 0 );
 			if ( $with_answer ) {
 				$out['reponse']     = array();
 				$out['explication'] = '';
 			}
 			return $out;
 		}
-		return lb_question( (int) $id, (bool) $with_answer, (int) $seed );
+		$lang = null === $lang ? LP_I18N::$lang : LP_I18N::clean( $lang );
+		return lb_question( (int) $id, (bool) $with_answer, (int) $seed, $lang ); // dans la langue de la partie (le français si la traduction manque)
 	}
 
 	/**

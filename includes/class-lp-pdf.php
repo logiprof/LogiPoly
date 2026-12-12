@@ -114,23 +114,25 @@ class LP_Pdf {
 	private static function section( LP_Pdf_Doc $doc, $p ) {
 		$rows = self::questions( (int) $p['id'] );
 		$mods = array_filter( array_map( 'trim', explode( ',', (string) $p['modules'] ) ) );
-		$doc->footer_text = 'logiPOLY · ' . $p['nom'] . ' · plateau ' . (int) $p['table_no'];
+		$lang          = LP_I18N::of( $p );
+		LP_I18N::$lang = $lang; // libellés du PDF dans la langue de la partie
+		$doc->footer_text = 'logiPOLY · ' . $p['nom'] . LP_I18N::t( ' · plateau ', $lang ) . (int) $p['table_no'];
 		$doc->AddPage();
 		$doc->cover(
-			'Questions de la partie',
-			$p['nom'] . ' · plateau ' . (int) $p['table_no'] . ' · code ' . $p['code'],
-			self::date_fr( $p['created'] ) . ' · ' . ( $mods ? 'modules ' . implode( ', ', $mods ) : 'tous les modules' ),
+			LP_I18N::t( 'Questions de la partie', $lang ),
+			$p['nom'] . LP_I18N::t( ' · plateau ', $lang ) . (int) $p['table_no'] . ' · code ' . $p['code'],
+			self::date_fr( $p['created'] ) . ' · ' . ( $mods ? LP_I18N::t( 'modules ', $lang ) . implode( ', ', $mods ) : LP_I18N::t( 'tous les modules', $lang ) ),
 			count( $rows )
 		);
 		if ( ! $rows ) {
-			$doc->para( 'Aucune question n\'a été tirée sur ce plateau.', 11, '5A606A' );
+			$doc->para( LP_I18N::t( 'Aucune question n\'a été tirée sur ce plateau.', $lang ), 11, '5A606A' );
 			return;
 		}
 		$n = 0;
 		foreach ( $rows as $r ) {
 			++$n;
 			$id   = (int) $r['item_id'];
-			$data = LP_Bank::payload( $id, true, $id );
+			$data = LP_Bank::payload( $id, true, $id, $lang );
 			$doc->question( $n, $data, (int) $r['vues'], (int) $r['ratees'], self::local_image( $data['image'] ?? '' ) );
 		}
 	}

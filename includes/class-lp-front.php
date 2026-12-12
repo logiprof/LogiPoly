@@ -43,15 +43,22 @@ class LP_Front {
 		}
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		header( 'Content-Type: text/html; charset=utf-8' );
+		// Langue : choisie dans l'appli (?lang=), sinon celle de la partie du QR code, sinon le français.
+		$lang = isset( $_GET['lang'] ) ? LP_I18N::clean( wp_unslash( $_GET['lang'] ) ) : ''; // phpcs:ignore
+		if ( '' === $lang ) {
+			$pp   = $code ? LP_DB::partie_by_code( $code ) : null;
+			$lang = $pp ? LP_I18N::of( $pp ) : 'fr';
+		}
 		$cfg = array(
 			'rest'  => esc_url_raw( rest_url( LP_REST::NS ) ),
+			'lang'  => $lang,
 			'code'  => isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : '', // phpcs:ignore
 			'logo'  => LP_URL . 'assets/logo-sombre.svg',
 			'livret' => LP_URL . 'assets/logipoly-regles-du-jeu.pdf',
 		);
 		$v = LP_VERSION;
 		?><!doctype html>
-<html lang="fr">
+<html lang="<?php echo esc_attr( $lang ); ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -69,7 +76,7 @@ class LP_Front {
 </head>
 <body>
 <div id="lp-app" aria-live="polite"></div>
-<script>window.LP_CFG = <?php echo wp_json_encode( $cfg ); ?>;</script>
+<script>window.LP_CFG = <?php echo wp_json_encode( $cfg ); ?>;window.LP_I18N = <?php echo wp_json_encode( LP_I18N::app( $lang ), JSON_UNESCAPED_UNICODE ); ?>;</script>
 <script src="<?php echo esc_url( LP_URL . 'assets/app.js?v=' . $v ); ?>"></script>
 </body>
 </html>
