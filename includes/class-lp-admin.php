@@ -149,7 +149,8 @@ class LP_Admin {
 		$tp   = LP_DB::t( 'parties' );
 		$tt   = LP_DB::t( 'tirages' );
 		$tj   = LP_DB::t( 'joueurs' );
-		$mine = lp_is_admin() ? '' : $wpdb->prepare( ' WHERE auteur = %d', get_current_user_id() );
+		// Les parties sans enseignant (auteur 0, ex. parties en ligne d'e-logiPOLY) ne sont pas listées ici.
+		$mine = lp_is_admin() ? ' WHERE auteur > 0' : $wpdb->prepare( ' WHERE auteur = %d', get_current_user_id() );
 		$rows = (array) $wpdb->get_results( "SELECT groupe, MIN(nom) AS nom, MIN(modules) AS modules, MIN(created) AS created, MAX(expires) AS expires, COUNT(*) AS tables, MIN(statut) AS statut, MAX(auteur) AS auteur FROM $tp$mine GROUP BY groupe ORDER BY created DESC LIMIT 200", ARRAY_A ); // phpcs:ignore
 		echo '<div class="lp-card"><div class="lp-card-head"><h2>Parties</h2><a class="button button-primary lp-yellow" href="' . esc_url( self::page_url( 'logipoly-nouvelle' ) ) . '">Nouvelle partie</a></div>';
 		if ( ! $rows ) {
