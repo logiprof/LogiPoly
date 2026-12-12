@@ -1,10 +1,11 @@
 <?php
 /**
  * Plugin Name: LogiPoly – cartes numériques
- * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de sa propre banque de questions Sensei selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau. Fonctionne sans LogiTour.
- * Version: 1.6.2
+ * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de la banque commune LogiBanque selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau.
+ * Version: 1.7.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
+ * Requires Plugins: logibanque
  * Author: LogiProf – Fontes Carlos
  * Text Domain: logipoly
  * Plugin URI: https://github.com/logiprof/LogiPoly
@@ -15,14 +16,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LP_VERSION', '1.6.2' );
+define( 'LP_VERSION', '1.7.0' );
 define( 'LP_FILE', __FILE__ );
 define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LP_URL', plugin_dir_url( __FILE__ ) );
 
 require_once LP_DIR . 'includes/class-lp-updater.php';
 require_once LP_DIR . 'includes/class-lp-db.php';
-require_once LP_DIR . 'includes/class-lp-sensei.php';
 require_once LP_DIR . 'includes/class-lp-bank.php';
 require_once LP_DIR . 'includes/class-lp-game.php';
 require_once LP_DIR . 'includes/class-lp-draw.php';
@@ -176,7 +176,7 @@ function lp_card_type( $action ) {
 }
 
 /**
- * La banque de questions de LogiPoly contient-elle des questions ?
+ * La banque de questions (LogiBanque) est-elle active et contient-elle des questions ?
  */
 function lp_bank_ok() {
 	return LP_Bank::count() > 0;

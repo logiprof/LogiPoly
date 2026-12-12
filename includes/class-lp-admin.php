@@ -13,7 +13,7 @@ class LP_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice_logitour' ) );
-		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'bank_logitour', 'bank_sensei', 'bank_import', 'bank_export', 'bank_toggle', 'save_settings', 'pdf', 'update_partie', 'delete_partie' );
+		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings', 'pdf', 'update_partie', 'delete_partie' );
 		foreach ( $posts as $a ) {
 			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
 		}
@@ -89,7 +89,7 @@ class LP_Admin {
 		if ( ! $screen || false === strpos( (string) $screen->id, 'logipoly' ) || lp_bank_ok() || false !== strpos( (string) $screen->id, 'logipoly-banque' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> la banque de questions est vide. <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Remplissez-la</a> à partir de Sensei ou d’un fichier CSV pour que les cartes Question fonctionnent.</p></div>';
+		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> ' . ( LP_Bank::available() ? 'la banque LogiBanque ne contient aucune question jouable. <a href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiBanque</a>' : 'l’extension <strong>LogiBanque</strong> n’est pas active : les cartes Question en ont besoin. <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">Voir les extensions</a>' ) . '</p></div>';
 	}
 
 	private static function check( $action ) {
@@ -315,7 +315,7 @@ class LP_Admin {
 		echo '</select></label> <span class="lp-muted">Illimitée : la partie reste ouverte d’un cours à l’autre jusqu’à ce que le banquier la termine (ou vous, depuis Mes parties). Avec une durée (6 jours au maximum), elle se termine seule à l’heure prévue. Dans les deux cas, le PDF des questions est créé pour chaque plateau.</span></p>';
 		echo '<h2>Modules</h2>';
 		if ( ! $mods ) {
-			echo '<p class="lp-warn">La banque de questions est vide : ' . ( self::$front ? 'demandez à l’administrateur du site de la remplir.' : 'remplissez-la dans <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Banque de questions</a>.' ) . '</p>';
+			echo '<p class="lp-warn">' . ( LP_Bank::available() ? 'La banque de questions LogiBanque est vide' : 'L’extension LogiBanque (banque de questions) n’est pas active' ) . ' : ' . ( self::$front || ! current_user_can( 'manage_options' ) ? 'prévenez l’administrateur du site.' : '<a href="' . esc_url( LP_Bank::available() ? LP_Bank::admin_url() : admin_url( 'plugins.php' ) ) . '">voir ici</a>.' ) . '</p>';
 		} else {
 			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.</p>';
 			$by   = array();
@@ -976,125 +976,35 @@ class LP_Admin {
 
 	/* ================================================== Banque de questions */
 
+	/**
+	 * Banque de questions : LogiPoly lit la banque commune LogiBanque.
+	 */
 	public static function page_bank() {
-		global $wpdb;
-		self::header( 'Banque de questions', 'Les questions viennent de Sensei LMS. LogiPoly garde son propre classement par module : il fonctionne sans LogiTour.' );
-		$tq    = LP_Bank::tq();
-		$total = LP_Bank::count();
-		$play  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $tq WHERE statut <> 'exclu' AND contexte = 0" ); // phpcs:ignore
-		$post  = admin_url( 'admin-post.php' );
-		echo '<div class="lp-grid"><div class="lp-card"><h2>' . (int) $total . ' questions classées</h2><p>' . (int) $play . ' sont jouables (les autres sont exclues ou demandent une étude de cas).</p>';
-		echo '<h3>Remplir ou compléter la banque</h3>';
-		echo '<form method="post" action="' . esc_url( $post ) . '">';
-		wp_nonce_field( 'lp_bank_sensei' );
-		echo '<input type="hidden" name="action" value="lp_bank_sensei"><p><button class="button button-primary lp-yellow">Ajouter les nouvelles questions de Sensei</button></p><p class="lp-muted">Les questions publiées qui ne sont pas encore dans la banque sont ajoutées. Le module vient de leur catégorie Sensei (ex. « M102.4 »). Les questions déjà classées ne changent pas.</p></form>';
-		if ( LP_Bank::logitour_available() ) {
-			echo '<form method="post" action="' . esc_url( $post ) . '">';
-			wp_nonce_field( 'lp_bank_logitour' );
-			echo '<input type="hidden" name="action" value="lp_bank_logitour"><p><button class="button">Recopier le classement de LogiTour</button> <label><input type="checkbox" name="remplacer" value="1"> remplacer aussi les questions déjà présentes</label></p><p class="lp-muted">Les tables de LogiTour sont encore sur le site. La copie est faite une fois : ensuite, LogiTour peut être désactivé ou supprimé.</p></form>';
-		}
-		echo '</div><div class="lp-card lp-form"><h2>Importer ou exporter</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( $post ) . '">';
-		wp_nonce_field( 'lp_bank_import' );
-		echo '<input type="hidden" name="action" value="lp_bank_import"><p class="lp-muted">CSV avec au moins les colonnes <code>id_sensei;module</code>, et si possible <code>niveau;zone;statut;contexte_requis;categorie;question;annee</code>. L’export de classement de LogiTour est accepté tel quel.</p><p><input type="file" name="fichier" accept=".csv,text/csv" required></p><p><button class="button">Importer</button> <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_bank_export' ), 'lp_bank_export' ) ) . '">Exporter la banque (CSV)</a></p></form></div></div>';
-
-		// Modules.
-		$mods = LP_Bank::modules();
-		echo '<div class="lp-card"><h2>Modules</h2>';
-		if ( ! $mods ) {
-			echo '<p class="lp-muted">Aucun module : remplissez la banque avec l’un des boutons ci-dessus.</p>';
-		} else {
-			echo '<div class="lp-mod-grid">';
-			foreach ( $mods as $m ) {
-				echo '<a class="lp-mod" href="' . esc_url( add_query_arg( array( 'page' => 'logipoly-banque', 'm' => $m['code'] ), admin_url( 'admin.php' ) ) ) . '#lp-q"><strong>' . esc_html( $m['code'] ) . '</strong> ' . esc_html( $m['titre'] ) . ' <span class="lp-muted">(' . (int) $m['n'] . ' · ' . esc_html( LP_Bank::year_label( $m['annee'] ) ) . ')</span></a>';
-			}
-			echo '</div>';
-		}
-		echo '</div>';
-
-		// Questions d'un module, avec exclusion.
-		$mod = sanitize_text_field( wp_unslash( $_GET['m'] ?? '' ) ); // phpcs:ignore
-		$q   = sanitize_text_field( wp_unslash( $_GET['q'] ?? '' ) ); // phpcs:ignore
-		echo '<div class="lp-card" id="lp-q"><div class="lp-card-head"><h2>Questions' . ( $mod ? ' · ' . esc_html( $mod ) : '' ) . '</h2><form method="get"><input type="hidden" name="page" value="logipoly-banque">' . ( $mod ? '<input type="hidden" name="m" value="' . esc_attr( $mod ) . '">' : '' ) . '<input type="search" name="q" value="' . esc_attr( $q ) . '" placeholder="Rechercher une question"> <button class="button">Rechercher</button></form></div>';
-		if ( ! $mod && '' === $q ) {
-			echo '<p class="lp-muted">Choisissez un module ou faites une recherche pour voir les questions et en exclure.</p></div></div>';
+		self::header( 'Banque de questions', 'Les cartes Question sont tirées dans LogiBanque, la banque commune à tous les jeux de LogiProf.' );
+		echo '<div class="lp-card">';
+		if ( ! LP_Bank::available() ) {
+			echo '<p class="lp-warn"><strong>LogiBanque n’est pas active.</strong> Installez et activez l’extension LogiBanque : sans elle, les cartes Question ne fonctionnent pas.</p>';
+			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( admin_url( 'plugins.php' ) ) . '">Voir les extensions</a></p></div></div>';
 			return;
 		}
-		$where = array( '1=1' );
-		if ( $mod ) {
-			$where[] = $wpdb->prepare( 'module = %s', $mod );
+		$mods  = LP_Bank::modules();
+		$total = array_sum( wp_list_pluck( $mods, 'n' ) );
+		echo '<p><strong>' . number_format_i18n( LP_Bank::count() ) . '</strong> questions jouables dans <strong>' . count( $mods ) . '</strong> modules actifs.</p>';
+		echo '<p>Pour ajouter, corriger, reclasser ou exclure des questions, ou activer un module, passez par LogiBanque (administrateurs). Une modification y est vue aussitôt par LogiPoly et par les autres jeux.</p>';
+		echo '<p class="lp-muted">LogiPoly tire les questions des modules choisis pour la partie, sans les questions exclues, les doublons et celles qui demandent un document de contexte. Chaque tirage et chaque réponse juste ou fausse est compté dans les statistiques communes de LogiBanque.</p>';
+		if ( current_user_can( 'manage_options' ) ) {
+			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiBanque</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-modules' ) ) . '">Modules</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-stats' ) ) . '">Statistiques</a></p>';
 		}
-		if ( '' !== $q ) {
-			$where[] = $wpdb->prepare( 'titre LIKE %s', '%' . $wpdb->esc_like( $q ) . '%' );
+		echo '</div>';
+		if ( $mods ) {
+			echo '<div class="lp-card"><h2>Modules</h2><table class="widefat striped lp-table"><thead><tr><th>Module</th><th>Titre</th><th>Année</th><th>Orientation</th><th>Questions jouables</th></tr></thead><tbody>';
+			foreach ( $mods as $m ) {
+				echo '<tr><td><strong>' . esc_html( $m['code'] ) . '</strong></td><td>' . esc_html( $m['titre'] ) . '</td><td>' . esc_html( LP_Bank::year_label( $m['annee'] ) ) . '</td><td>' . esc_html( 'stockage' === $m['orientation'] ? 'Stockage' : ( 'tc' === $m['orientation'] ? 'Tronc commun' : $m['orientation'] ) ) . '</td><td>' . (int) $m['n'] . '</td></tr>';
+			}
+			echo '</tbody></table><p class="lp-muted">' . number_format_i18n( $total ) . ' questions au total dans ces modules.</p></div>';
 		}
-		$rows = (array) $wpdb->get_results( "SELECT * FROM $tq WHERE " . implode( ' AND ', $where ) . ' ORDER BY module, categorie, question_id LIMIT 300', ARRAY_A ); // phpcs:ignore
-		echo '<table class="widefat striped lp-table"><thead><tr><th>Question</th><th>Catégorie</th><th>Charge</th><th>État</th><th></th></tr></thead><tbody>';
-		foreach ( $rows as $r ) {
-			$off  = 'exclu' === $r['statut'] || (int) $r['contexte'];
-			$edit = get_edit_post_link( (int) $r['question_id'] );
-			echo '<tr' . ( $off ? ' class="lp-off"' : '' ) . '><td>' . ( $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $r['titre'] ) . '</a>' : esc_html( $r['titre'] ) ) . '</td><td>' . esc_html( $r['categorie'] ) . '</td><td>' . ( (int) $r['niveau'] ? (int) $r['niveau'] : '—' ) . ( 'maths' === $r['zone'] ? ' · maths' : '' ) . '</td><td>' . ( 'exclu' === $r['statut'] ? 'Exclue' : ( (int) $r['contexte'] ? 'Étude de cas' : 'Jouable' ) ) . '</td>';
-			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_bank_toggle&id=' . (int) $r['question_id'] . '&m=' . rawurlencode( $mod ) . '&q=' . rawurlencode( $q ) ), 'lp_bank_toggle' ) ) . '">' . ( 'exclu' === $r['statut'] ? 'Réintégrer' : 'Exclure' ) . '</a></td></tr>';
-		}
-		echo '</tbody></table>' . ( count( $rows ) >= 300 ? '<p class="lp-muted">Seules les 300 premières questions sont affichées : affinez la recherche.</p>' : '' ) . '</div></div>';
+		echo '</div>';
 	}
-
-	public static function bank_logitour() {
-		self::check( 'lp_bank_logitour' );
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 300 ); // phpcs:ignore
-		}
-		$n = LP_Bank::copy_from_logitour( ! empty( $_POST['remplacer'] ) );
-		self::back( 'logipoly-banque', $n . ' question(s) copiée(s) depuis le classement de LogiTour.' );
-	}
-
-	public static function bank_sensei() {
-		self::check( 'lp_bank_sensei' );
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 600 ); // phpcs:ignore
-		}
-		list( $n, $nomod ) = LP_Bank::import_from_sensei();
-		self::back( 'logipoly-banque', $n . ' nouvelle(s) question(s) ajoutée(s) depuis Sensei.' . ( $nomod ? ' ' . $nomod . ' question(s) sans catégorie de module (ex. « M102.4 ») ont été laissées de côté.' : '' ) );
-	}
-
-	public static function bank_import() {
-		self::check( 'lp_bank_import' );
-		$rows = self::read_csv();
-		if ( ! $rows ) {
-			self::back( 'logipoly-banque', 'Fichier vide ou illisible : rien n’a été importé.' );
-		}
-		$n = LP_Bank::import_rows( $rows );
-		self::back( 'logipoly-banque', $n . ' question(s) importée(s) ou mise(s) à jour.' );
-	}
-
-	public static function bank_export() {
-		global $wpdb;
-		if ( ! current_user_can( self::cap() ) ) {
-			wp_die( 'Accès refusé.' );
-		}
-		check_admin_referer( 'lp_bank_export' );
-		$rows = (array) $wpdb->get_results( 'SELECT q.question_id, q.module, m.titre, m.annee, m.orientation, q.niveau, q.zone, q.statut, q.contexte, q.categorie, q.titre FROM ' . LP_Bank::tq() . ' q LEFT JOIN ' . LP_Bank::tm() . ' m ON m.code = q.module ORDER BY q.module, q.question_id', ARRAY_N ); // phpcs:ignore
-		self::csv( 'logipoly-banque.csv', array( 'id_sensei', 'module', 'titre_module', 'annee', 'orientation', 'niveau', 'zone', 'statut', 'contexte_requis', 'categorie', 'question' ), $rows );
-	}
-
-	public static function bank_toggle() {
-		global $wpdb;
-		if ( ! current_user_can( self::cap() ) ) {
-			wp_die( 'Accès refusé.' );
-		}
-		check_admin_referer( 'lp_bank_toggle' );
-		$id  = (int) ( $_GET['id'] ?? 0 );
-		$cur = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT statut FROM ' . LP_Bank::tq() . ' WHERE question_id = %d', $id ) ); // phpcs:ignore
-		$wpdb->update( LP_Bank::tq(), array( 'statut' => 'exclu' === $cur ? 'propose' : 'exclu' ), array( 'question_id' => $id ) );
-		$args = array_filter(
-			array(
-				'm' => sanitize_text_field( wp_unslash( $_GET['m'] ?? '' ) ),
-				'q' => sanitize_text_field( wp_unslash( $_GET['q'] ?? '' ) ),
-			)
-		);
-		wp_safe_redirect( add_query_arg( array_merge( array( 'page' => 'logipoly-banque' ), $args ), admin_url( 'admin.php' ) ) . '#lp-q' );
-		exit;
-	}
-
-	/* ============================================================ Réglages */
 
 	public static function page_settings() {
 		self::header( 'Réglages' );
@@ -1165,7 +1075,7 @@ class LP_Admin {
 		echo '<p><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '">Livret de règles (PDF A4, à imprimer)</a></p>';
 		$steps = array(
 			'Préparer' => array(
-				'<strong>Banque de questions</strong> : LogiPoly a sa propre banque, remplie à partir de Sensei (ou copiée une fois depuis LogiTour). Ajoutez les nouvelles questions de Sensei quand vous en créez, et excluez celles qui ne conviennent pas au jeu.',
+				'<strong>Banque de questions</strong> : les questions viennent de LogiBanque, la banque commune à tous les jeux de LogiProf (questions des cours Sensei et questions propres). Les administrateurs y ajoutent, corrigent ou excluent les questions ; LogiPoly le voit aussitôt.',
 				'<strong>Titres de propriété</strong> : les 27 titres du plateau sont prêts. Importez une fois le zip des logos.',
 				'<strong>Cartes Chance</strong> : le paquet de 61 cartes est prêt. Modifiez, désactivez ou ajoutez des cartes ; « Ce que fait l’appli » choisit l’effet automatique.',
 				'<strong>Nouvelle partie</strong> : un nom, le nombre de plateaux et les modules. Imprimez les fiches A4 et posez-en une sur chaque plateau.',

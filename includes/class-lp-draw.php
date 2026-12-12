@@ -54,7 +54,7 @@ class LP_Draw {
 
 		$pool = LP_Bank::pool( self::modules_of( $p ) );
 		if ( ! $pool ) {
-			return new WP_Error( 'lp_vide', lp_bank_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions est vide : l\'enseignant doit la remplir dans LogiPoly › Banque de questions.', array( 'status' => 404 ) );
+			return new WP_Error( 'lp_vide', ! LP_Bank::available() ? 'La banque de questions LogiBanque n\'est pas active sur le site : prévenez l\'enseignant.' : ( lp_bank_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions LogiBanque est vide : prévenez l\'enseignant.' ), array( 'status' => 404 ) );
 		}
 		$recent = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT item_id FROM $tt WHERE partie_id = %d AND type = 'question' AND verdict <> 'annule'", $p['id'] ) ) ); // phpcs:ignore
 		$free   = array_values( array_diff( $pool, $recent ) );
@@ -99,7 +99,9 @@ class LP_Draw {
 				'verdict'   => '',
 			)
 		);
-		return self::result( self::tirage( $p, $wpdb->insert_id ), false );
+		$tid = (int) $wpdb->insert_id;
+		LP_Bank::record( $pick ); // Statistiques communes de LogiBanque : un tirage de plus.
+		return self::result( self::tirage( $p, $tid ), false );
 	}
 
 	/**

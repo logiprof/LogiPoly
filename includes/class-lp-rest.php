@@ -376,6 +376,9 @@ class LP_REST {
 		$meta  = is_array( $meta ) ? $meta : array();
 		$juste = 'juste' === $v;
 		$out   = array( 'ok' => true, 'verdict' => $v );
+		if ( in_array( $v, array( 'juste', 'faux' ), true ) ) {
+			LP_Bank::record( (int) $t['item_id'], $juste ); // Statistiques communes de LogiBanque.
+		}
 
 		switch ( $t['contexte'] ) {
 			case 'quarantaine':
