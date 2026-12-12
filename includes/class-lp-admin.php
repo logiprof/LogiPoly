@@ -172,7 +172,7 @@ class LP_Admin {
 			echo '<td>' . esc_html( $mods ? implode( ', ', array_slice( $mods, 0, 8 ) ) . ( count( $mods ) > 8 ? '…' : '' ) : 'Tous les modules' ) . '</td>';
 			echo '<td>' . (int) $g['tables'] . '<br><span class="lp-muted">' . (int) ( $nbj[ $g['groupe'] ]->n ?? 0 ) . ' joueurs</span></td>';
 			echo '<td>' . ( $q ? '<strong>' . round( 100 * $j / $q ) . ' %</strong><br><span class="lp-muted">' . $j . ' / ' . $q . ' questions</span>' : '<span class="lp-muted">Pas encore jouée</span>' ) . '</td>';
-			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
+			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span><br><span class="lp-muted">' . ( lp_sans_fin( $g['expires'] ) ? 'Sans limite' : 'Jusqu’au ' . esc_html( get_date_from_gmt( $g['expires'], 'd.m.Y H:i' ) ) ) . '</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
 			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A4</a> <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $g['groupe'] ) ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
@@ -190,7 +190,7 @@ class LP_Admin {
 		}
 		$g      = $tables[0];
 		$active = 'active' === $g['statut'] && strtotime( $g['expires'] . ' UTC' ) > time();
-		self::header( $g['nom'], 'Créée le ' . get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) . ( $active ? ' · ouverte jusqu’au ' . get_date_from_gmt( $g['expires'], 'd.m.Y à H:i' ) : ' · terminée' ) );
+		self::header( $g['nom'], 'Créée le ' . get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) . ( $active ? ( lp_sans_fin( $g['expires'] ) ? ' · ouverte, sans limite de durée' : ' · ouverte jusqu’au ' . get_date_from_gmt( $g['expires'], 'd.m.Y à H:i' ) ) : ' · terminée' ) );
 		$print = self::action_url( 'fiches', array( 'groupe' => $groupe ) );
 		$csv   = self::action_url( 'export_bilan', array( 'groupe' => $groupe ) );
 		echo '<div class="lp-actions"><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Imprimer les fiches A4</a> <a class="button" href="' . esc_url( $csv ) . '">Exporter le bilan (CSV)</a> ';
@@ -296,20 +296,23 @@ class LP_Admin {
 		echo '<p class="lp-muted" style="margin:.4em 0 0">Les autres questions (réponse courte, texte à trous, remise en ordre) se corrigent toujours avec « Voir la réponse ».</p></fieldset>';
 		$def = (int) lp_settings()['expire_h'];
 		if ( $g ) {
-			$cur = (int) round( ( strtotime( $g['expires'] . ' UTC' ) - strtotime( $g['created'] . ' UTC' ) ) / 3600 );
 			$def = 0;
-			foreach ( array_keys( lp_durees() ) as $h ) {
-				if ( ! $def || abs( $h - $cur ) < abs( $def - $cur ) ) {
-					$def = $h;
+			if ( ! lp_sans_fin( $g['expires'] ) ) {
+				$cur = (int) round( ( strtotime( $g['expires'] . ' UTC' ) - strtotime( $g['created'] . ' UTC' ) ) / 3600 );
+				$def = 2;
+				foreach ( array_keys( lp_durees() ) as $h ) {
+					if ( $h && abs( $h - $cur ) < abs( $def - $cur ) ) {
+						$def = $h;
+					}
 				}
 			}
 		}
 		echo '<p><label><strong>Durée de la partie</strong>' . ( $g ? ' <span class="lp-muted">(comptée depuis la création, le ' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y à H:i' ) ) . ')</span>' : '' ) . '<br><select name="duree">';
 		foreach ( lp_durees() as $h => $l ) {
-			$label = $g ? $l . ' : jusqu’au ' . get_date_from_gmt( gmdate( 'Y-m-d H:i:s', strtotime( $g['created'] . ' UTC' ) + 3600 * $h ), 'd.m.Y à H:i' ) : $l;
+			$label = $h ? ( $g ? $l . ' : jusqu’au ' . get_date_from_gmt( lp_expires_at( strtotime( $g['created'] . ' UTC' ), $h ), 'd.m.Y à H:i' ) : $l ) : 'Illimitée : jusqu’à ce que le banquier ou vous la terminiez';
 			echo '<option value="' . (int) $h . '"' . selected( $def, $h, false ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select></label> <span class="lp-muted">6 jours au maximum, pour jouer sur plusieurs cours. Ensuite la partie se termine seule et le PDF des questions est créé pour chaque plateau ; le banquier peut aussi la terminer avant.</span></p>';
+		echo '</select></label> <span class="lp-muted">Illimitée : la partie reste ouverte d’un cours à l’autre jusqu’à ce que le banquier la termine (ou vous, depuis Mes parties). Avec une durée (6 jours au maximum), elle se termine seule à l’heure prévue. Dans les deux cas, le PDF des questions est créé pour chaque plateau.</span></p>';
 		echo '<h2>Modules</h2>';
 		if ( ! $mods ) {
 			echo '<p class="lp-warn">La banque de questions est vide : ' . ( self::$front ? 'demandez à l’administrateur du site de la remplir.' : 'remplissez-la dans <a href="' . esc_url( admin_url( 'admin.php?page=logipoly-banque' ) ) . '">Banque de questions</a>.' ) . '</p>';
@@ -402,8 +405,7 @@ class LP_Admin {
 		$mods   = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['modules'] ?? array() ) ) ) ) );
 		$groupe = strtolower( wp_generate_password( 12, false, false ) );
 		$now    = time();
-		$hours  = (int) ( $_POST['duree'] ?? lp_settings()['expire_h'] );
-		$hours  = max( 1, min( LP_MAX_H, $hours ) );
+		$hours  = lp_duree_h( $_POST['duree'] ?? lp_settings()['expire_h'] );
 		$qcm    = isset( $_POST['qcm'] ) ? ( '0' === (string) $_POST['qcm'] ? 0 : 1 ) : 1;
 		for ( $i = 1; $i <= $tables; $i++ ) {
 			$wpdb->insert(
@@ -416,7 +418,7 @@ class LP_Admin {
 					'table_no' => $i,
 					'auteur'   => get_current_user_id(),
 					'created'  => gmdate( 'Y-m-d H:i:s', $now ),
-					'expires'  => gmdate( 'Y-m-d H:i:s', $now + 3600 * $hours ),
+					'expires'  => lp_expires_at( $now, $hours ),
 					'qcm'      => $qcm,
 					'statut'   => 'active',
 				)
@@ -440,9 +442,9 @@ class LP_Admin {
 		$nom     = mb_substr( $nom ? $nom : $first['nom'], 0, 190 );
 		$mods    = implode( ',', array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['modules'] ?? array() ) ) ) ) ) );
 		$qcm     = '0' === (string) ( $_POST['qcm'] ?? '1' ) ? 0 : 1;
-		$hours   = max( 1, min( LP_MAX_H, (int) ( $_POST['duree'] ?? LP_MAX_H ) ) );
+		$hours   = lp_duree_h( $_POST['duree'] ?? 0 );
 		$created = strtotime( $first['created'] . ' UTC' );
-		$expires = gmdate( 'Y-m-d H:i:s', $created + 3600 * $hours );
+		$expires = lp_expires_at( $created, $hours );
 		$reopen  = ! empty( $_POST['rouvrir'] );
 		foreach ( $tables as $p ) {
 			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm );
@@ -1106,12 +1108,16 @@ class LP_Admin {
 			'quarantaine_max'  => array( 'Durée maximale de la quarantaine (tours)', 1, 9 ),
 			'quarantaine_prix' => array( 'Prix pour sortir de quarantaine ($)', 0, 5000 ),
 			'frais_dossier'    => array( 'Frais de dossier pour lever une hypothèque ($)', 0, 5000 ),
-			'expire_h'         => array( 'Durée proposée pour une nouvelle partie (heures, 144 = 6 jours au maximum)', 1, LP_MAX_H ),
 			'rate_per_min'     => array( 'Requêtes par minute et par téléphone', 30, 1000 ),
 		);
 		foreach ( $fields as $k => $f ) {
 			echo '<p><label>' . esc_html( $f[0] ) . '<br><input type="number" name="' . esc_attr( $k ) . '" min="' . (int) $f[1] . '" max="' . (int) $f[2] . '" value="' . (int) $s[ $k ] . '"></label></p>';
 		}
+		echo '<p><label>Durée proposée pour une nouvelle partie<br><select name="expire_h">';
+		foreach ( lp_durees() as $h => $l ) {
+			echo '<option value="' . (int) $h . '"' . selected( (int) $s['expire_h'], $h, false ) . '>' . esc_html( $l ) . '</option>';
+		}
+		echo '</select></label></p>';
 		echo '<p><label>Rôle minimum pour gérer LogiPoly<br><select name="capability">';
 		$caps = array( 'manage_options' => 'Administrateur', 'edit_others_posts' => 'Éditeur', 'edit_posts' => 'Contributeur' );
 		foreach ( $caps as $k => $l ) {
@@ -1142,7 +1148,7 @@ class LP_Admin {
 				$s[ $k ] = max( 0, (int) $_POST[ $k ] );
 			}
 		}
-		$s['expire_h'] = max( 1, min( LP_MAX_H, (int) $s['expire_h'] ) );
+		$s['expire_h'] = lp_duree_h( $s['expire_h'] );
 		$s['roles'] = array_values( array_filter( array_map( 'sanitize_key', (array) wp_unslash( $_POST['roles'] ?? array() ) ) ) );
 		$cap = sanitize_key( wp_unslash( $_POST['capability'] ?? '' ) );
 		if ( in_array( $cap, array( 'manage_options', 'edit_others_posts', 'edit_posts' ), true ) ) {
@@ -1176,7 +1182,7 @@ class LP_Admin {
 			),
 			'Après la partie' => array(
 				'Mes parties › Résultats : réussite par plateau, questions ratées et export CSV.',
-				'Une partie reste ouverte pendant la durée choisie à sa création, 6 jours au maximum (pour jouer sur plusieurs cours). Ensuite elle se termine seule et le PDF des questions est créé ; le banquier ou vous pouvez aussi la terminer avant.',
+				'Par défaut, une partie est illimitée : elle reste ouverte d’un cours à l’autre jusqu’à ce que le banquier ou vous la terminiez. Vous pouvez aussi choisir une durée (6 jours au maximum) : elle se termine alors seule à l’heure prévue. Dans les deux cas, le PDF des questions est créé pour chaque plateau.',
 			),
 		);
 		foreach ( $steps as $h => $list ) {

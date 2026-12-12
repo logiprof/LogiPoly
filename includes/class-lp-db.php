@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '6';
+	const DB_VERSION = '7';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -25,6 +25,14 @@ class LP_DB {
 
 	public static function maybe_upgrade() {
 		if ( get_option( 'lp_db_version' ) !== self::DB_VERSION ) {
+			// 1.6.2 : nouvelle durée par défaut « Illimitée » (l'ancien défaut était 6 jours).
+			if ( version_compare( (string) get_option( 'lp_db_version' ), '7', '<' ) ) {
+				$s = get_option( 'lp_settings', array() );
+				if ( is_array( $s ) && isset( $s['expire_h'] ) && LP_MAX_H === (int) $s['expire_h'] ) {
+					$s['expire_h'] = 0;
+					update_option( 'lp_settings', $s );
+				}
+			}
 			self::create_tables();
 			self::seed();
 		}

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LogiPoly – cartes numériques
  * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de sa propre banque de questions Sensei selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau. Fonctionne sans LogiTour.
- * Version: 1.6.1
+ * Version: 1.6.2
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: LogiProf – Fontes Carlos
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LP_VERSION', '1.6.1' );
+define( 'LP_VERSION', '1.6.2' );
 define( 'LP_FILE', __FILE__ );
 define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LP_URL', plugin_dir_url( __FILE__ ) );
@@ -84,21 +84,41 @@ add_filter(
 	4
 );
 
-/** Durée maximale d'une partie : 6 jours. */
+/** Durée maximale d'une partie limitée : 6 jours. */
 define( 'LP_MAX_H', 144 );
 
+/** Date de fin d'une partie sans limite de durée (0 heure = illimitée). */
+define( 'LP_SANS_FIN', '2099-12-31 23:59:59' );
+
 /**
- * Durées proposées à la création d'une partie (heures => libellé).
+ * Durées proposées à la création d'une partie (heures => libellé). 0 = illimitée.
  */
 function lp_durees() {
-	return array( 2 => '2 heures', 4 => '4 heures', 24 => '1 jour', 48 => '2 jours', 72 => '3 jours', 96 => '4 jours', 120 => '5 jours', 144 => '6 jours (maximum)' );
+	return array( 0 => 'Illimitée', 2 => '2 heures', 4 => '4 heures', 24 => '1 jour', 48 => '2 jours', 72 => '3 jours', 96 => '4 jours', 120 => '5 jours', 144 => '6 jours (maximum)' );
+}
+
+/** Borne une durée en heures : 0 (illimitée) ou de 1 à 144. */
+function lp_duree_h( $h ) {
+	$h = (int) $h;
+	return $h <= 0 ? 0 : min( LP_MAX_H, $h );
+}
+
+/** Date de fin (GMT) d'une partie créée à $created (timestamp) pour $h heures. */
+function lp_expires_at( $created, $h ) {
+	$h = lp_duree_h( $h );
+	return $h ? gmdate( 'Y-m-d H:i:s', $created + 3600 * $h ) : LP_SANS_FIN;
+}
+
+/** Vrai si la partie n'a pas de limite de durée. */
+function lp_sans_fin( $expires ) {
+	return (int) substr( (string) $expires, 0, 4 ) >= 2099;
 }
 
 function lp_settings() {
 	$defaults = array(
 		'chrono'          => 60,
 		'chrono_long'     => 120,
-		'expire_h'        => LP_MAX_H,
+		'expire_h'        => 0,
 		'quarantaine_max' => 3,
 		'quarantaine_prix' => 200,
 		'frais_dossier'   => 50,
@@ -109,7 +129,7 @@ function lp_settings() {
 	);
 	$saved = get_option( 'lp_settings', array() );
 	$s     = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
-	$s['expire_h'] = max( 1, min( LP_MAX_H, (int) $s['expire_h'] ) );
+	$s['expire_h'] = lp_duree_h( $s['expire_h'] );
 	return $s;
 }
 

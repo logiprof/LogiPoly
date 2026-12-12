@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,11 @@ Nécessite Sensei LMS (les questions). LogiTour n'est pas nécessaire : s'il est
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.6.2 =
+* Durée de partie « Illimitée », choisie par défaut : la partie reste ouverte d’un cours à l’autre jusqu’à ce que le banquier ou l’enseignant la termine. Les durées de 2 heures à 6 jours restent proposées. Le réglage « Durée proposée » passe à Illimitée s’il était sur 6 jours.
+* Mes parties : la date de fin (ou « Sans limite ») s’affiche sous « En cours ».
+* Livret de règles mis à jour.
 
 = 1.6.1 =
 * Fiches des plateaux en A4 (une page par plateau) au lieu de A5 : logo, QR code et code plus grands ; liste des modules en colonnes, titres complets (codes seuls au-delà de 40 modules) ; le QR code se réduit tout seul si la liste est longue, pour que tout tienne sur la page.
