@@ -21,6 +21,9 @@ class LP_Bank {
 		return function_exists( 'lb_pool' ) && function_exists( 'lb_question' ) && class_exists( 'LB_DB' );
 	}
 
+	/** Dernière version de LogiBanque sur GitHub. */
+	const TELECHARGER = 'https://github.com/logiprof/logibanque/releases/latest';
+
 	/** Adresse de la banque dans l'administration. */
 	public static function admin_url( $page = 'logibanque' ) {
 		return admin_url( 'admin.php?page=' . $page );

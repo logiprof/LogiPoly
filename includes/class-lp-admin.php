@@ -89,7 +89,7 @@ class LP_Admin {
 		if ( ! $screen || false === strpos( (string) $screen->id, 'logipoly' ) || lp_bank_ok() || false !== strpos( (string) $screen->id, 'logipoly-banque' ) ) {
 			return;
 		}
-		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> ' . ( LP_Bank::available() ? 'la banque LogiBanque ne contient aucune question jouable. <a href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiBanque</a>' : 'l’extension <strong>LogiBanque</strong> n’est pas active : les cartes Question en ont besoin. <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">Voir les extensions</a>' ) . '</p></div>';
+		echo '<div class="notice notice-error"><p><strong>LogiPoly :</strong> ' . ( LP_Bank::available() ? 'la banque LogiBanque ne contient aucune question jouable. <a href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiBanque</a>' : 'l’extension <strong>LogiBanque</strong> (banque de questions commune) n’est pas active : les cartes Question en ont besoin. <a href="' . esc_url( LP_Bank::TELECHARGER ) . '" target="_blank" rel="noopener">Télécharger LogiBanque</a> puis installez-la dans Extensions › Ajouter › Téléverser.' ) . '</p></div>';
 	}
 
 	private static function check( $action ) {
@@ -984,7 +984,7 @@ class LP_Admin {
 		echo '<div class="lp-card">';
 		if ( ! LP_Bank::available() ) {
 			echo '<p class="lp-warn"><strong>LogiBanque n’est pas active.</strong> Installez et activez l’extension LogiBanque : sans elle, les cartes Question ne fonctionnent pas.</p>';
-			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( admin_url( 'plugins.php' ) ) . '">Voir les extensions</a></p></div></div>';
+			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::TELECHARGER ) . '" target="_blank" rel="noopener">Télécharger LogiBanque</a> <a class="button" href="' . esc_url( admin_url( 'plugin-install.php?tab=upload' ) ) . '">Téléverser une extension</a></p></div></div>';
 			return;
 		}
 		$mods  = LP_Bank::modules();

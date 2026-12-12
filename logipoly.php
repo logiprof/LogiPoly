@@ -2,10 +2,9 @@
 /**
  * Plugin Name: LogiPoly – cartes numériques
  * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de la banque commune LogiBanque selon les modules de la partie, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau.
- * Version: 1.7.0
+ * Version: 1.7.1
  * Requires at least: 6.5
  * Requires PHP: 8.1
- * Requires Plugins: logibanque
  * Author: LogiProf – Fontes Carlos
  * Text Domain: logipoly
  * Plugin URI: https://github.com/logiprof/LogiPoly
@@ -16,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LP_VERSION', '1.7.0' );
+define( 'LP_VERSION', '1.7.1' );
 define( 'LP_FILE', __FILE__ );
 define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LP_URL', plugin_dir_url( __FILE__ ) );

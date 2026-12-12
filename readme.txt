@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -33,8 +33,11 @@ Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent aut
 
 == Changelog ==
 
+= 1.7.1 =
+* LogiBanque n'est plus déclarée « extension requise » (comme pour LogiTour) : la mise à jour ne bloque jamais LogiPoly. Tant que LogiBanque n'est pas active, un avis donne le lien pour la télécharger et les cartes Question l'indiquent.
+
 = 1.7.0 =
-* Les cartes Question viennent de LogiBanque, la banque commune à tous les jeux de LogiProf : LogiPoly n'a plus sa propre banque. L'extension LogiBanque est obligatoire (Requires Plugins: logibanque).
+* Les cartes Question viennent de LogiBanque, la banque commune à tous les jeux de LogiProf : LogiPoly n'a plus sa propre banque. L'extension LogiBanque est nécessaire.
 * Les questions exclues, les doublons, les questions qui demandent un document de contexte et celles des modules désactivés dans LogiBanque ne sont plus tirées.
 * Chaque tirage et chaque réponse juste ou fausse est compté dans les statistiques communes de LogiBanque.
 * La page « Banque de questions » montre l'état de LogiBanque et renvoie vers elle ; les anciens outils (copie LogiTour, import Sensei, import/export CSV, exclusion) sont dans LogiBanque.
