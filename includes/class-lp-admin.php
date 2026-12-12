@@ -169,12 +169,12 @@ class LP_Admin {
 			$q      = (int) ( $st->q ?? 0 );
 			$j      = (int) ( $st->j ?? 0 );
 			$who = ( lp_is_admin() && (int) $g['auteur'] !== get_current_user_id() ) ? get_userdata( (int) $g['auteur'] ) : null;
-			echo '<tr><td><a href="' . esc_url( $link ) . '"><strong>' . esc_html( $g['nom'] ) . '</strong></a><br><span class="lp-muted">' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y H:i' ) ) . ( $who ? ' · ' . esc_html( $who->display_name ) : '' ) . '</span></td>';
+			echo '<tr><td><a href="' . esc_url( $link ) . '"><strong>' . esc_html( $g['nom'] ) . '</strong></a>' . apply_filters( 'logipoly_partie_badge', '', $g['groupe'] ) . '<br><span class="lp-muted">' . esc_html( get_date_from_gmt( $g['created'], 'd.m.Y H:i' ) ) . ( $who ? ' · ' . esc_html( $who->display_name ) : '' ) . '</span></td>';
 			echo '<td>' . esc_html( $mods ? implode( ', ', array_slice( $mods, 0, 8 ) ) . ( count( $mods ) > 8 ? '…' : '' ) : 'Tous les modules' ) . '</td>';
 			echo '<td>' . (int) $g['tables'] . '<br><span class="lp-muted">' . (int) ( $nbj[ $g['groupe'] ]->n ?? 0 ) . ' joueurs</span></td>';
 			echo '<td>' . ( $q ? '<strong>' . round( 100 * $j / $q ) . ' %</strong><br><span class="lp-muted">' . $j . ' / ' . $q . ' questions</span>' : '<span class="lp-muted">Pas encore jouée</span>' ) . '</td>';
 			echo '<td>' . ( $active ? '<span class="lp-pill lp-ok">En cours</span><br><span class="lp-muted">' . ( lp_sans_fin( $g['expires'] ) ? 'Sans limite' : 'Jusqu’au ' . esc_html( get_date_from_gmt( $g['expires'], 'd.m.Y H:i' ) ) ) . '</span>' : '<span class="lp-pill">Terminée</span>' ) . '</td>';
-			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A4</a> <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $g['groupe'] ) ) ) . '">Modifier</a> ' . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
+			echo '<td class="lp-row-actions"><a class="button" href="' . esc_url( $link ) . '">Résultats</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( $print ) . '">Fiches A4</a> <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $g['groupe'] ) ) ) . '">Modifier</a> ' . apply_filters( 'logipoly_partie_row_actions', '', $g['groupe'], $active ) . self::delete_button( $g['groupe'], $g['nom'] ) . '</td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}
@@ -202,6 +202,8 @@ class LP_Admin {
 		}
 		echo ' <a class="button" target="_blank" rel="noopener" href="' . esc_url( self::action_url( 'pdf', array( 'groupe' => $groupe ) ) ) . '">PDF des questions (tous les plateaux)</a>';
 		echo ' <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $groupe ) ) ) . '">Modifier</a> ' . self::delete_button( $groupe, $g['nom'] );
+		/** Boutons ajoutés par une extension (ex. e-logiPOLY : vue beamer). */
+		do_action( 'logipoly_partie_actions', $groupe, $active );
 		echo ' <a class="button-link" href="' . esc_url( self::page_url( 'logipoly' ) ) . '">← Toutes les parties</a></div>';
 
 		$mods = LP_Draw::modules_of( $g );
@@ -314,6 +316,8 @@ class LP_Admin {
 			echo '<option value="' . (int) $h . '"' . selected( $def, $h, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></label> <span class="lp-muted">Illimitée : la partie reste ouverte d’un cours à l’autre jusqu’à ce que le banquier la termine (ou vous, depuis Mes parties). Avec une durée (6 jours au maximum), elle se termine seule à l’heure prévue. Dans les deux cas, le PDF des questions est créé pour chaque plateau.</span></p>';
+		/** Champs ajoutés par une extension (ex. e-logiPOLY : plateau physique ou virtuel). $g : premier plateau de la partie modifiée, ou null. */
+		do_action( 'logipoly_partie_form', $g );
 		echo '<h2>Modules</h2>';
 		if ( ! $mods ) {
 			echo '<p class="lp-warn">' . ( LP_Bank::available() ? 'La banque de questions LogiBanque est vide' : 'L’extension LogiBanque (banque de questions) n’est pas active' ) . ' : ' . ( self::$front || ! current_user_can( 'manage_options' ) ? 'prévenez l’administrateur du site.' : '<a href="' . esc_url( LP_Bank::available() ? LP_Bank::admin_url() : admin_url( 'plugins.php' ) ) . '">voir ici</a>.' ) . '</p>';
@@ -425,6 +429,8 @@ class LP_Admin {
 				)
 			);
 		}
+		/** Partie créée ou modifiée : ses plateaux sont dans la table parties (groupe). */
+		do_action( 'logipoly_partie_saved', $groupe, true );
 		self::back( 'logipoly', 'Partie créée : imprimez les fiches A4 et posez-en une sur chaque plateau.', array( 'groupe' => $groupe ) );
 	}
 
@@ -483,6 +489,7 @@ class LP_Admin {
 		if ( $created + 3600 * $hours < time() ) {
 			$msg .= ' Attention : avec cette durée, la partie est déjà fermée.';
 		}
+		do_action( 'logipoly_partie_saved', $g, false );
 		self::back( 'logipoly', $msg, array( 'groupe' => $g ) );
 	}
 
@@ -499,6 +506,7 @@ class LP_Admin {
 			self::back( 'logipoly', 'Partie introuvable.' );
 		}
 		$ids = implode( ',', array_map( 'intval', wp_list_pluck( $rows, 'id' ) ) );
+		do_action( 'logipoly_partie_deleted', $g, array_map( 'intval', wp_list_pluck( $rows, 'id' ) ) );
 		foreach ( array( 'joueurs', 'tirages', 'main', 'possessions', 'journal' ) as $t ) {
 			$wpdb->query( 'DELETE FROM ' . LP_DB::t( $t ) . " WHERE partie_id IN ($ids)" ); // phpcs:ignore
 		}

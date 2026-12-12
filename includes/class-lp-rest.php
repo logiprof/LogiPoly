@@ -161,6 +161,7 @@ class LP_REST {
 				'joueurs'  => self::joueurs_public( $p ),
 				'couleurs' => $couleurs,
 				'max'      => LP_Game::MAX_JOUEURS,
+				'redirect' => (string) apply_filters( 'logipoly_app_redirect', '', $p['code'] ),
 			)
 		);
 	}

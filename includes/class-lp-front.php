@@ -34,6 +34,13 @@ class LP_Front {
 			return;
 		}
 		nocache_headers();
+		$code = isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : ''; // phpcs:ignore
+		/** Un plateau joué ailleurs (ex. e-logiPOLY) : adresse de son appli, ou vide. */
+		$to = $code ? (string) apply_filters( 'logipoly_app_redirect', '', $code ) : '';
+		if ( $to ) {
+			wp_safe_redirect( $to );
+			exit;
+		}
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		$cfg = array(

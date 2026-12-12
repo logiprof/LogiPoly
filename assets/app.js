@@ -611,6 +611,7 @@
   function join(code) {
     code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
     return api('join', { code: code }).then(function (j) {
+      if (j.redirect) { location.href = j.redirect; return; }
       S = { code: code }; save();
       render('register', j);
     }).catch(function (e) { render('join', { error: e.message }); });
