@@ -33,7 +33,7 @@ class LP_Bank {
 	public static function count() {
 		static $n = null;
 		if ( null === $n ) {
-			$n = self::available() && logibanque_ready() ? count( lb_pool( array() ) ) : 0;
+			$n = self::available() && logibanque_ready() ? count( self::pool( array() ) ) : 0;
 		}
 		return $n;
 	}
@@ -48,7 +48,24 @@ class LP_Bank {
 			return array();
 		}
 		$modules = array_values( array_filter( array_map( 'sanitize_text_field', (array) $modules ) ) );
-		return lb_pool( $modules ? array( 'modules' => $modules ) : array() );
+		return self::published( lb_pool( $modules ? array( 'modules' => $modules ) : array() ) );
+	}
+
+	/**
+	 * Sécurité : seulement les questions encore publiées (jamais une question à la corbeille ou en brouillon
+	 * dans Sensei), quelle que soit la version de LogiBanque.
+	 */
+	private static function published( $ids ) {
+		global $wpdb;
+		$ids = array_filter( array_map( 'intval', (array) $ids ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$ok = array();
+		foreach ( array_chunk( $ids, 1000 ) as $chunk ) {
+			$ok = array_merge( $ok, array_map( 'intval', (array) $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND ID IN (" . implode( ',', $chunk ) . ')' ) ) ); // phpcs:ignore
+		}
+		return array_values( array_intersect( $ids, $ok ) );
 	}
 
 	/**
@@ -61,7 +78,7 @@ class LP_Bank {
 		}
 		$counts = array();
 		$tq     = LB_DB::t( 'questions' );
-		foreach ( (array) $wpdb->get_results( "SELECT module, COUNT(*) AS n FROM $tq WHERE statut <> 'exclu' AND doublon_de = 0 AND contexte = 0 GROUP BY module", ARRAY_A ) as $r ) { // phpcs:ignore
+		foreach ( (array) $wpdb->get_results( "SELECT q.module, COUNT(*) AS n FROM $tq q WHERE q.statut <> 'exclu' AND q.doublon_de = 0 AND q.contexte = 0 AND EXISTS (SELECT 1 FROM {$wpdb->posts} p WHERE p.ID = q.question_id AND p.post_status = 'publish') GROUP BY q.module", ARRAY_A ) as $r ) { // phpcs:ignore
 			$counts[ $r['module'] ] = (int) $r['n'];
 		}
 		$out = array();
