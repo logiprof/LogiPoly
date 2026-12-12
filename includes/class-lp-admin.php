@@ -1008,7 +1008,7 @@ class LP_Admin {
 	/* ================================================== Banque de questions */
 
 	/**
-	 * Banque de questions : LogiPoly lit la banque commune LogiBanque.
+	 * Banque de questions : LogiPoly lit la banque commune LogiQ (anciennement LogiBanque).
 	 */
 	public static function page_bank() {
 		self::header( 'Banque de questions', 'Les cartes Question sont tirées dans LogiQ, la banque commune à tous les jeux de LogiProf.' );
@@ -1021,8 +1021,9 @@ class LP_Admin {
 		$mods  = LP_Bank::modules();
 		$total = array_sum( wp_list_pluck( $mods, 'n' ) );
 		echo '<p><strong>' . number_format_i18n( LP_Bank::count() ) . '</strong> questions jouables dans <strong>' . count( $mods ) . '</strong> modules actifs.</p>';
-		echo '<p>Pour ajouter, corriger, reclasser ou exclure des questions, ou activer un module, passez par LogiQ (administrateurs). Une modification y est vue aussitôt par LogiPoly et par les autres jeux.</p>';
-		echo '<p class="lp-muted">LogiPoly tire les questions des modules choisis pour la partie, sans les questions exclues, les doublons et celles qui demandent un document de contexte. Chaque tirage et chaque réponse juste ou fausse est compté dans les statistiques communes de LogiBanque.</p>';
+		echo '<p>Pour ajouter, corriger, reclasser ou exclure des questions, ou activer un module, passez par LogiQ (administrateurs ; anciennement LogiBanque). Une modification faite dans LogiQ est vue aussitôt par LogiPoly et par les autres jeux.</p>';
+		echo '<p>LogiQ garde sa propre copie des questions : pendant une partie, Sensei n’est jamais lu. La copie est comparée avec Sensei chaque semaine (nuit du samedi au dimanche) ; une question corrigée dans Sensei arrive donc dans les jeux après cette comparaison, ou tout de suite avec le bouton « Comparer avec Sensei maintenant » de LogiQ.</p>';
+		echo '<p class="lp-muted">LogiPoly tire les questions des modules choisis pour la partie, sans les questions exclues, les doublons et celles qui demandent un document de contexte. Chaque tirage et chaque réponse juste ou fausse est compté dans les statistiques communes de LogiQ.</p>';
 		if ( current_user_can( 'manage_options' ) ) {
 			echo '<p><a class="button button-primary lp-yellow" href="' . esc_url( LP_Bank::admin_url() ) . '">Ouvrir LogiQ</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-modules' ) ) . '">Modules</a> <a class="button" href="' . esc_url( LP_Bank::admin_url( 'lb-stats' ) ) . '">Statistiques</a></p>';
 		}
@@ -1106,7 +1107,7 @@ class LP_Admin {
 		echo '<p><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '">Livret de règles (PDF A4, à imprimer)</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-manuel-enseignant.pdf' ) . '">Manuel de l’enseignant (PDF A4)</a></p>';
 		$steps = array(
 			'Préparer' => array(
-				'<strong>Banque de questions</strong> : les questions viennent de LogiQ, la banque commune à tous les jeux de LogiProf (questions des cours Sensei et questions propres). Les administrateurs y ajoutent, corrigent ou excluent les questions ; LogiPoly le voit aussitôt.',
+				'<strong>Banque de questions</strong> : les questions viennent de LogiQ, la banque commune à tous les jeux de LogiProf (copie des questions des cours Sensei, comparée chaque semaine, et questions propres). Les administrateurs y ajoutent, corrigent ou excluent les questions ; LogiPoly le voit aussitôt.',
 				'<strong>Titres de propriété</strong> : les 27 titres du plateau sont prêts. Importez une fois le zip des logos.',
 				'<strong>Cartes Chance</strong> : le paquet de 61 cartes est prêt. Modifiez, désactivez ou ajoutez des cartes ; « Ce que fait l’appli » choisit l’effet automatique.',
 				'<strong>Nouvelle partie</strong> : un nom, le nombre de plateaux et les modules. Imprimez les fiches A4 et posez-en une sur chaque plateau.',

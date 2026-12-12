@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.9.0
+Stable tag: 1.9.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -9,7 +9,7 @@ Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisti
 
 Le plateau, les pions, les dés, les billets et les titres physiques restent sur la table. Les cartes passent sur le téléphone des joueurs.
 
-* Cartes Question tirées au hasard dans LogiBanque, la banque commune des jeux de LogiProf (questions Sensei et questions propres), selon les modules choisis pour la partie, toutes charges mélangées. Aucune question ne revient sur un plateau tant que la banque des modules n'est pas épuisée.
+* Cartes Question tirées au hasard dans LogiQ (anciennement LogiBanque), la banque commune des jeux de LogiProf (copie des questions Sensei et questions propres), selon les modules choisis pour la partie, toutes charges mélangées. Aucune question ne revient sur un plateau tant que la banque des modules n'est pas épuisée.
 * Chrono de 60 s, ou 120 s pour les questions de Maths et de charge 3 (réglable). Bouton « Le propriétaire répond ».
 * Cartes Chance modifiables dans l'administration (61 cartes au départ), import et export CSV. Chaque plateau a son paquet : une carte ne revient qu'une fois le paquet épuisé, au maximum 2 fois par partie.
 * Effets automatiques : tours sautés, Black Friday, Flux tendu, quarantaine, cartes qui font tirer des questions.
@@ -20,7 +20,7 @@ Le plateau, les pions, les dés, les billets et les titres physiques restent sur
 * 6 joueurs au maximum par plateau, sans compte : prénom et couleur du pion. L'appli indique à qui c'est le tour.
 * Une fiche A4 par plateau avec QR code et code de 4 lettres. Résultats par partie et export CSV.
 
-Nécessite l'extension LogiBanque (banque de questions commune) et Sensei LMS (les questions des cours). LogiTour n'est pas nécessaire.
+Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanque), de préférence en version 1.2.0 ou plus récente. Sensei LMS n'est plus lu par LogiPoly : LogiQ garde sa propre copie des questions. LogiTour n'est pas nécessaire.
 
 == Installation ==
 
@@ -32,6 +32,12 @@ Nécessite l'extension LogiBanque (banque de questions commune) et Sensei LMS (l
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.9.1 =
+* La banque de questions s'appelle LogiQ (anciennement LogiBanque) partout : page « Banque de questions », guide, avis, manuel de l'enseignant (PDF). Rien à réinstaller : l'identifiant « logibanque » ne change pas.
+* Les questions sont lues dans la copie gardée par LogiQ 1.2.0 : LogiPoly ne lit plus Sensei, même pour vérifier qu'une question est publiée (c'est LogiQ qui retire les questions enlevées de Sensei, à la comparaison hebdomadaire). Le nombre de questions par module suit le même principe.
+* Nouveau pour les jeux qui le demandent (e-logiPOLY en ligne, Battle) : tirage limité aux questions à propositions (QCM, vrai/faux), d'après le type gardé par LogiQ.
+* Page « Banque de questions » : explique la copie de LogiQ et sa comparaison hebdomadaire avec Sensei.
 
 = 1.9.0 =
 * Langue de la partie : français, allemand ou italien, au choix de l'enseignant (Nouvelle partie et Modifier la partie). Appli des joueurs, messages, journal du plateau, cartes Chance (61 cartes traduites), groupes de titres, cartes Question et PDF de fin de partie dans cette langue. Le plateau et le livret imprimés restent en français.

@@ -1,7 +1,7 @@
 <?php
 /**
  * Désinstallation : les tables (cartes Chance, titres, parties, bilans) sont gardées,
- * sauf si l'option « lp_delete_data » vaut 1. La banque de questions est dans LogiBanque : elle n'est jamais touchée
+ * sauf si l'option « lp_delete_data » vaut 1. La banque de questions est dans LogiQ : elle n'est jamais touchée
  * (lp_questions et lp_modules sont les anciennes tables d'avant la 1.7.0).
  */
 

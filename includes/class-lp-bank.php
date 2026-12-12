@@ -1,10 +1,12 @@
 <?php
 /**
- * Accès aux questions : LogiPoly n'a plus de banque à lui, il lit celle de l'extension LogiBanque
- * (banque commune à tous les jeux de LogiProf : classement, questions propres, statistiques).
+ * Accès aux questions : LogiPoly n'a pas de banque à lui, il lit celle de l'extension LogiQ
+ * (anciennement LogiBanque ; banque commune à tous les jeux de LogiProf : classement, questions propres,
+ * copie des questions Sensei comparée chaque semaine, traductions, statistiques).
  *
- * Tout passe par l'interface PHP de LogiBanque (lb_pool, lb_modules, lb_row, lb_question, lb_record).
- * Seul le nombre de questions par module est lu directement dans sa table, pour éviter 70 requêtes.
+ * Tout passe par l'interface PHP de LogiQ (lb_pool, lb_modules, lb_row, lb_question, lb_record) :
+ * Sensei n'est jamais lu pendant une partie. Seuls le nombre de questions par module et le type
+ * des questions (pour les parties « questions à choix seulement ») sont lus directement dans ses tables.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -16,13 +18,19 @@ class LP_Bank {
 	/** Identifiant de LogiPoly dans les statistiques communes. */
 	const JEU = 'logipoly';
 
-	/** LogiBanque est-elle active ? */
+	/** Nom de la banque de questions affiché dans LogiPoly. */
+	const NOM = 'LogiQ';
+
+	/** Types de questions à propositions (corrigées par l'appli). */
+	const CHOIX = array( 'multiple-choice', 'boolean' );
+
+	/** LogiQ est-elle active ? */
 	public static function available() {
 		return function_exists( 'lb_pool' ) && function_exists( 'lb_question' ) && class_exists( 'LB_DB' );
 	}
 
-	/** Dernière version de LogiBanque sur GitHub. */
-	const TELECHARGER = 'https://github.com/logiprof/logibanque/releases/latest';
+	/** Dernière version de LogiQ sur GitHub (dépôt logiprof/LogiBanque, identifiant « logibanque » inchangé). */
+	const TELECHARGER = 'https://github.com/logiprof/LogiBanque/releases/latest';
 
 	/** Adresse de la banque dans l'administration. */
 	public static function admin_url( $page = 'logibanque' ) {
@@ -40,33 +48,42 @@ class LP_Bank {
 
 	/**
 	 * Identifiants des questions jouables pour une liste de modules (vide : toute la banque).
-	 * LogiBanque écarte les questions exclues, les doublons, celles qui demandent un document de contexte
-	 * et celles des modules désactivés.
+	 * LogiQ écarte les questions exclues, les doublons, celles qui demandent un document de contexte,
+	 * celles des modules désactivés et celles retirées de Sensei à la dernière comparaison.
+	 *
+	 * @param array $modules Codes des modules.
+	 * @param bool  $choix   Seulement les questions à propositions (QCM, vrai/faux).
 	 */
-	public static function pool( $modules ) {
+	public static function pool( $modules, $choix = false ) {
 		if ( ! self::available() ) {
 			return array();
 		}
 		$modules = array_values( array_filter( array_map( 'sanitize_text_field', (array) $modules ) ) );
-		return self::published( lb_pool( $modules ? array( 'modules' => $modules ) : array() ) );
+		$ids     = array_map( 'intval', (array) lb_pool( $modules ? array( 'modules' => $modules ) : array() ) );
+		return $choix ? self::with_choices( $ids ) : $ids;
 	}
 
 	/**
-	 * Sécurité : seulement les questions encore publiées (jamais une question à la corbeille ou en brouillon
-	 * dans Sensei), quelle que soit la version de LogiBanque.
+	 * Garde les questions à propositions, d'après la copie française gardée par LogiQ (1.2.0 ou plus récent).
+	 * Avec une version plus ancienne (pas de copie), la liste est rendue telle quelle.
 	 */
-	private static function published( $ids ) {
+	public static function with_choices( $ids ) {
 		global $wpdb;
-		$ids = array_filter( array_map( 'intval', (array) $ids ) );
-		if ( ! $ids ) {
-			return array();
+		if ( ! $ids || ! class_exists( 'LB_DB' ) ) {
+			return $ids;
 		}
-		$ok = array();
+		$t = LB_DB::t( 'contenus' );
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $t ) ) !== $t ) {
+			return $ids;
+		}
+		$types = "'" . implode( "','", self::CHOIX ) . "'";
+		$ok    = array();
 		foreach ( array_chunk( $ids, 1000 ) as $chunk ) {
-			$ok = array_merge( $ok, array_map( 'intval', (array) $wpdb->get_col( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND ID IN (" . implode( ',', $chunk ) . ')' ) ) ); // phpcs:ignore
+			$ok = array_merge( $ok, array_map( 'intval', (array) $wpdb->get_col( "SELECT question_id FROM $t WHERE langue = 'fr' AND type IN ($types) AND question_id IN (" . implode( ',', $chunk ) . ')' ) ) ); // phpcs:ignore
 		}
 		return array_values( array_intersect( $ids, $ok ) );
 	}
+
 
 	/**
 	 * Modules actifs de la banque avec leur nombre de questions jouables (code, titre, annee, orientation, n).
@@ -78,7 +95,7 @@ class LP_Bank {
 		}
 		$counts = array();
 		$tq     = LB_DB::t( 'questions' );
-		foreach ( (array) $wpdb->get_results( "SELECT q.module, COUNT(*) AS n FROM $tq q WHERE q.statut <> 'exclu' AND q.doublon_de = 0 AND q.contexte = 0 AND EXISTS (SELECT 1 FROM {$wpdb->posts} p WHERE p.ID = q.question_id AND p.post_status = 'publish') GROUP BY q.module", ARRAY_A ) as $r ) { // phpcs:ignore
+		foreach ( (array) $wpdb->get_results( "SELECT q.module, COUNT(*) AS n FROM $tq q WHERE q.statut <> 'exclu' AND q.doublon_de = 0 AND q.contexte = 0 GROUP BY q.module", ARRAY_A ) as $r ) { // phpcs:ignore
 			$counts[ $r['module'] ] = (int) $r['n'];
 		}
 		$out = array();
@@ -129,7 +146,7 @@ class LP_Bank {
 
 	/**
 	 * Contenu d'une question pour l'appli (texte, image, propositions, réponse, explication, repère, thème),
-	 * préparé par LogiBanque.
+	 * préparé par LogiQ à partir de sa propre copie (jamais lu dans Sensei).
 	 */
 	public static function payload( $id, $with_answer, $seed, $lang = null ) {
 		if ( ! self::available() ) {

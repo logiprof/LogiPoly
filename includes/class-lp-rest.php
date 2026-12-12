@@ -384,7 +384,7 @@ class LP_REST {
 		$juste = 'juste' === $v;
 		$out   = array( 'ok' => true, 'verdict' => $v );
 		if ( in_array( $v, array( 'juste', 'faux' ), true ) ) {
-			LP_Bank::record( (int) $t['item_id'], $juste ); // Statistiques communes de LogiBanque.
+			LP_Bank::record( (int) $t['item_id'], $juste ); // Statistiques communes de LogiQ.
 		}
 
 		switch ( $t['contexte'] ) {

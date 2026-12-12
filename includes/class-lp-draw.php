@@ -41,7 +41,8 @@ class LP_Draw {
 	 * Tire une question. Aucune question ne revient sur le plateau tant que la banque des modules n'est pas épuisée.
 	 *
 	 * @param string $contexte normal, quarantaine, chance, seconde, autre.
-	 * @param array  $extra    meta ajoutées (ex. label « Question pour Noah »).
+	 * @param array  $extra    meta ajoutées (ex. label « Question pour Noah ») ; « choix » => true : seulement
+	 *                         une question à propositions (QCM, vrai/faux), s'il y en a dans les modules.
 	 * @return array|WP_Error
 	 */
 	public static function question( $p, $j, $contexte = 'normal', $extra = array() ) {
@@ -52,7 +53,14 @@ class LP_Draw {
 		// Un seul tirage en attente par joueur : l'ancien est annulé.
 		$wpdb->query( $wpdb->prepare( "UPDATE $tt SET verdict = 'annule' WHERE joueur_id = %d AND type = 'question' AND verdict = ''", $j['id'] ) ); // phpcs:ignore
 
+		$extra = (array) $extra;
+		$choix = ! empty( $extra['choix'] );
+		unset( $extra['choix'] );
 		$pool = LP_Bank::pool( self::modules_of( $p ) );
+		if ( $choix ) {
+			$only = LP_Bank::with_choices( $pool );
+			$pool = $only ? $only : $pool;
+		}
 		if ( ! $pool ) {
 			return new WP_Error( 'lp_vide', LP_I18N::t( ! LP_Bank::available() ? 'La banque de questions LogiQ n\'est pas active sur le site : prévenez l\'enseignant.' : ( lp_bank_ok() ? 'Aucune question dans les modules de cette partie.' : 'La banque de questions LogiQ est vide : prévenez l\'enseignant.' ) ), array( 'status' => 404 ) );
 		}
@@ -100,7 +108,7 @@ class LP_Draw {
 			)
 		);
 		$tid = (int) $wpdb->insert_id;
-		LP_Bank::record( $pick ); // Statistiques communes de LogiBanque : un tirage de plus.
+		LP_Bank::record( $pick ); // Statistiques communes de LogiQ : un tirage de plus.
 		return self::result( self::tirage( $p, $tid ), false );
 	}
 

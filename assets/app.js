@@ -285,7 +285,7 @@
       h += '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + _t('</span>Explication</div><p class="expl" style="margin:0">') + esc(Q.result.explication) + '</p></section>';
     }
     if (Q.answer) {
-      var rep = (Q.answer.reponse || []).length ? Q.answer.reponse.map(esc).join('<br>') : _t('Pas de réponse enregistrée : voir la correction dans Sensei.');
+      var rep = (Q.answer.reponse || []).length ? Q.answer.reponse.map(esc).join('<br>') : _t('Pas de réponse enregistrée : voir la question dans LogiQ.');
       h += '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + _t('</span>Réponse</div><p class="atext">') + rep + '</p>' + (Q.answer.explication ? '<p class="expl">' + esc(Q.answer.explication) + '</p>' : '') + '</section>';
     }
     if (Q.result) {
