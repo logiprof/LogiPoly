@@ -124,7 +124,8 @@ class LP_Admin {
 				$v = self::VIEWS[ $pg ];
 				echo '<a href="' . esc_url( self::page_url( $pg ) ) . '"' . ( $v === $cur ? ' aria-current="page"' : '' ) . '>' . esc_html( $lab ) . '</a>';
 			}
-			echo '<a href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '" target="_blank" rel="noopener">Livret de règles</a></nav>';
+			echo '<a href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '" target="_blank" rel="noopener">Livret de règles</a>';
+			echo '<a href="' . esc_url( LP_URL . 'assets/logipoly-manuel-enseignant.pdf' ) . '" target="_blank" rel="noopener">Manuel de l’enseignant</a></nav>';
 		}
 		echo '<div class="lp-head"><div class="lp-logo"><img src="' . esc_url( LP_URL . 'assets/logo-sombre.svg' ) . '" alt="logiPOLY" width="157" height="35"></div><div><h1>' . esc_html( $title ) . '</h1>';
 		if ( $sub ) {
@@ -1072,7 +1073,7 @@ class LP_Admin {
 
 	public static function page_guide() {
 		self::header( 'Guide de l’enseignant', 'LogiPoly remplace les paquets de cartes : le plateau, les pions, les dés, les billets et les titres restent sur la table.' );
-		echo '<p><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '">Livret de règles (PDF A4, à imprimer)</a></p>';
+		echo '<p><a class="button button-primary lp-yellow" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-regles-du-jeu.pdf' ) . '">Livret de règles (PDF A4, à imprimer)</a> <a class="button" target="_blank" rel="noopener" href="' . esc_url( LP_URL . 'assets/logipoly-manuel-enseignant.pdf' ) . '">Manuel de l’enseignant (PDF A4)</a></p>';
 		$steps = array(
 			'Préparer' => array(
 				'<strong>Banque de questions</strong> : les questions viennent de LogiBanque, la banque commune à tous les jeux de LogiProf (questions des cours Sensei et questions propres). Les administrateurs y ajoutent, corrigent ou excluent les questions ; LogiPoly le voit aussitôt.',
