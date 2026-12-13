@@ -26,6 +26,8 @@
     down: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
     bank: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
     skip: '<path d="M5 5l10 7-10 7zM19 5v14"/>',
+    dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/>',
+    swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>',
     house: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 14h4v4H8zM12 14h4v4h-4zM10 10h4v4h-4z"/>'
   };
   var S = load();
@@ -33,6 +35,7 @@
   var screen = 'join';
   var Q = null;          // question en cours d'affichage
   var C = null;          // carte Chance en cours d'affichage
+  var battleSeen = [];
   var poll = null, tick = null, busy = false, lastSig = '', myTitles = null, lastTour = null;
 
   function svg(n, color, w) {
@@ -169,6 +172,7 @@
       var txt = m.q_attente ? _t('Tu es en Zone quarantaine. À ton prochain tour, réponds juste à une question pour sortir.') : (myTurn() ? _t('Tu es en Zone quarantaine : tente ta sortie avec une question.') : _t('Tu es en Zone quarantaine : tu tenteras ta sortie à ton tour.'));
       h += '<div class="band warn">' + svg('lock', '#7A2236', 18) + '<span>' + txt + _t(' (tour ') + Math.min(m.quarantaine, m.q_max) + _t(' sur ') + m.q_max + ')</span></div>';
     }
+    if (S.sortieQ && myTurn()) h += '<div class="band go">' + svg('dice', '#12301F', 22) + _t('<span><b>Tu es sorti de quarantaine.</b> Lance les dés, avance ton pion et joue la case où tu arrives.</span></div>');
     if (m.sauter) h += '<div class="band warn">' + svg('skip', '#7A2236', 18) + _t('<span>Tu passes ton prochain tour.</span></div>');
     (me().main || []).filter(function (c) { return c.active; }).forEach(function (c) {
       h += '<div class="band info">' + svg('bolt', '#0B5F67', 18) + '<span>« ' + esc(c.titre) + _t(' » activé pour ta prochaine Carte Question</span></div>');
@@ -190,6 +194,7 @@
       h += _t('<button class="big q" data-a="question"><span class="ic">?</span><span><b>Carte Question</b><span>Case d\'une entreprise qui a un propriétaire</span></span></button>');
     }
     h += '<button class="big c" data-a="chance"><span class="ic">' + svg('bolt', '#fff', 24) + _t('</span><span><b>Carte Chance</b><span>Case Chance</span></span></button>');
+    h += '<button class="big t" data-a="battle"><span class="ic">' + svg('swords', '#fff', 24) + _t('</span><span><b>Battle</b><span>Case Battle : défie un concurrent</span></span></button>');
     if (m.banquier) h += '<button class="big b" data-a="bank"><span class="ic">' + svg('bank', '#1B1E22', 24) + _t('</span><span><b>Banque</b><span>Vendre un titre, hypothèques</span></span></button>');
     else if (!banker()) h += '<div class="band warn">' + svg('bank', '#7A2236', 18) + _t('<span>Aucun banquier sur ce plateau. <button class="linkbtn" data-a="setbank">Désigner le banquier</button></span></div>');
     h += '<div class="row2"><button class="btn" data-a="qenter"' + (m.quarantaine ? _t(' disabled') : '') + _t('>Quarantaine</button><button class="btn dark" data-a="endturn"') + (mine ? '' : _t(' disabled')) + _t('>Fin de mon tour</button></div>');
@@ -264,6 +269,7 @@
   }
 
   function viewQuestion() {
+    if (Q.d.contexte === 'battle') return viewBattle();
     var d = Q.d, q = d.question, meta = d.meta || {}, m = me();
     var cls = d.contexte === 'quarantaine' ? _t(' quar') : (Q.seq ? _t(' chance') : '');
     var who = meta.label || (Q.seq && Q.seq.total > 1 ? _t('Question ') + (Q.seq.i + 1) + _t(' sur ') + Q.seq.total : m.prenom + _t(' répond'));
@@ -275,26 +281,50 @@
     var h = '<div class="qscreen' + cls + '"><div class="qtop"><button class="icon-btn light" data-a="qback" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">' + esc(ctxTitle()) + '</span><span class="qsp" aria-hidden="true"></span></div>';
     var sub = q.theme && q.theme !== q.module_titre ? q.module_titre : '';
     h += '<div class="qinfo">' + ringHtml() + '<div class="who"><b>' + esc(who) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + pills + '</div></div>';
-    h += '<div class="sheet"><div class="qhead"><div class="qcode"><small>' + esc(q.module || _t('Module')) + '</small><b>' + esc(q.repere || q.module || '—') + _t('</b></div><div class="qtheme"><small>Thème</small><b>') + esc(q.theme || q.module_titre || '') + '</b></div></div>';
+    h += '<div class="sheet">' + qBody(q);
+    return h + qEnd(d, q);
+  }
+
+  function qBody(q) {
+    var h = '<div class="qhead"><div class="qcode"><small>' + esc(q.module || _t('Module')) + '</small><b>' + esc(q.repere || q.module || '—') + _t('</b></div><div class="qtheme"><small>Thème</small><b>') + esc(q.theme || q.module_titre || '') + '</b></div></div>';
     h += '<section class="qbox"><div class="lbl"><span class="dot">' + svg('q', '#fff', 20) + _t('</span>Question</div><p class="qtext">') + esc(q.texte) + '</p>' +
       (q.contenu ? '<div class="qcontent">' + q.contenu + '</div>' : '') +
       (q.image ? '<img class="qimg" src="' + esc(q.image) + '" alt="Illustration de la question">' : '') +
       choicesHtml(q) + '</section>';
+    return h;
+  }
 
+  function answerBox() {
+    if (!Q.answer) return '';
+    var rep = (Q.answer.reponse || []).length ? Q.answer.reponse.map(esc).join('<br>') : _t('Pas de réponse enregistrée : voir la question dans LogiQ.');
+    return '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + _t('</span>Réponse</div><p class="atext">') + rep + '</p>' + (Q.answer.explication ? '<p class="expl">' + esc(Q.answer.explication) + '</p>' : '') + '</section>';
+  }
+
+  function qEnd(d, q) {
+    var h = '', meta = d.meta || {};
     if (Q.result && q.cliquable && Q.result.explication) {
       h += '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + _t('</span>Explication</div><p class="expl" style="margin:0">') + esc(Q.result.explication) + '</p></section>';
     }
-    if (Q.answer) {
-      var rep = (Q.answer.reponse || []).length ? Q.answer.reponse.map(esc).join('<br>') : _t('Pas de réponse enregistrée : voir la question dans LogiQ.');
-      h += '<section class="abox"><div class="lbl"><span class="dot">' + svg('bulb', '#fff', 20) + _t('</span>Réponse</div><p class="atext">') + rep + '</p>' + (Q.answer.explication ? '<p class="expl">' + esc(Q.answer.explication) + '</p>' : '') + '</section>';
-    }
+    h += answerBox();
     if (Q.result) {
       h += '<div class="result ' + (Q.result.verdict === 'juste' ? 'ok' : 'ko') + '" role="status">' + esc(Q.result.message) + '</div>';
       if (Q.result.verdict === 'faux' && !Q.seq && d.contexte !== 'quarantaine' && hand('code_seconde_chance').length) {
         h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_seconde_chance')[0].main_id + _t('">Activer « ') + esc(hand('code_seconde_chance')[0].titre) + ' »</button>';
       }
+      var libre = d.contexte === 'quarantaine' && Q.result.verdict === 'juste' && Q.result.libre;
+      if (libre) {
+        h += '<div class="dicebox">' + svg('dice', '#12301F', 40) + _t('<div><b>Lance les dés !</b><span>Tu sors de quarantaine : lance les dés, avance ton pion et joue la case où tu arrives. Ton tour continue.</span></div></div>');
+      }
+      if (Q.result.tour_suivant) {
+        h += '<div class="band info">' + svg('skip', '#0B5F67', 18) + '<span>' + _t('Ton tour est terminé. Au tour de ') + '<b>' + esc(Q.result.tour_suivant.prenom) + '</b>.</span></div>';
+      }
       h += '<div class="spacer"></div>';
       if (Q.seq && Q.seq.i + 1 < Q.seq.total) h += _t('<button class="btn dark full" data-a="seqnext">Question suivante</button>');
+      else if (libre) h += '<button class="btn ok full" data-a="qdone">' + svg('dice', '#fff', 20) + _t(' J\'ai compris : je lance les dés</button>');
+      else if (Q.result.tour_suivant) {
+        h += '<button class="btn dark full" data-a="qdone">' + _t('OK, au joueur suivant') + '</button>';
+        h += _t('<button class="linkbtn" data-a="rejoue" style="align-self:center">J\'ai fait un double 6 : je rejoue</button>');
+      }
       else h += '<button class="btn dark full" data-a="qdone">' + (Q.seq ? _t('Voir le résultat de la carte') : _t('Retour au plateau')) + '</button>';
     } else if (Q.answer) {
       h += _t('<div class="row2"><button class="btn ok" data-a="verdict" data-v="juste">Juste</button><button class="btn ko" data-a="verdict" data-v="faux">Faux</button></div>');
@@ -305,6 +335,92 @@
       if (hand('code_autre_question').length) h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_autre_question')[0].main_id + _t('">Changer de question (« ') + esc(hand('code_autre_question')[0].titre) + ' »)</button>';
     }
     return h + '</div></div>';
+  }
+
+  /* ------------------------------------------------------------ Battle */
+
+  function viewBattle() {
+    var d = Q.d, q = d.question, b = (d.meta || {}).battle || {}, bt = Q.bt || (Q.bt = { step: 0 });
+    var A = player(b.a) || { prenom: '?' }, B = player(b.b) || { prenom: '?' };
+    var duo = me().id === b.a || me().id === b.b;
+    var h = '<div class="qscreen battle"><div class="qtop"><button class="icon-btn light" data-a="qback" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">' + _t('Battle') + ' · ' + esc(b.montant) + ' $</span><span class="qsp" aria-hidden="true"></span></div>';
+    h += '<div class="qinfo">' + ringHtml() + '<div class="who"><b>' + esc(A.prenom) + ' <span class="vs">vs</span> ' + esc(B.prenom) + '</b><span>' + (duo ? _t('Pose le téléphone entre vous deux et lisez la question.') : _t('Lis la question à voix haute : le plus rapide répond.')) + '</span></div></div>';
+    h += '<div class="sheet">' + qBody(q);
+    if (Q.result) {
+      h += '<div class="result ' + (Q.result.gagnant ? 'ok' : 'ko') + '" role="status">' + esc(Q.result.message) + '</div>';
+      h += _t('<p class="muted" style="margin:0;font-size:13px">Le banquier fait les paiements.</p>');
+      h += '<div class="spacer"></div><button class="btn dark full" data-a="qdone">' + _t('Retour au plateau') + '</button>';
+      return h + '</div></div>';
+    }
+    var first = player(bt.premier) || {}, other = bt.premier === b.a ? B : A;
+    if (bt.step === 0) {
+      h += _t('<p class="sec-title">Qui a répondu le premier ?</p>') + '<div class="row2">' +
+        '<button class="btn pl" data-a="bfirst" data-id="' + b.a + '"><span class="dot" style="background:' + esc(A.hex || '#888') + '"></span>' + esc(A.prenom) + '</button>' +
+        '<button class="btn pl" data-a="bfirst" data-id="' + b.b + '"><span class="dot" style="background:' + esc(B.hex || '#888') + '"></span>' + esc(B.prenom) + '</button></div>';
+      h += _t('<p class="muted" style="margin:0;font-size:13px">La réponse s\'affiche à l\'étape suivante, pour vérifier.</p>');
+    } else {
+      var who = bt.step === 1 ? first : other;
+      if (bt.step === 2) h += '<div class="band warn">' + svg('swords', '#7A2236', 18) + '<span>' + esc(first.prenom || '') + _t(' s\'est trompé : ') + '<b>' + esc(other.prenom || '') + '</b>' + _t(' tente la même question.') + '</span></div>';
+      if (!Q.answer) h += '<button class="btn teal full" data-a="reveal" style="font-weight:700">' + svg('bulb', '#0B5F67', 18) + _t(' Voir la réponse</button>');
+      else {
+        h += answerBox();
+        h += '<p class="sec-title">' + _t('La réponse de ') + esc(who.prenom || '') + _t(' est…') + '</p>';
+        h += _t('<div class="row2"><button class="btn ok" data-a="bv" data-v="juste">Juste</button><button class="btn ko" data-a="bv" data-v="faux">Faux</button></div>');
+      }
+    }
+    return h + '</div></div>';
+  }
+
+  function battleSend(v1, v2) {
+    if (busy) return; busy = true;
+    api('battle', { op: 'resultat', tirage: Q.d.tirage, premier: Q.bt.premier, v1: v1, v2: v2 || '' }).then(function (r) {
+      busy = false; Q.result = r; clearInterval(tick);
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+      render('question', { top: false }); refresh();
+    }).catch(function (e) { busy = false; fail(e); });
+  }
+
+  function battleSheet() {
+    var others = players().filter(function (j) { return !j.moi; });
+    if (!others.length) { toast(_t('Aucun autre joueur sur le plateau.')); return; }
+    var st = { m: 0, adv: 0, lec: 0 };
+    var m = modal('<div id="bt-box"></div>');
+    function chip(attr, j, on) { return '<button class="btn pl' + (on ? ' on' : '') + '" data-' + attr + '="' + j.id + '" aria-pressed="' + !!on + '"><span class="dot" style="background:' + esc(j.hex) + '"></span>' + esc(j.prenom) + '</button>'; }
+    function draw() {
+      var readers = others.filter(function (j) { return j.id !== st.adv; });
+      if (st.lec && (st.lec === st.adv)) st.lec = 0;
+      if (others.length >= 2 && st.adv && !st.lec && readers.length === 1) st.lec = readers[0].id;
+      var ok = st.m && st.adv && (others.length < 2 || st.lec);
+      var h = '<h2>' + svg('swords', '#B83E58', 24) + _t(' Battle</h2><p>Tu défies un concurrent. Un troisième joueur lit la Carte Question à voix haute ; le plus rapide répond. Juste : l\'adversaire lui verse le montant. Faux : l\'autre tente sa chance. Personne : chacun verse 100 $ à la banque.</p>');
+      h += _t('<p class="sec-title">Montant de la case</p>') + '<div class="seg">' + [100, 150, 250].map(function (v) { return '<button class="btn' + (st.m === v ? ' on' : '') + '" data-m="' + v + '" aria-pressed="' + (st.m === v) + '">' + v + ' $</button>'; }).join('') + '</div>';
+      h += _t('<p class="sec-title">Tu défies</p>') + '<div class="chips">' + others.map(function (j) { return chip('adv', j, st.adv === j.id); }).join('') + '</div>';
+      if (others.length >= 2) {
+        h += _t('<p class="sec-title">Qui lit la question ?</p>') + '<div class="chips">' + (st.adv ? readers.map(function (j) { return chip('lec', j, st.lec === j.id); }).join('') : _t('<span class="muted" style="font-size:13px">Choisis d\'abord ton adversaire.</span>')) + '</div>';
+      } else {
+        h += _t('<p class="muted" style="font-size:13px">Vous n\'êtes que deux : la question s\'affiche sur ce téléphone. Posez-le entre vous.</p>');
+      }
+      h += '<button class="btn dark full" data-x="go"' + (ok ? '' : ' disabled') + '>' + _t('Lancer le Battle') + '</button><button class="btn full" data-close>' + _t('Annuler') + '</button>';
+      m.querySelector('#bt-box').innerHTML = h;
+    }
+    draw();
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      var t = e.target.closest('[data-m],[data-adv],[data-lec],[data-x]'); if (!t || t.disabled) return;
+      if (t.hasAttribute('data-m')) st.m = +t.getAttribute('data-m');
+      else if (t.hasAttribute('data-adv')) st.adv = +t.getAttribute('data-adv');
+      else if (t.hasAttribute('data-lec')) st.lec = +t.getAttribute('data-lec');
+      else if (t.getAttribute('data-x') === 'go') {
+        if (busy) return; busy = true;
+        api('battle', { op: 'lancer', montant: st.m, adversaire: st.adv, lecteur: st.lec }).then(function (r) {
+          busy = false; closeModal();
+          if (r.question) { Q = { d: r.question, at: Date.now(), bt: { step: 0 } }; render('question'); }
+          else if (r.message) toast(r.message);
+          refresh(true);
+        }).catch(function (er) { busy = false; toast(er.message); });
+        return;
+      }
+      draw();
+    });
   }
 
   function seqSummary() {
@@ -547,10 +663,10 @@
 
   function rulesSheet() {
     var m = modal(_t('<h2>Règles et aide</h2><a class="btn full dl" href="') + esc(CFG.livret) + '" target="_blank" rel="noopener">' + svg('down', '#23272D', 18) + _t(' Livret de règles complet (PDF)</a><div class="rules">') +
-      _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>') +
+      _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant, ton adversaire et le joueur qui lit la question.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>') +
       _t('<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ') + esc(me().frais_dossier || 50) + _t(' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>') +
       _t('<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s\'affichent, touche ta réponse : l\'appli dit tout de suite si c\'est juste. Sans réponse à la fin du chrono, c\'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>') +
-      _t('<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>') +
+      _t('<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir : lance alors les dés et joue la case où tu arrives.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>') +
       _t('<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>') +
       _t('<h3>Groupe complet</h3><ul><li>Tu possèdes toutes les entreprises d\'une couleur : tu encaisses le double des frais sur chacune.</li></ul></div><button class="btn dark full" data-close>Fermer</button>'));
     m.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeModal(); });
@@ -588,6 +704,14 @@
         document.body.classList.add('myturn'); setTimeout(function () { document.body.classList.remove('myturn'); }, 1600);
       }
       lastTour = d.tour;
+      if (S.sortieQ && d.tour !== d.moi.id) { delete S.sortieQ; save(); }
+      if (d.en_cours && d.en_cours.contexte === 'battle' && screen !== 'question' && !document.querySelector('.modal') && battleSeen.indexOf(d.en_cours.tirage) < 0) {
+        battleSeen.push(d.en_cours.tirage);
+        Q = { d: d.en_cours, at: Date.now(), bt: { step: 0 } }; render('question');
+        toast(_t('Battle : lis la question à voix haute !'));
+        try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {}
+        return;
+      }
       document.title = (d.tour === d.moi.id ? _t('● À toi · ') : '') + _t('LogiPoly');
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
       if (myTitles) {
@@ -716,7 +840,7 @@
       case 'setbank': bankerSheet(); break;
       case 'endgame': endGame(); break;
       case 'order': orderSheet(); break;
-      case 'question': Q = null; drawQuestion('normal'); break;
+      case 'question': delete S.sortieQ; save(); Q = null; drawQuestion('normal'); break;
       case 'resume': Q = { d: D.en_cours, at: Date.now() }; render('question'); break;
       case 'qq': Q = null; drawQuestion('quarantaine'); break;
       case 'qpay': act('quarantaine', { op: 'payer' }); break;
@@ -727,7 +851,7 @@
           if (ev.target.closest('[data-x]')) { closeModal(); act('quarantaine', { op: 'entrer' }); }
         });
         break;
-      case 'endturn': act('tour', { op: 'fin' }); break;
+      case 'endturn': delete S.sortieQ; save(); act('tour', { op: 'fin' }); break;
       case 'quit':
         var xm = modal(_t('<h2>Quitter le plateau ?</h2><p>Tes titres et tes cartes en main seront retirés de la partie.</p><button class="btn ko full" data-x="ok">Quitter</button><button class="btn full" data-close>Annuler</button>'));
         xm.addEventListener('click', function (ev) {
@@ -763,7 +887,16 @@
       case 'verdict': verdict(b.getAttribute('data-v')); break;
       case 'seqnext':
         Q.seq.i++; var s = Q.seq; Q = { seq: s }; drawQuestion('chance', seqLabel(s.i)); break;
+      case 'battle': delete S.sortieQ; save(); battleSheet(); break;
+      case 'bfirst': Q.bt = { step: 1, premier: id }; render('question', { top: false }); break;
+      case 'bv':
+        var bv = b.getAttribute('data-v');
+        if (Q.bt.step === 1) { if (bv === 'juste') battleSend('juste'); else { Q.bt.step = 2; Q.answer = null; render('question', { top: false }); } }
+        else battleSend('faux', bv);
+        break;
+      case 'rejoue': Q = null; go('home'); act('tour', { op: 'choisir', joueur: me().id }, _t('Tu rejoues : lance les dés.')); break;
       case 'qdone':
+        if (Q && Q.d && Q.d.contexte === 'quarantaine' && Q.result && Q.result.verdict === 'juste' && Q.result.libre) { S.sortieQ = Q.d.tirage; save(); }
         if (Q.seq) {
           var sm = modal(seqSummary() + _t('<button class="btn dark full" data-close>Retour au plateau</button>'));
           sm.addEventListener('click', function (ev) { if (ev.target.closest('[data-close]')) { closeModal(); Q = null; go('home'); refresh(true); } });

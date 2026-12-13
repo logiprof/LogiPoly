@@ -40,7 +40,7 @@ class LP_Draw {
 	/**
 	 * Tire une question. Aucune question ne revient sur le plateau tant que la banque des modules n'est pas épuisée.
 	 *
-	 * @param string $contexte normal, quarantaine, chance, seconde, autre.
+	 * @param string $contexte normal, quarantaine, chance, seconde, battle, autre.
 	 * @param array  $extra    meta ajoutées (ex. label « Question pour Noah ») ; « choix » => true : seulement
 	 *                         une question à propositions (QCM, vrai/faux), s'il y en a dans les modules.
 	 * @return array|WP_Error
@@ -144,6 +144,9 @@ class LP_Draw {
 				$q['cliquable'] = true;
 				$q['nb_bonnes'] = max( 1, count( self::good_letters( $q ) ) );
 			}
+		}
+		if ( 'battle' === $t['contexte'] ) {
+			$q['cliquable'] = false; // Battle : le lecteur lit la question (et les propositions) à voix haute.
 		}
 		if ( ! $with_answer ) {
 			unset( $q['reponse'], $q['explication'] );

@@ -220,3 +220,18 @@ button.choice .mk{margin-left:auto;font-size:11px;text-transform:uppercase;lette
 .langs { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
 .langs button { border: 1px solid #C9CDD3; background: #fff; color: #1B1E22; border-radius: 18px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; }
 .langs button[aria-current="true"] { background: #1B1E22; border-color: #1B1E22; color: #FFE500; font-weight: 700; }
+
+/* 1.9.2 : Battle, sortie de quarantaine */
+.big.t{background:#B83E58}
+.qscreen.battle{background:#B83E58}
+.qscreen.battle .vs{font-size:13px;font-weight:700;opacity:.8;margin:0 4px}
+.band.go{background:#DDF1E6;color:#12301F;font-size:14px;padding:12px 14px}
+.dicebox{display:flex;gap:14px;align-items:center;background:#DDF1E6;color:#12301F;border-radius:14px;padding:14px;border:2px solid #12301F}
+.dicebox b{display:block;font-family:"Archivo Expanded",Inter,system-ui,sans-serif;font-size:20px;font-weight:800;margin-bottom:2px}
+.dicebox span{font-size:14px;line-height:1.4}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.btn.pl{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.pl .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff}
+.btn.on{background:#23272D;color:#fff;border-color:#23272D}
+.modal h2 svg{vertical-align:-4px}

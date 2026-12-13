@@ -455,14 +455,6 @@
   "de": "<h3>Ganze Gruppe</h3><ul><li>Dir gehören alle Unternehmen einer Farbe: Du nimmst auf jedem die doppelten Gebühren ein.</li></ul></div><button class=\"btn dark full\" data-close>Schliessen</button>",
   "it": "<h3>Gruppo completo</h3><ul><li>Possiedi tutte le aziende di un colore: incassi il doppio delle spese su ognuna.</li></ul></div><button class=\"btn dark full\" data-close>Chiudi</button>"
  },
- "<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>": {
-  "de": "<h3>Quarantänezone</h3><ul><li>Tippe auf <b>Quarantäne</b>, wenn du dort ankommst. Beantworte in deiner nächsten Runde eine Frage richtig, um herauszukommen.</li><li>Nach 2 Fehlversuchen kannst du 200 $ bezahlen. Die Quarantäne dauert höchstens 3 Runden.</li></ul>",
-  "it": "<h3>Zona quarantena</h3><ul><li>Tocca <b>Quarantena</b> quando ci arrivi. Al tuo turno seguente, rispondi giusto a una domanda per uscire.</li><li>Dopo 2 fallimenti puoi pagare 200 $. La quarantena dura al massimo 3 turni.</li></ul>"
- },
- "<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S'il a juste, tu paies les frais ; s'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>": {
-  "de": "<h3>In deiner Runde</h3><ul><li>Würfle und rücke deine Spielfigur auf dem Spielbrett vor.</li><li>Freies Unternehmen: Kauf es bei der Bank. Sie fügt es unter «Meine Besitzkarten» hinzu und gibt dir die Karte. Wenn du ablehnst, wird es versteigert.</li><li>Unternehmen der Konkurrenz: Tippe auf <b>Fragekarte</b>. Richtige Antwort: Du zahlst nichts. Falsche: Du zahlst die Gebühren der Besitzkarte.</li><li>Die Besitzerin oder der Besitzer darf an deiner Stelle antworten: Tippe auf «Besitzer/in antwortet» und gib das Handy weiter. Richtig: Du zahlst die Gebühren; falsch: Du erhältst 100 $.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>.</li><li>Beende mit <b>Runde beenden</b>.</li></ul>",
-  "it": "<h3>Al tuo turno</h3><ul><li>Lancia i dadi e fai avanzare la tua pedina sul tabellone.</li><li>Azienda libera: comprala dal banchiere. La aggiunge in «I miei titoli» e ti dà la carta. Se rifiuti, va all’asta.</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Risposta giusta: non paghi niente. Sbagliata: paghi le spese del titolo.</li><li>Il proprietario può rispondere al tuo posto: tocca «Risponde il proprietario» e passagli il telefono. Se ha giusto, paghi le spese; se sbaglia, ti versa 100 $.</li><li>Casella Chance: tocca <b>Carta Chance</b>.</li><li>Termina con <b>Fine del mio turno</b>.</li></ul>"
- },
  "<label class=\"check\"><input type=\"checkbox\" id=\"banquier\"><span><b>Je suis le banquier</b><small>Tu vends les titres, tu gères les hypothèques, et tu joues aussi.</small></span></label>": {
   "de": "<label class=\"check\"><input type=\"checkbox\" id=\"banquier\"><span><b>Ich bin die Bank</b><small>Du verkaufst die Besitzkarten, verwaltest die Hypotheken und spielst auch mit.</small></span></label>",
   "it": "<label class=\"check\"><input type=\"checkbox\" id=\"banquier\"><span><b>Sono il banchiere</b><small>Vendi i titoli, gestisci le ipoteche e giochi anche tu.</small></span></label>"
@@ -826,5 +818,125 @@
  "● À toi · ": {
   "de": "● Du bist dran · ",
   "it": "● Tocca a te · "
+ },
+ "<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir : lance alors les dés et joue la case où tu arrives.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>": {
+  "de": "<h3>Quarantänezone</h3><ul><li>Tippe auf <b>Quarantäne</b>, wenn du dort ankommst. Beantworte in deiner nächsten Runde eine Frage richtig, um herauszukommen: Dann würfelst du und spielst das Feld, auf dem du landest.</li><li>Nach 2 Fehlversuchen kannst du 200 $ bezahlen. Die Quarantäne dauert höchstens 3 Runden.</li></ul>",
+  "it": "<h3>Zona quarantena</h3><ul><li>Tocca <b>Quarantena</b> quando ci arrivi. Al tuo turno seguente, rispondi giusto a una domanda per uscire: poi lancia i dadi e gioca la casella dove arrivi.</li><li>Dopo 2 fallimenti puoi pagare 200 $. La quarantena dura al massimo 3 turni.</li></ul>"
+ },
+ "<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S'il a juste, tu paies les frais ; s'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant, ton adversaire et le joueur qui lit la question.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>": {
+  "de": "<h3>In deiner Runde</h3><ul><li>Würfle und rücke deine Spielfigur auf dem Spielbrett vor.</li><li>Freies Unternehmen: Kauf es bei der Bank. Sie fügt es unter «Meine Besitzkarten» hinzu und gibt dir die Karte. Wenn du ablehnst, wird es versteigert.</li><li>Unternehmen der Konkurrenz: Tippe auf <b>Fragekarte</b>. Richtige Antwort: Du zahlst nichts, und die App gibt an die nächste Person weiter. Falsche: Du zahlst die Gebühren der Besitzkarte.</li><li>Die Besitzerin oder der Besitzer darf an deiner Stelle antworten: Tippe auf «Besitzer/in antwortet» und gib das Handy weiter. Richtig: Du zahlst die Gebühren; falsch: Du erhältst 100 $.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>.</li><li>Battle-Feld: Tippe auf <b>Battle</b>, wähle den Betrag, deinen Gegner und die Person, die die Frage vorliest.</li><li>Beende mit <b>Runde beenden</b>.</li></ul>",
+  "it": "<h3>Al tuo turno</h3><ul><li>Lancia i dadi e fai avanzare la tua pedina sul tabellone.</li><li>Azienda libera: comprala dal banchiere. La aggiunge in «I miei titoli» e ti dà la carta. Se rifiuti, va all’asta.</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Risposta giusta: non paghi niente e l’app passa al giocatore seguente. Sbagliata: paghi le spese del titolo.</li><li>Il proprietario può rispondere al tuo posto: tocca «Risponde il proprietario» e passagli il telefono. Se ha giusto, paghi le spese; se sbaglia, ti versa 100 $.</li><li>Casella Chance: tocca <b>Carta Chance</b>.</li><li>Casella Battle: tocca <b>Battle</b>, scegli l’importo, il tuo avversario e il giocatore che legge la domanda.</li><li>Termina con <b>Fine del mio turno</b>.</li></ul>"
+ },
+ " Battle</h2><p>Tu défies un concurrent. Un troisième joueur lit la Carte Question à voix haute ; le plus rapide répond. Juste : l'adversaire lui verse le montant. Faux : l'autre tente sa chance. Personne : chacun verse 100 $ à la banque.</p>": {
+  "de": " Battle</h2><p>Du forderst eine Person der Konkurrenz heraus. Eine dritte Person liest die Fragekarte laut vor; wer am schnellsten ist, antwortet. Richtig: Der Gegner zahlt den Betrag. Falsch: Die andere Person versucht es. Niemand richtig: Beide zahlen 100 $ an die Bank.</p>",
+  "it": " Battle</h2><p>Sfidi un concorrente. Un terzo giocatore legge ad alta voce la Carta Domanda; risponde il più veloce. Giusto: l’avversario gli versa l’importo. Sbagliato: l’altro tenta la sua chance. Nessuno: ognuno versa 100 $ alla banca.</p>"
+ },
+ " J'ai compris : je lance les dés</button>": {
+  "de": " Verstanden: Ich würfle</button>",
+  "it": " Ho capito: lancio i dadi</button>"
+ },
+ " est…": {
+  "de": " ist …",
+  "it": " è…"
+ },
+ " s'est trompé : ": {
+  "de": " lag falsch: ",
+  "it": " ha sbagliato: "
+ },
+ " tente la même question.": {
+  "de": " versucht dieselbe Frage.",
+  "it": " tenta la stessa domanda."
+ },
+ "</span><span><b>Battle</b><span>Case Battle : défie un concurrent</span></span></button>": {
+  "de": "</span><span><b>Battle</b><span>Battle-Feld: Fordere jemanden heraus</span></span></button>",
+  "it": "</span><span><b>Battle</b><span>Casella Battle: sfida un concorrente</span></span></button>"
+ },
+ "<button class=\"linkbtn\" data-a=\"rejoue\" style=\"align-self:center\">J'ai fait un double 6 : je rejoue</button>": {
+  "de": "<button class=\"linkbtn\" data-a=\"rejoue\" style=\"align-self:center\">Ich habe einen Sechserpasch: Ich spiele nochmals</button>",
+  "it": "<button class=\"linkbtn\" data-a=\"rejoue\" style=\"align-self:center\">Ho fatto doppio 6: rigioco</button>"
+ },
+ "<div class=\"row2\"><button class=\"btn ok\" data-a=\"bv\" data-v=\"juste\">Juste</button><button class=\"btn ko\" data-a=\"bv\" data-v=\"faux\">Faux</button></div>": {
+  "de": "<div class=\"row2\"><button class=\"btn ok\" data-a=\"bv\" data-v=\"juste\">Richtig</button><button class=\"btn ko\" data-a=\"bv\" data-v=\"faux\">Falsch</button></div>",
+  "it": "<div class=\"row2\"><button class=\"btn ok\" data-a=\"bv\" data-v=\"juste\">Giusto</button><button class=\"btn ko\" data-a=\"bv\" data-v=\"faux\">Sbagliato</button></div>"
+ },
+ "<div><b>Lance les dés !</b><span>Tu sors de quarantaine : lance les dés, avance ton pion et joue la case où tu arrives. Ton tour continue.</span></div></div>": {
+  "de": "<div><b>Würfle!</b><span>Du kommst aus der Quarantäne: Würfle, rücke deine Spielfigur vor und spiele das Feld, auf dem du landest. Deine Runde geht weiter.</span></div></div>",
+  "it": "<div><b>Lancia i dadi!</b><span>Esci dalla quarantena: lancia i dadi, fai avanzare la tua pedina e gioca la casella dove arrivi. Il tuo turno continua.</span></div></div>"
+ },
+ "<p class=\"muted\" style=\"font-size:13px\">Vous n'êtes que deux : la question s'affiche sur ce téléphone. Posez-le entre vous.</p>": {
+  "de": "<p class=\"muted\" style=\"font-size:13px\">Ihr seid nur zu zweit: Die Frage erscheint auf diesem Handy. Legt es zwischen euch.</p>",
+  "it": "<p class=\"muted\" style=\"font-size:13px\">Siete solo in due: la domanda appare su questo telefono. Mettetelo tra di voi.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">La réponse s'affiche à l'étape suivante, pour vérifier.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Die Antwort erscheint im nächsten Schritt zum Überprüfen.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">La risposta appare al passo seguente, per verificare.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:0;font-size:13px\">Le banquier fait les paiements.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Die Bank erledigt die Zahlungen.</p>",
+  "it": "<p class=\"muted\" style=\"margin:0;font-size:13px\">Il banchiere fa i pagamenti.</p>"
+ },
+ "<p class=\"sec-title\">Montant de la case</p>": {
+  "de": "<p class=\"sec-title\">Betrag des Feldes</p>",
+  "it": "<p class=\"sec-title\">Importo della casella</p>"
+ },
+ "<p class=\"sec-title\">Qui a répondu le premier ?</p>": {
+  "de": "<p class=\"sec-title\">Wer hat zuerst geantwortet?</p>",
+  "it": "<p class=\"sec-title\">Chi ha risposto per primo?</p>"
+ },
+ "<p class=\"sec-title\">Qui lit la question ?</p>": {
+  "de": "<p class=\"sec-title\">Wer liest die Frage vor?</p>",
+  "it": "<p class=\"sec-title\">Chi legge la domanda?</p>"
+ },
+ "<p class=\"sec-title\">Tu défies</p>": {
+  "de": "<p class=\"sec-title\">Du forderst heraus</p>",
+  "it": "<p class=\"sec-title\">Sfidi</p>"
+ },
+ "<span class=\"muted\" style=\"font-size:13px\">Choisis d'abord ton adversaire.</span>": {
+  "de": "<span class=\"muted\" style=\"font-size:13px\">Wähle zuerst deinen Gegner.</span>",
+  "it": "<span class=\"muted\" style=\"font-size:13px\">Scegli prima il tuo avversario.</span>"
+ },
+ "<span><b>Tu es sorti de quarantaine.</b> Lance les dés, avance ton pion et joue la case où tu arrives.</span></div>": {
+  "de": "<span><b>Du bist aus der Quarantäne.</b> Würfle, rücke deine Spielfigur vor und spiele das Feld, auf dem du landest.</span></div>",
+  "it": "<span><b>Sei uscito dalla quarantena.</b> Lancia i dadi, fai avanzare la tua pedina e gioca la casella dove arrivi.</span></div>"
+ },
+ "Annuler": {
+  "de": "Abbrechen",
+  "it": "Annulla"
+ },
+ "Battle": {
+  "de": "Battle",
+  "it": "Battle"
+ },
+ "Battle : lis la question à voix haute !": {
+  "de": "Battle: Lies die Frage laut vor!",
+  "it": "Battle: leggi la domanda ad alta voce!"
+ },
+ "La réponse de ": {
+  "de": "Die Antwort von ",
+  "it": "La risposta di "
+ },
+ "Lancer le Battle": {
+  "de": "Battle starten",
+  "it": "Avvia il Battle"
+ },
+ "Lis la question à voix haute : le plus rapide répond.": {
+  "de": "Lies die Frage laut vor: Wer am schnellsten ist, antwortet.",
+  "it": "Leggi la domanda ad alta voce: risponde il più veloce."
+ },
+ "OK, au joueur suivant": {
+  "de": "OK, zur nächsten Person",
+  "it": "OK, al giocatore seguente"
+ },
+ "Pose le téléphone entre vous deux et lisez la question.": {
+  "de": "Legt das Handy zwischen euch und lest die Frage.",
+  "it": "Mettete il telefono tra voi due e leggete la domanda."
+ },
+ "Ton tour est terminé. Au tour de ": {
+  "de": "Deine Runde ist vorbei. An der Reihe: ",
+  "it": "Il tuo turno è finito. Tocca a "
+ },
+ "Tu rejoues : lance les dés.": {
+  "de": "Du spielst nochmals: Würfle.",
+  "it": "Rigiochi: lancia i dadi."
  }
 }
