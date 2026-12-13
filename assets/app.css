@@ -235,3 +235,5 @@ button.choice .mk{margin-left:auto;font-size:11px;text-transform:uppercase;lette
 .btn.pl .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #fff}
 .btn.on{background:#23272D;color:#fff;border-color:#23272D}
 .modal h2 svg{vertical-align:-4px}
+.autoend{display:flex;align-items:center;gap:8px;margin:-2px 0 0;padding:8px 12px;border-radius:12px;background:#E7F3F4;color:#0B5F67;font-size:13px;font-weight:600}
+.autoend span{flex:1}.autoend b{font-size:16px}

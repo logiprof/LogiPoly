@@ -36,6 +36,19 @@
   var Q = null;          // question en cours d'affichage
   var C = null;          // carte Chance en cours d'affichage
   var battleSeen = [];
+  /* Fin de tour automatique : 10 s après une réponse ou un achat, si c'est mon tour. */
+  var autoEnd = 0, autoT = null;
+  function endLeft() { return Math.max(0, Math.ceil((autoEnd - Date.now()) / 1000)); }
+  function armEnd() {
+    if (!myTurn()) return;
+    autoEnd = Date.now() + 10000; clearInterval(autoT);
+    autoT = setInterval(function () {
+      if (!autoEnd) { clearInterval(autoT); return; }
+      document.querySelectorAll('[data-cd]').forEach(function (el) { el.textContent = endLeft(); });
+      if (endLeft() <= 0) { stopEnd(); if (myTurn() && !busy) act('tour', { op: 'fin' }); }
+    }, 250);
+  }
+  function stopEnd() { autoEnd = 0; clearInterval(autoT); autoT = null; var n = document.querySelector('.autoend'); if (n) n.remove(); }
   var poll = null, tick = null, busy = false, lastSig = '', myTitles = null, lastTour = null;
 
   function svg(n, color, w) {
@@ -198,6 +211,7 @@
     if (m.banquier) h += '<button class="big b" data-a="bank"><span class="ic">' + svg('bank', '#1B1E22', 24) + _t('</span><span><b>Banque</b><span>Vendre un titre, hypothèques</span></span></button>');
     else if (!banker()) h += '<div class="band warn">' + svg('bank', '#7A2236', 18) + _t('<span>Aucun banquier sur ce plateau. <button class="linkbtn" data-a="setbank">Désigner le banquier</button></span></div>');
     h += '<div class="row2"><button class="btn" data-a="qenter"' + (m.quarantaine ? _t(' disabled') : '') + _t('>Quarantaine</button><button class="btn dark" data-a="endturn"') + (mine ? '' : _t(' disabled')) + _t('>Fin de mon tour</button></div>');
+    if (autoEnd && mine) h += '<p class="autoend" role="status">' + svg('skip', '#0B5F67', 16) + '<span>' + _t('Fin du tour automatique dans ') + '<b data-cd>' + endLeft() + '</b> s</span><button class="linkbtn" data-a="stopend">' + _t('Attendre') + '</button></p>';
 
     var codes = m.main || [];
     h += _t('<p class="sec-title">Mes codes à activer · ') + codes.length + '</p>';
@@ -704,6 +718,7 @@
         document.body.classList.add('myturn'); setTimeout(function () { document.body.classList.remove('myturn'); }, 1600);
       }
       lastTour = d.tour;
+      if (autoEnd && d.tour !== d.moi.id) stopEnd();
       if (S.sortieQ && d.tour !== d.moi.id) { delete S.sortieQ; save(); }
       if (d.en_cours && d.en_cours.contexte === 'battle' && screen !== 'question' && !document.querySelector('.modal') && battleSeen.indexOf(d.en_cours.tirage) < 0) {
         battleSeen.push(d.en_cours.tirage);
@@ -715,7 +730,7 @@
       document.title = (d.tour === d.moi.id ? _t('● À toi · ') : '') + _t('LogiPoly');
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
       if (myTitles) {
-        (d.moi.titres || []).forEach(function (t) { if (myTitles.indexOf(t.possession) < 0 && !d.moi.banquier) toast(_t('Nouveau titre : ') + t.nom); });
+        (d.moi.titres || []).forEach(function (t) { if (myTitles.indexOf(t.possession) < 0) { if (!d.moi.banquier) toast(_t('Nouveau titre : ') + t.nom); if (d.tour === d.moi.id && !autoEnd) { autoEnd = 1; setTimeout(function () { armEnd(); render(screen, { top: false }); }, 0); } } });
       }
       myTitles = ids;
       if ((screen === 'home' || screen === 'titles' || screen === 'bank') && !document.querySelector('.modal') && (force || sig !== lastSig)) {
@@ -834,24 +849,24 @@
       case 'rules': rulesSheet(); break;
       case 'home': C = null; Q = null; go('home'); refresh(true); break;
       case 'titles': go('titles'); break;
-      case 'bank': go('bank'); break;
+      case 'bank': stopEnd(); go('bank'); break;
       case 'sell': sellSheet(); break;
       case 'banktitle': bankTitleSheet(id); break;
       case 'setbank': bankerSheet(); break;
       case 'endgame': endGame(); break;
       case 'order': orderSheet(); break;
-      case 'question': delete S.sortieQ; save(); Q = null; drawQuestion('normal'); break;
+      case 'question': stopEnd(); delete S.sortieQ; save(); Q = null; drawQuestion('normal'); break;
       case 'resume': Q = { d: D.en_cours, at: Date.now() }; render('question'); break;
-      case 'qq': Q = null; drawQuestion('quarantaine'); break;
+      case 'qq': stopEnd(); Q = null; drawQuestion('quarantaine'); break;
       case 'qpay': act('quarantaine', { op: 'payer' }); break;
-      case 'qenter':
+      case 'qenter': stopEnd();
         var qm = modal(_t('<h2>Zone quarantaine</h2><p>Tu arrives en Zone quarantaine ? À ton prochain tour, tu devras répondre juste à une question pour sortir.</p><button class="btn dark full" data-x="ok">Oui, je vais en quarantaine</button><button class="btn full" data-close>Annuler</button>'));
         qm.addEventListener('click', function (ev) {
           if (ev.target.closest('[data-close]')) { closeModal(); return; }
           if (ev.target.closest('[data-x]')) { closeModal(); act('quarantaine', { op: 'entrer' }); }
         });
         break;
-      case 'endturn': delete S.sortieQ; save(); act('tour', { op: 'fin' }); break;
+      case 'endturn': stopEnd(); delete S.sortieQ; save(); act('tour', { op: 'fin' }); break;
       case 'quit':
         var xm = modal(_t('<h2>Quitter le plateau ?</h2><p>Tes titres et tes cartes en main seront retirés de la partie.</p><button class="btn ko full" data-x="ok">Quitter</button><button class="btn full" data-close>Annuler</button>'));
         xm.addEventListener('click', function (ev) {
@@ -887,7 +902,8 @@
       case 'verdict': verdict(b.getAttribute('data-v')); break;
       case 'seqnext':
         Q.seq.i++; var s = Q.seq; Q = { seq: s }; drawQuestion('chance', seqLabel(s.i)); break;
-      case 'battle': delete S.sortieQ; save(); battleSheet(); break;
+      case 'stopend': stopEnd(); break;
+      case 'battle': stopEnd(); delete S.sortieQ; save(); battleSheet(); break;
       case 'bfirst': Q.bt = { step: 1, premier: id }; render('question', { top: false }); break;
       case 'bv':
         var bv = b.getAttribute('data-v');
@@ -897,13 +913,14 @@
       case 'rejoue': Q = null; go('home'); act('tour', { op: 'choisir', joueur: me().id }, _t('Tu rejoues : lance les dés.')); break;
       case 'qdone':
         if (Q && Q.d && Q.d.contexte === 'quarantaine' && Q.result && Q.result.verdict === 'juste' && Q.result.libre) { S.sortieQ = Q.d.tirage; save(); }
+        else if (Q && Q.d && Q.d.contexte !== 'battle' && Q.result && !Q.result.tour_suivant) setTimeout(armEnd, 50);
         if (Q.seq) {
           var sm = modal(seqSummary() + _t('<button class="btn dark full" data-close>Retour au plateau</button>'));
           sm.addEventListener('click', function (ev) { if (ev.target.closest('[data-close]')) { closeModal(); Q = null; go('home'); refresh(true); } });
         } else { Q = null; go('home'); refresh(true); }
         break;
       case 'chance':
-        if (busy) return; busy = true;
+        if (busy) return; busy = true; stopEnd();
         api('chance').then(function (card) { busy = false; C = { card: card }; go('chance'); refresh(); }).catch(function (err) { busy = false; fail(err); });
         break;
       case 'capply':

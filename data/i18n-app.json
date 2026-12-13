@@ -938,5 +938,13 @@
  "Tu rejoues : lance les dés.": {
   "de": "Du spielst nochmals: Würfle.",
   "it": "Rigiochi: lancia i dadi."
+ },
+ "Fin du tour automatique dans ": {
+  "de": "Runde endet automatisch in ",
+  "it": "Fine automatica del turno tra "
+ },
+ "Attendre": {
+  "de": "Warten",
+  "it": "Aspetta"
  }
 }
