@@ -946,5 +946,9 @@
  "Attendre": {
   "de": "Warten",
   "it": "Aspetta"
+ },
+ "Fermer": {
+  "de": "Schliessen",
+  "it": "Chiudi"
  }
 }

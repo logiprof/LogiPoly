@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.9.3
+Stable tag: 1.9.4
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,9 @@ Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanq
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.9.4 =
+* Chaque fenêtre de l'appli (règles et aide, Battle, banque, cartes…) a un bouton × en haut, toujours visible, pour la fermer sans descendre jusqu'en bas.
 
 = 1.9.3 =
 * Fin de tour automatique : après une réponse à une Carte Question (ou à une carte Chance à questions) et après l'achat d'une entreprise pendant son tour, un décompte de 10 secondes s'affiche sous « Fin de mon tour », puis l'appli passe toute seule au joueur suivant. Lien « Attendre » pour l'arrêter ; toucher une autre action l'arrête aussi.

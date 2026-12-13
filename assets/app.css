@@ -237,3 +237,6 @@ button.choice .mk{margin-left:auto;font-size:11px;text-transform:uppercase;lette
 .modal h2 svg{vertical-align:-4px}
 .autoend{display:flex;align-items:center;gap:8px;margin:-2px 0 0;padding:8px 12px;border-radius:12px;background:#E7F3F4;color:#0B5F67;font-size:13px;font-weight:600}
 .autoend span{flex:1}.autoend b{font-size:16px}
+.modal .box{position:relative}
+.modal .mx{position:sticky;top:-6px;align-self:flex-end;margin:-6px -4px -46px 0;z-index:3;width:40px;height:40px;flex:none;border-radius:50%;border:0;background:#23272D;color:#FFE500;font-size:24px;line-height:1;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.modal .box > h2:first-of-type{padding-right:48px}

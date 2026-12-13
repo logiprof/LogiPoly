@@ -516,10 +516,10 @@
   function modal(html) {
     closeModal();
     var m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
-    m.innerHTML = '<div class="box">' + html + '</div>';
-    m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+    m.innerHTML = '<div class="box"><button type="button" class="mx" aria-label="' + _t('Fermer') + '">×</button>' + html + '</div>';
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.mx')) closeModal(); });
     document.body.appendChild(m);
-    var f = m.querySelector('button, input'); if (f) f.focus();
+    var f = m.querySelector('.box > :not(.mx) button, .box > button:not(.mx), input'); if (f) f.focus();
     return m;
   }
   function closeModal() { var m = document.querySelector('.modal'); if (m) m.remove(); }
