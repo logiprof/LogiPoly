@@ -13,7 +13,9 @@ class LP_REST {
 
 	public static function routes() {
 		$open   = '__return_true';
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio' );
+		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'before' ), 10, 3 );
+		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'after' ), 10, 3 );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -25,6 +27,123 @@ class LP_REST {
 				)
 			);
 		}
+	}
+
+	/** Plateau de la requête en cours (pour le fichier de révision) et état enregistré avant l'action. */
+	public static $pid  = 0;
+	public static $snap = 0;
+
+	/**
+	 * Avant l'action : on enregistre l'état du plateau pour « Annuler » (actions qui changent le jeu).
+	 */
+	public static function before( $response, $handler, $request ) {
+		$route = (string) $request->get_route();
+		if ( 0 !== strpos( $route, '/' . self::NS . '/' ) || null !== $response ) {
+			return $response;
+		}
+		$r     = substr( $route, strlen( '/' . self::NS . '/' ) );
+		$jeton = preg_replace( '/[^a-f0-9]/', '', (string) $request->get_param( 'jeton' ) );
+		if ( strlen( $jeton ) < 32 ) {
+			return $response;
+		}
+		$j = LP_Game::by_jeton( $jeton );
+		$p = $j ? LP_DB::partie( (int) $j['partie_id'] ) : null;
+		if ( ! $p || ! empty( $p['expired'] ) ) {
+			return $response;
+		}
+		self::$pid     = (int) $p['id'];
+		LP_I18N::$lang = LP_I18N::of( $p );
+		$label         = self::undo_label( $r, $request, $p, $j );
+		if ( '' !== $label ) {
+			global $wpdb;
+			$op   = sanitize_key( (string) $request->get_param( 'op' ) );
+			$kind = in_array( $r, array( 'answer', 'verdict', 'choisir', 'owner' ), true ) || ( 'des' === $r && ! in_array( $op, array( 'case', 'position' ), true ) ) ? 'banquier' : 'joueur';
+			LP_Undo::save( $p, $j, $label, $kind );
+			self::$snap = (int) $wpdb->insert_id;
+		}
+		return $response;
+	}
+
+	/** Après l'action : une erreur n'est pas une action (on oublie l'état enregistré) ; sinon le fichier de révision change. */
+	public static function after( $response, $handler, $request ) {
+		$route = (string) $request->get_route();
+		if ( 0 !== strpos( $route, '/' . self::NS . '/' ) ) {
+			return $response;
+		}
+		if ( self::$snap && is_wp_error( $response ) ) {
+			global $wpdb;
+			$wpdb->delete( LP_Undo::table(), array( 'id' => self::$snap ) );
+		}
+		$r = substr( $route, strlen( '/' . self::NS . '/' ) );
+		if ( self::$pid && ! in_array( $r, array( 'state', 'join' ), true ) && ! is_wp_error( $response ) ) {
+			LP_Rev::bump( self::$pid );
+		}
+		self::$snap = 0;
+		return $response;
+	}
+
+	/** Nom de l'action, tel qu'il s'affiche sur « Annuler » ; vide = l'action ne s'annule pas. */
+	private static function undo_label( $r, $req, $p, $j ) {
+		$op  = sanitize_key( (string) $req->get_param( 'op' ) );
+		$nom = $j['prenom'];
+		switch ( $r ) {
+			case 'answer':
+			case 'verdict':
+			case 'choisir':
+			case 'owner':
+				return LP_I18N::f( 'réponse de %s', $nom );
+			case 'apply':
+				return LP_I18N::f( 'carte Chance de %s', $nom );
+			case 'code':
+				return LP_I18N::f( 'carte de %s', $nom );
+			case 'quarantaine':
+				return LP_I18N::f( 'quarantaine de %s', $nom );
+			case 'des':
+				if ( 'mode' === $op ) {
+					return '';
+				}
+				if ( 'position' === $op ) {
+					$x = LP_Game::joueur( (int) $req->get_param( 'joueur' ) );
+					return LP_I18N::f( 'position de %s', $x ? $x['prenom'] : $nom );
+				}
+				return 'case' === $op ? LP_I18N::f( 'case choisie par %s', $nom ) : LP_I18N::f( 'lancer de dés de %s', $nom );
+			case 'tour':
+				if ( 'ordre' === $op ) {
+					return LP_I18N::t( 'ordre de jeu' );
+				}
+				if ( 'banquier' === $op ) {
+					return LP_I18N::t( 'changement de banquier' );
+				}
+				$cur = LP_Game::current( $p );
+				if ( 'choisir' === $op ) {
+					return LP_I18N::t( 'changement de tour' );
+				}
+				return LP_I18N::f( 'fin du tour de %s', $cur ? $cur['prenom'] : $nom );
+			case 'titre':
+				if ( 'vendre' === $op ) {
+					$t  = LP_DB::title( (int) $req->get_param( 'titre' ) );
+					$to = LP_Game::joueur( (int) $req->get_param( 'to' ) );
+					return LP_I18N::f( 'vente de %1$s à %2$s', $t ? $t['nom'] : '?', $to ? $to['prenom'] : '?' );
+				}
+				return LP_I18N::f( 'opération sur un titre (%s)', $nom );
+		}
+		return '';
+	}
+
+	/** Annuler la dernière action (le joueur qui l'a faite ou le banquier). */
+	public static function r_annuler( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		LP_Undo::$off = true;
+		$r = LP_Undo::restore( $p, $j, (int) $req->get_param( 'id' ) );
+		LP_Undo::$off = false;
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		return self::out( array( 'ok' => true, 'message' => LP_I18N::f( 'Annulé : %s.', $r['label'] ) . ( LP_Moves::on( $p ) ? '' : ' ' . LP_I18N::t( 'Si des billets ont été échangés, rendez-les.' ) ) ) );
 	}
 
 	private static function out( $data ) {
@@ -116,7 +235,7 @@ class LP_REST {
 			'langue'  => LP_I18N::of( $p ),
 			'table'   => (int) $p['table_no'],
 			'modules' => $mods,
-			'des'     => LP_Moves::on( $p ) ? 'appli' : 'physiques',
+			'des'     => in_array( (string) ( $p['des'] ?? '' ), array( 'appli', 'physiques' ), true ) ? $p['des'] : '',
 		);
 	}
 
@@ -147,6 +266,7 @@ class LP_REST {
 				'moi'         => (int) $j['id'] === (int) $me_id,
 				'actif'       => $j['vu'] && strtotime( $j['vu'] . ' UTC' ) > time() - 90,
 				'pos'         => (int) $j['pos'],
+				'tours'       => (int) $j['tours'],
 				'case'        => LP_Moves::on( $p ) ? LP_Board::get( (int) $j['pos'] )['nom'] : '',
 			);
 		}
@@ -282,6 +402,11 @@ class LP_REST {
 				'offre_proprio' => self::offre_for( $p, $j ),
 				'pour_moi'  => self::pour_moi( $p, $j ),
 				'battle'    => self::battle_for( $p, $j ),
+				'annuler'   => LP_Undo::public_info( $p, $j ),
+				'rev'       => LP_Rev::url( (int) $p['id'] ),
+				'manche'    => LP_Game::rounds( (int) $p['id'] ) + 1,
+				'fin_tour'  => (bool) (int) $p['fin_tour'] || ! empty( $p['dernier_tour'] ),
+				'peut_des'  => '' === (string) $p['des'] && ( (int) $j['banquier'] || (int) ( LP_Game::current( $p )['id'] ?? 0 ) === (int) $j['id'] ),
 				'catalogue' => $catalogue,
 				'plateau'   => $plateau,
 				'journal'   => $journal,
@@ -622,6 +747,23 @@ class LP_REST {
 		}
 		list( $p, $j ) = $m;
 		$op = sanitize_key( (string) $req->get_param( 'op' ) );
+		if ( 'mode' === $op ) {
+			global $wpdb;
+			$mode = 'appli' === $req->get_param( 'mode' ) ? 'appli' : 'physiques';
+			if ( '' !== (string) $p['des'] ) {
+				return new WP_Error( 'lp_des', LP_I18N::t( 'Le choix des dés est déjà fait pour toute la partie.' ), array( 'status' => 409 ) );
+			}
+			$cur = LP_Game::current( $p );
+			if ( ! (int) $j['banquier'] && (int) ( $cur['id'] ?? 0 ) !== (int) $j['id'] ) {
+				return new WP_Error( 'lp_des', LP_I18N::t( 'C\'est le joueur qui commence ou le banquier qui choisit les dés.' ), array( 'status' => 403 ) );
+			}
+			$wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'parties' ) . " SET des = %s WHERE id = %d AND des = ''", $mode, (int) $p['id'] ) ); // phpcs:ignore
+			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'appli' === $mode ? '%s choisit les dés de l\'appli pour toute la partie.' : '%s choisit les vrais dés pour toute la partie.', $j['prenom'] ) );
+			return self::out( array( 'ok' => true ) );
+		}
+		if ( '' === (string) $p['des'] ) {
+			return new WP_Error( 'lp_des', LP_I18N::t( 'Choisissez d\'abord les dés : dés de l\'appli ou vrais dés.' ), array( 'status' => 409 ) );
+		}
 		if ( 'case' === $op ) {
 			$r = LP_Moves::choose( $p, $j, (int) $req->get_param( 'case' ) );
 			return is_wp_error( $r ) ? $r : self::out( $r );
@@ -676,6 +818,7 @@ class LP_REST {
 					return new WP_Error( 'lp_occupe', LP_I18N::f( '%s est déjà dans un Battle.', $who['prenom'] ), array( 'status' => 409 ) );
 				}
 			}
+			LP_Undo::clear( (int) $p['id'] ); // un Battle (deux joueurs) ne s'annule pas, ni ce qui le précède
 			$start = time() + self::BATTLE_DELAI;
 			$r     = LP_Draw::question(
 				$p,
@@ -978,6 +1121,11 @@ class LP_REST {
 		list( $p, $j ) = $m;
 		$op = sanitize_key( (string) $req->get_param( 'op' ) );
 		if ( 'ordre' === $op ) {
+			// 1.11.0 : l'ordre de jeu ne change plus une fois la partie commencée.
+			$t = array_map( 'intval', array_column( LP_Game::joueurs( $p['id'] ), 'tours' ) );
+			if ( $t && max( $t ) > 0 ) {
+				return new WP_Error( 'lp_ordre', LP_I18N::t( 'L\'ordre de jeu ne change plus une fois la partie commencée : chacun joue à son tour, le même nombre de tours.' ), array( 'status' => 409 ) );
+			}
 			LP_Game::reorder( $p, array_map( 'intval', (array) $req->get_param( 'ids' ) ) );
 			return self::out( array( 'ok' => true ) );
 		}
@@ -995,10 +1143,28 @@ class LP_REST {
 				return new WP_Error( 'lp_joueur', LP_I18N::t( 'Joueur introuvable.' ), array( 'status' => 404 ) );
 			}
 			global $wpdb;
+			// 1.11.0 : seul le banquier donne la main à un autre joueur. Un joueur peut reprendre la main
+			// juste après sa fin de tour (double 6) : son tour ne compte alors pas deux fois.
+			$retake = (int) $to['id'] === (int) $j['id'] && (int) $p['prec'] === (int) $j['id'];
+			if ( ! (int) $j['banquier'] && ! $retake ) {
+				return new WP_Error( 'lp_ordre', LP_I18N::t( 'Seul le banquier peut donner la main à un autre joueur.' ), array( 'status' => 403 ) );
+			}
+			if ( $retake && (int) $cur['id'] !== (int) $j['id'] ) {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'joueurs' ) . ' SET tours = GREATEST(tours - 1, 0) WHERE id = %d', (int) $j['id'] ) ); // phpcs:ignore
+				$wpdb->update( LP_DB::t( 'parties' ), array( 'prec' => 0 ), array( 'id' => $p['id'] ) );
+			}
 			$chg = (int) $to['id'] !== (int) $cur['id'];
 			$wpdb->update( LP_DB::t( 'parties' ), $chg ? array( 'tour' => (int) $to['id'], 'lancer' => '' ) : array( 'tour' => (int) $to['id'] ), array( 'id' => $p['id'] ) );
 			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'C\'est au tour de %s.', $to['prenom'] ) );
 			return self::out( array( 'ok' => true ) );
+		}
+		// 1.11.0 : « Fin de mon tour » envoyé deux fois (bouton + fin automatique) ne saute plus un joueur.
+		$de = (int) $req->get_param( 'de' );
+		if ( $de && $de !== (int) $cur['id'] ) {
+			return self::out( array( 'ok' => true, 'tour' => (int) $cur['id'] ) );
+		}
+		if ( (int) $cur['id'] !== (int) $j['id'] && ! (int) $j['banquier'] ) {
+			return new WP_Error( 'lp_tour', LP_I18N::t( 'Ce n\'est pas ton tour.' ), array( 'status' => 403 ) );
 		}
 		$next = LP_Game::next_turn( $p, $cur['id'] );
 		return self::out( array( 'ok' => true, 'tour' => (int) ( $next['id'] ?? 0 ) ) );
@@ -1072,11 +1238,10 @@ class LP_REST {
 		if ( 'TERMINER' !== strtoupper( (string) $req->get_param( 'confirmation' ) ) ) {
 			return new WP_Error( 'lp_confirm', LP_I18N::t( 'Confirme deux fois pour terminer la partie.' ), array( 'status' => 400 ) );
 		}
-		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee', 'expires' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $p['id'] ) );
-		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'La partie est terminée par %s (banquier).', $j['prenom'] ) );
-		$p = LP_DB::partie( (int) $p['id'] );
-		LP_Pdf::file_url( $p );
-		return self::out( array( 'ok' => true, 'message' => LP_I18N::t( 'Partie terminée : le PDF des questions est prêt.' ) ) );
+		if ( LP_Game::request_end( $p, $j['id'], LP_I18N::f( 'La partie est terminée par %s (banquier).', $j['prenom'] ) ) ) {
+			return self::out( array( 'ok' => true, 'message' => LP_I18N::t( 'Partie terminée : le PDF des questions est prêt.' ) ) );
+		}
+		return self::out( array( 'ok' => true, 'message' => LP_I18N::t( 'Dernier tour de table : la partie se termine quand chacun a joué le même nombre de tours.' ) ) );
 	}
 
 	public static function r_quitter( WP_REST_Request $req ) {

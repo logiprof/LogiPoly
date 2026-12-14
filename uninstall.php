@@ -10,7 +10,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 if ( '1' === (string) get_option( 'lp_delete_data' ) ) {
 	global $wpdb;
-	foreach ( array( 'parties', 'joueurs', 'tirages', 'main', 'possessions', 'journal', 'cartes', 'titres', 'questions', 'modules' ) as $t ) {
+	foreach ( array( 'parties', 'joueurs', 'tirages', 'main', 'possessions', 'journal', 'cartes', 'titres', 'questions', 'modules', 'annuler' ) as $t ) {
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'lp_' . $t ); // phpcs:ignore
 	}
 	foreach ( array( 'lp_db_version', 'lp_settings', 'lp_titres_seeded', 'lp_delete_data' ) as $o ) {

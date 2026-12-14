@@ -281,3 +281,19 @@ button.choice .mk{margin-left:auto;font-size:11px;text-transform:uppercase;lette
 .cdn b.w{font-size:52px}
 .cdn span{font-size:16px;max-width:320px;line-height:1.4}
 .posline{align-items:center}.posline select{max-width:52%;min-height:38px;border-radius:8px;border:1.5px solid #C9C4B8;font-size:14px}
+/* 1.11.0 : pas de zoom, chargement, énoncé complet, annuler, choix des dés */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px}
+.lp-boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#23272D}
+.lp-spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,229,0,.25);border-top-color:#FFE500;animation:lpspin .8s linear infinite}
+@keyframes lpspin{to{transform:rotate(360deg)}}
+.qlabel{margin:0 0 6px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:#5A606A}
+.qcontent.main{font-size:17px;line-height:1.45;font-weight:500}
+.qcontent table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+.qcontent td,.qcontent th{border:1px solid #D9D5CC;padding:4px 6px;text-align:left}
+.qscreen.battle .qbox{max-height:none}
+.undo{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;padding:8px 12px;border-radius:12px;border:1.5px dashed #8A8F98;background:transparent;font:600 14px Inter,system-ui,sans-serif;color:#23272D;cursor:pointer;text-align:left}
+.undo span:first-child{font-size:20px;line-height:1}
+.deschoice{display:flex;flex-direction:column;gap:10px}
+.deschoice p{margin:0;font-size:13.5px}
+.tline[disabled]{opacity:1;cursor:default}

@@ -28,6 +28,7 @@
     skip: '<path d="M5 5l10 7-10 7zM19 5v14"/>',
     dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/>',
     swords: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
     house: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 14h4v4H8zM12 14h4v4h-4zM10 10h4v4h-4z"/>'
   };
   var S = load();
@@ -45,7 +46,7 @@
     autoT = setInterval(function () {
       if (!autoEnd) { clearInterval(autoT); return; }
       document.querySelectorAll('[data-cd]').forEach(function (el) { el.textContent = endLeft(); });
-      if (endLeft() <= 0) { stopEnd(); if (myTurn() && !busy) act('tour', { op: 'fin' }); }
+      if (endLeft() <= 0) { stopEnd(); if (myTurn() && !busy) act('tour', { op: 'fin', de: D.tour }); }
     }, 250);
   }
   function stopEnd() { autoEnd = 0; clearInterval(autoT); autoT = null; var n = document.querySelector('.autoend'); if (n) n.remove(); }
@@ -175,8 +176,23 @@
     }).join('') + '</div>';
   }
 
+  /** 1.11.0 : choix des dés au début de la partie (une seule fois). */
+  function desChoice() {
+    if (D.partie.des) return '';
+    if (!D.peut_des) return '<div class="band info">' + svg('dice', '#0B5F67', 18) + '<span>' + esc((player(D.tour) || {}).prenom || '') + _t(' choisit les dés pour toute la partie : dés de l\'appli ou vrais dés.') + '</span></div>';
+    return '<section class="card deschoice"><b class="disp">' + _t('Comment lancez-vous les dés ?') + '</b><p class="muted">' + _t('Ce choix vaut pour toute la partie : on ne pourra plus le changer.') + '</p>' +
+      '<button class="big y" data-a="desmode" data-m="appli"><span class="ic">' + svg('dice', '#1B1E22', 24) + '</span><span><b>' + _t('Dés de l\'appli') + '</b><span>' + _t('L\'appli lance les dés, sait où est chaque pion et calcule les frais') + '</span></span></button>' +
+      '<button class="btn full" data-a="desmode" data-m="physiques">' + _t('Vrais dés, sur la table') + '</button></section>';
+  }
+  /** 1.11.0 : annuler la dernière action. */
+  function undoLine() {
+    var u = D.annuler;
+    if (!u || !u.peut) return '';
+    return '<button class="undo" data-a="undo"><span aria-hidden="true">↶</span><span>' + _t('Annuler : ') + esc(u.label) + '</span></button>';
+  }
   function bands() {
     var h = '', m = me();
+    if (D.fin_tour) h += '<div class="band dark">' + svg('flag', '#FFE500', 18) + '<span>' + _t('Dernier tour de table : la partie se termine quand chacun a joué le même nombre de tours.') + '</span></div>';
     (D.effets || []).forEach(function (e) {
       if (e.type === 'black_friday') h += '<div class="band dark">' + svg('bag', '#FFE500', 18) + _t('<span>Black Friday chez ') + esc(e.prenom) + _t(' : frais doublés jusqu\'à son prochain tour</span></div>');
       if (e.type === 'flux_tendu' && e.joueur === m.id) h += '<div class="band info">' + svg('bolt', '#0B5F67', 18) + _t('<span>Flux tendu : ta prochaine question n\'aura que 30 secondes</span></div>');
@@ -199,6 +215,8 @@
     var h = head() + '<main class="lp-main">';
     h += '<section class="card"><div class="turn"><span class="pion' + (mine ? _t(' me') : '') + '" style="background:' + esc(cur.hex || '#ccc') + '"></span><div><small>' + (mine ? _t('C\'est ton tour') : _t('Tour de jeu')) + '</small><b class="disp">' + (mine ? _t('À toi, ') + esc(m.prenom) + _t(' !') : (/^[aeiouyhàâéèêëîïôöûü]/i.test(cur.prenom || '') ? _t('Au tour d\'') : _t('Au tour de ')) + esc(cur.prenom || '…')) + '</b></div></div>' + chips() + '</section>';
     h += bands();
+    h += desChoice();
+    if (D.battle && !D.battle.fini) h += '<button class="btn battle full" data-a="btopen">' + _t('Battle en cours : ouvrir la question') + '</button>';
     if (appli()) h += diceBlock(mine, inQ);
     if (D.en_cours) h += _t('<button class="btn teal full" data-a="resume">Reprendre ma question en cours</button>');
     if (inQ) {
@@ -212,6 +230,7 @@
     if (m.banquier) h += '<button class="big b" data-a="bank"><span class="ic">' + svg('bank', '#1B1E22', 24) + _t('</span><span><b>Banque</b><span>Vendre un titre, hypothèques</span></span></button>');
     else if (!banker()) h += '<div class="band warn">' + svg('bank', '#7A2236', 18) + _t('<span>Aucun banquier sur ce plateau. <button class="linkbtn" data-a="setbank">Désigner le banquier</button></span></div>');
     h += '<div class="row2"><button class="btn" data-a="qenter"' + (m.quarantaine ? _t(' disabled') : '') + _t('>Quarantaine</button><button class="btn dark" data-a="endturn"') + (mine ? '' : _t(' disabled')) + _t('>Fin de mon tour</button></div>');
+    h += undoLine();
     if (autoEnd && mine) h += '<p class="autoend" role="status">' + svg('skip', '#0B5F67', 16) + '<span>' + _t('Fin du tour automatique dans ') + '<b data-cd>' + endLeft() + '</b> s</span><button class="linkbtn" data-a="stopend">' + _t('Attendre') + '</button></p>';
 
     var codes = m.main || [];
@@ -234,6 +253,14 @@
 
   /* ------------------------------------------------------------ Question */
 
+  /** 1.11.0 : l'énoncé complet. Un titre du genre « M101 - Mathématiques - Ex4 » passe en petit au-dessus du texte. */
+  function isLabel(t) { return /^\s*M\d{3}\b/.test(t || '') && (t || '').length < 70; }
+  function qStatement(q) {
+    var lbl = q.contenu && isLabel(q.texte);
+    return (lbl ? '<p class="qlabel">' + esc(q.texte) + '</p>' : '<p class="qtext">' + esc(q.texte || '') + '</p>') +
+      (q.contenu ? '<div class="qcontent' + (lbl ? ' main' : '') + '">' + q.contenu + '</div>' : '') +
+      (q.image ? '<img class="qimg" src="' + esc(q.image) + '" alt="">' : '');
+  }
   function remaining() {
     if (!Q || !Q.d) return 0;
     var el = Math.floor((Date.now() - Q.at) / 1000) + (Q.d.maintenant - Q.d.debut);
@@ -321,9 +348,7 @@
 
   function qBody(q) {
     var h = '<div class="qhead"><div class="qcode"><small>' + esc(q.module || _t('Module')) + '</small><b>' + esc(q.repere || q.module || '—') + _t('</b></div><div class="qtheme"><small>Thème</small><b>') + esc(q.theme || q.module_titre || '') + '</b></div></div>';
-    h += '<section class="qbox"><div class="lbl"><span class="dot">' + svg('q', '#fff', 20) + _t('</span>Question</div><p class="qtext">') + esc(q.texte) + '</p>' +
-      (q.contenu ? '<div class="qcontent">' + q.contenu + '</div>' : '') +
-      (q.image ? '<img class="qimg" src="' + esc(q.image) + '" alt="Illustration de la question">' : '') +
+    h += '<section class="qbox"><div class="lbl"><span class="dot">' + svg('q', '#fff', 20) + _t('</span>Question</div>') + qStatement(q) +
       choicesHtml(q) + '</section>';
     return h;
   }
@@ -432,6 +457,15 @@
     api('des', { op: 'lancer' }).then(function (r) { res = r; }).catch(function (e) { err = e; });
   }
 
+  function undoSheet() {
+    var u = D.annuler; if (!u) return;
+    var m = modal('<h2>' + _t('Annuler la dernière action ?') + '</h2><p><b>' + esc(u.label) + '</b>' + (u.par ? ' · ' + esc(u.par) : '') + '</p><p class="muted">' + _t('L\'appli revient à l\'état d\'avant cette action.') + (appli() ? '' : ' ' + _t('Si des billets ont été échangés, rendez-les.')) + '</p><button class="btn dark full" data-x="ok">' + _t('Oui, annuler') + '</button><button class="btn full" data-close>' + _t('Non') + '</button>');
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      if (e.target.closest('[data-x="ok"]')) { closeModal(); stopEnd(); Q = null; act('annuler', { id: u.id }, null, function () { go('home'); }); }
+    });
+  }
+
   /* ------------------------------------------------------------ Le propriétaire répond sur son téléphone */
 
   var offreSeen = 0, offreOff = 0;
@@ -476,7 +510,7 @@
     h += '<div class="bvs"><b>' + esc(b.noms[b.a]) + '</b><span>vs</span><b>' + esc(b.noms[b.b]) + '</b></div>';
     var left = b.start - btNow();
     if (!b.fini && left > 0) return h + '<div class="cdn"><b data-cdn' + (/\d/.test(cdnTxt(left)) ? '' : ' class="w"') + '>' + cdnTxt(left) + '</b><span>' + _t('Prépare-toi : la question arrive. Le premier qui touche la bonne réponse gagne.') + '</span></div></div>';
-    h += '<div class="sheet"><section class="qbox"><p class="qtext">' + esc(q.texte || '') + '</p>';
+    h += '<div class="sheet"><section class="qbox">' + qStatement(q);
     var good = b.bonnes || [], open = !b.fini && !my;
     h += '<div class="choices">' + (q.choix || []).map(function (c) {
       var cls = b.fini ? (good.indexOf(c.lettre) >= 0 ? ' good' : '') : (btPick.indexOf(c.lettre) >= 0 ? ' sel' : '');
@@ -495,12 +529,14 @@
     }
     return h + '</div></div>';
   }
+  var btBusy = false;
   function battleAnswer(letters) {
-    if (busy || !letters.length) return; busy = true;
+    if (btBusy || !letters.length || !BT) return; btBusy = true;
+    document.querySelectorAll('[data-a="bchoice"]').forEach(function (x) { if (letters.indexOf(x.getAttribute('data-l')) >= 0) x.classList.add('sel'); });
     api('battle', { op: 'repondre', tirage: BT.tirage, choix: letters }).then(function (r) {
-      busy = false; BT = r.battle; btOff = BT.maintenant - Date.now() / 1000; render('battle', { top: false });
+      btBusy = false; BT = r.battle; btOff = BT.maintenant - Date.now() / 1000; render('battle', { top: false });
       try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-    }).catch(function (e) { busy = false; fail(e); });
+    }).catch(function (e) { btBusy = false; fail(e); refresh(true); });
   }
   function battleSheet() {
     var others = players().filter(function (j) { return !j.moi; });
@@ -537,12 +573,12 @@
     if (d.battle) {
       var b = d.battle;
       if (screen === 'battle' && BT && BT.tirage === b.tirage) {
-        var changed = JSON.stringify([b.rep, b.fini]) !== JSON.stringify([BT.rep, BT.fini]);
+        var changed = JSON.stringify([b.rep, b.fini, (b.question || {}).choix]) !== JSON.stringify([BT.rep, BT.fini, (BT.question || {}).choix]);
         BT = b; btOff = b.maintenant - Date.now() / 1000;
         if (changed) render('battle', { top: false });
         return true;
       }
-      if (!b.fini && !btDone[b.tirage] && !document.querySelector('.modal')) { btDone[b.tirage] = 1; toast(_t('Battle ! Prépare-toi.')); openBattle(b); return true; }
+      if (!b.fini && !btDone[b.tirage]) { btDone[b.tirage] = 1; closeModal(); toast(_t('Battle ! Prépare-toi.')); openBattle(b); return true; }
       if (b.fini && !btDone['f' + b.tirage] && screen !== 'battle') { btDone['f' + b.tirage] = 1; btDone[b.tirage] = 1; toast(b.message); }
     }
     if (d.offre_proprio && offreSeen !== d.offre_proprio.tirage && !document.querySelector('.modal')) {
@@ -818,8 +854,9 @@
         sel.addEventListener('change', function () { act('des', { op: 'position', joueur: +sel.getAttribute('data-pos'), case: +sel.value }, _t('Position corrigée.')); });
       });
     }, 0);
-    var m = modal(_t('<h2>Ordre de jeu</h2><p class="muted" style="font-size:13px">Touche le joueur qui doit jouer maintenant, si l\'appli s\'est décalée par rapport au plateau.</p><div class="list">') + list.map(function (j) {
-      return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.ordre) + '. ' + esc(j.prenom) + '</span><span class="r">' + (j.id === D.tour ? _t('joue maintenant') : '') + '</span></button>';
+    var bk = me().banquier;
+    var m = modal('<h2>' + _t('Ordre de jeu') + '</h2><p class="muted" style="font-size:13px">' + _t('L\'ordre ne change pas : chacun joue à son tour et tout le monde joue le même nombre de tours.') + ' ' + _t('Tour de table n° ') + (D.manche || 1) + '.' + (bk ? ' ' + _t('Banquier : si l\'appli s\'est décalée, touche le joueur qui doit jouer maintenant.') : '') + '</p><div class="list">' + list.map(function (j) {
+      return '<button class="tline" data-p="' + j.id + '"' + (bk ? '' : ' disabled') + '><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.ordre) + '. ' + esc(j.prenom) + '</span><span class="r">' + (j.id === D.tour ? _t('joue maintenant') : esc(j.tours || 0) + ' ' + _t('tour(s)')) + '</span></button>';
     }).join('') + (appli() ? '</div><p class="sec-title">' + _t('Positions des pions') + '</p><p class="muted" style="font-size:13px">' + _t('Si un pion n\'est pas sur la bonne case, corrige-la ici (le banquier pour tous, chacun pour lui).') + '</p><div class="list">' + list.map(function (j) {
       var can = me().banquier || j.moi;
       return '<label class="tline posline"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + '</span><select data-pos="' + j.id + '"' + (can ? '' : ' disabled') + '>' + (D.cases || []).map(function (c) { return '<option value="' + c.i + '"' + (c.i === j.pos ? ' selected' : '') + '>' + esc(c.nom) + '</option>'; }).join('') + '</select></label>';
@@ -839,6 +876,7 @@
       _t('<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ') + esc(me().frais_dossier || 50) + _t(' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>') +
       _t('<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s\'affichent, touche ta réponse : l\'appli dit tout de suite si c\'est juste. Sans réponse à la fin du chrono, c\'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>') +
       _t('<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir : lance alors les dés et joue la case où tu arrives.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>') +
+      _t('<h3>Annuler, ordre de jeu</h3><ul><li>Une erreur ? Touche <b>Annuler</b> : tu peux annuler ta dernière action pendant ton tour (sauf un lancer de dés ou une réponse) ; le banquier peut annuler la dernière action du plateau.</li><li>L\'ordre de jeu ne change pas et chacun joue le même nombre de tours. Quand le banquier termine la partie, on finit d\'abord le tour de table.</li></ul>') +
       _t('<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>') +
       _t('<h3>Groupe complet</h3><ul><li>Tu possèdes toutes les entreprises d\'une couleur : tu encaisses le double des frais sur chacune.</li></ul></div><button class="btn dark full" data-close>Fermer</button>'));
     m.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeModal(); });
@@ -867,6 +905,7 @@
 
   function refresh(force) {
     if (!S.jeton) return Promise.resolve();
+    lastFull = Date.now();
     return api('state').then(function (d) {
       D = d;
       if (d.fin) { stopPoll(); closeModal(); if (screen !== 'end') go('end'); return; }
@@ -892,13 +931,31 @@
       lastSig = sig;
     }).catch(fail);
   }
-  var pollN = 0;
+  /*
+   * 1.11.0 : on lit d'abord le petit fichier de révision du plateau (fichier statique, très rapide) ;
+   * l'état complet n'est demandé que s'il a changé (ou toutes les 15 s). Toute une classe peut jouer sans
+   * surcharger le serveur. Sans ce fichier, on revient à l'ancien rythme (toutes les 3 s).
+   */
+  var pollN = 0, revLast = '', revBusy = false, revFail = 0, lastFull = 0;
   function startPoll() {
     stopPoll();
     poll = setInterval(function () {
       if (document.visibilityState !== 'visible') return;
+      pollN++;
       var fast = (BT && !BT.fini) || (Q && Q.d && ((Q.d.meta || {}).proprio_offre || Q.taken) && !(Q.taken && Q.taken.verdict)) || (D && (D.offre_proprio || (D.battle && !D.battle.fini)));
-      if (fast || ++pollN % 3 === 0) refresh();
+      if (fast) { refresh(); return; }
+      var url = D && D.rev;
+      if (!url || revFail > 3) { if (pollN % 3 === 0) refresh(); return; }
+      if (Date.now() - lastFull > 15000) { refresh(); return; }
+      if (revBusy || pollN % 2) return;
+      revBusy = true;
+      fetch(url + '?t=' + Date.now(), { cache: 'no-store', credentials: 'omit' }).then(function (r) {
+        if (!r.ok) throw new Error('rev');
+        return r.text();
+      }).then(function (t) {
+        revBusy = false; revFail = 0;
+        if (t !== revLast) { revLast = t; refresh(); }
+      }).catch(function () { revBusy = false; revFail++; });
     }, 1000);
   }
   function stopPoll() { clearInterval(poll); poll = null; }
@@ -1027,7 +1084,7 @@
           if (ev.target.closest('[data-x]')) { closeModal(); act('quarantaine', { op: 'entrer' }); }
         });
         break;
-      case 'endturn': stopEnd(); delete S.sortieQ; save(); act('tour', { op: 'fin' }); break;
+      case 'endturn': stopEnd(); delete S.sortieQ; save(); act('tour', { op: 'fin', de: D.tour }); break;
       case 'quit':
         // Double validation : une première fenêtre explique, la seconde confirme.
         var xm = modal(_t('<h2>Quitter le plateau ?</h2><p>Tes titres et tes cartes en main seront retirés de la partie.</p><button class="btn ko full" data-x="ok">Quitter</button><button class="btn full" data-close>Annuler</button>'));
@@ -1072,6 +1129,9 @@
       case 'stopend': stopEnd(); break;
       case 'battle': stopEnd(); delete S.sortieQ; save(); battleSheet(); break;
       case 'roll': rollDice(); break;
+      case 'desmode': act('des', { op: 'mode', mode: b.getAttribute('data-m') }); break;
+      case 'undo': undoSheet(); break;
+      case 'btopen': if (D.battle) openBattle(D.battle); break;
       case 'pickcase': var pc = document.getElementById('pickc'); if (pc) act('des', { op: 'case', case: +pc.value }); break;
       case 'quicksell':
         var qs = D.lancer && D.lancer.case; if (!qs || busy) break; busy = true;
@@ -1120,6 +1180,11 @@
   });
 
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  /* 1.11.0 : pas de zoom (pincer ou toucher deux fois) : sur iPhone, le zoom n'obéit pas toujours au réglage de la page. */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // Toucher deux fois : bloqué par « touch-action: manipulation » (app.css), sans retarder les touches rapides (Battle).
 
   /* ------------------------------------------------------------ Démarrage */
 

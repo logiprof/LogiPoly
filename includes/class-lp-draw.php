@@ -78,6 +78,10 @@ class LP_Draw {
 		$row    = LP_Bank::row( $pick );
 		$chrono = LP_Bank::is_long( $row ) ? (int) $s['chrono_long'] : (int) $s['chrono'];
 		$meta   = array_merge( array( 'deja_vue' => $seen ), (array) $extra );
+		// 1.11.0 : Battle sur une question de calcul (chrono long) : 90 s au lieu de 30 s.
+		if ( 'battle' === $contexte && LP_Bank::is_long( $row ) && isset( $meta['battle']['fin'] ) ) {
+			$meta['battle']['fin'] += 60;
+		}
 
 		if ( in_array( $contexte, array( 'normal', 'quarantaine', 'chance' ), true ) ) {
 			if ( LP_Game::take_effet( $p, 'flux_tendu', $j['id'] ) ) {

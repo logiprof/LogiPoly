@@ -199,7 +199,7 @@ class LP_Admin {
 		if ( $active ) {
 			echo '<form method="post" action="' . esc_url( self::post_url() ) . '" style="display:inline">';
 			wp_nonce_field( 'lp_end_partie' );
-			echo '<input type="hidden" name="action" value="lp_end_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button" onclick="return confirm(\'Terminer la partie ? Les téléphones ne pourront plus tirer de cartes, et chaque plateau reçoit son PDF des questions.\') &amp;&amp; confirm(\'Vraiment terminer ? Cette action ne peut pas être annulée.\')">Terminer la partie</button></form>';
+			echo '<input type="hidden" name="action" value="lp_end_partie"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><button class="button" name="mode" value="tour" onclick="return confirm(\'Terminer la partie à la fin du tour de table ? Chaque plateau finit son tour de table (même nombre de tours pour chacun), puis reçoit son PDF des questions.\')">Terminer à la fin du tour de table</button> <button class="button" name="mode" value="now" onclick="return confirm(\'Terminer tout de suite ? Les joueurs n’auront peut-être pas joué le même nombre de tours.\') &amp;&amp; confirm(\'Vraiment terminer ? Cette action ne peut pas être annulée.\')">Terminer tout de suite</button></form>';
 		}
 		echo ' <a class="button" target="_blank" rel="noopener" href="' . esc_url( self::action_url( 'pdf', array( 'groupe' => $groupe ) ) ) . '">PDF des questions (tous les plateaux)</a>';
 		echo ' <a class="button" href="' . esc_url( self::page_url( 'logipoly-nouvelle', array( 'edit' => $groupe ) ) ) . '">Modifier</a> ' . self::delete_button( $groupe, $g['nom'] );
@@ -300,11 +300,14 @@ class LP_Admin {
 			echo '<label style="margin-right:1.2em"><input type="radio" name="langue" value="' . esc_attr( $k ) . '"' . checked( $langue, $k, false ) . '> <span lang="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</span></label>';
 		}
 		echo '</p><p class="lp-muted" style="margin:.4em 0 0">Appli des joueurs, cartes Chance, cartes Question et PDF de fin de partie dans cette langue. Une question pas encore traduite s’affiche en français. Le plateau et le livret imprimés restent en français.</p></fieldset>';
-		$des = $g ? ( 'appli' === ( $g['des'] ?? '' ) ? 'appli' : 'physiques' ) : 'appli';
+		// 1.11.0 : les joueurs choisissent les dés au début de la partie, une seule fois.
 		echo '<fieldset class="lp-des" style="margin:0 0 1em"><legend><strong>Dés</strong></legend>';
-		echo '<p style="margin:.4em 0"><label><input type="radio" name="des" value="appli"' . checked( $des, 'appli', false ) . '> <strong>Dans l’appli</strong> : le joueur lance les dés sur son téléphone ; l’appli sait où est chaque pion, dit quoi faire sur la case (acheter, Carte Question, payer…) et calcule les frais. Le propriétaire répond sur son propre téléphone.</label></p>';
-		echo '<p style="margin:.4em 0"><label><input type="radio" name="des" value="physiques"' . checked( $des, 'physiques', false ) . '> <strong>Vrais dés</strong> : comme avant, l’appli ne suit pas les pions.</label></p>';
-		echo '<p class="lp-muted" style="margin:.4em 0 0">Dans les deux cas, les pions et les billets restent sur la table, avec le banquier. Pour un plateau entièrement virtuel, choisissez e-logiPOLY.</p></fieldset>';
+		echo '<p style="margin:.4em 0">Au début de la partie, le joueur qui commence (ou le banquier) choisit sur son téléphone : <strong>dés de l’appli</strong> (l’appli sait où est chaque pion, dit quoi faire sur la case et calcule les frais ; le propriétaire répond sur son propre téléphone) ou <strong>vrais dés</strong> (sur la table). Ce choix vaut pour toute la partie.</p>';
+		if ( $g ) {
+			$choix = array_count_values( array_map( function ( $t ) { return (string) $t['des']; }, $tables ?? array() ) );
+			echo '<p class="lp-muted" style="margin:.4em 0 0">Plateaux : ' . esc_html( ( $choix['appli'] ?? 0 ) . ' avec les dés de l’appli, ' . ( $choix['physiques'] ?? 0 ) . ' avec les vrais dés, ' . ( $choix[''] ?? 0 ) . ' pas encore choisi' ) . '.</p>';
+		}
+		echo '</fieldset>';
 		echo '<fieldset style="margin:0 0 1em"><legend><strong>Propositions de réponse (QCM et vrai/faux)</strong></legend>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1"' . checked( $qcm, 1, false ) . '> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="0"' . checked( $qcm, 0, false ) . '> <strong>Masquer</strong> : l’élève répond de vive voix, sans voir les propositions, puis touche « Voir la réponse » ; la table valide Juste ou Faux.</label></p>';
@@ -425,7 +428,7 @@ class LP_Admin {
 		$hours  = lp_duree_h( $_POST['duree'] ?? lp_settings()['expire_h'] );
 		$qcm    = isset( $_POST['qcm'] ) ? ( '0' === (string) $_POST['qcm'] ? 0 : 1 ) : 1;
 		$langue = LP_I18N::clean( wp_unslash( $_POST['langue'] ?? 'fr' ) ); // phpcs:ignore
-		$des    = 'physiques' === ( $_POST['des'] ?? 'appli' ) ? 'physiques' : 'appli'; // phpcs:ignore
+		$des    = ''; // choisi par les joueurs au début de la partie
 		for ( $i = 1; $i <= $tables; $i++ ) {
 			$wpdb->insert(
 				LP_DB::t( 'parties' ),
@@ -467,12 +470,12 @@ class LP_Admin {
 		$qcm     = '0' === (string) ( $_POST['qcm'] ?? '1' ) ? 0 : 1;
 		$langue  = LP_I18N::clean( wp_unslash( $_POST['langue'] ?? LP_I18N::of( $first ) ) ); // phpcs:ignore
 		$hours   = lp_duree_h( $_POST['duree'] ?? 0 );
-		$des     = 'physiques' === ( $_POST['des'] ?? ( $first['des'] ?? 'appli' ) ) ? 'physiques' : 'appli'; // phpcs:ignore
+		$des     = ''; // les nouveaux plateaux : choisi par les joueurs au début
 		$created = strtotime( $first['created'] . ' UTC' );
 		$expires = lp_expires_at( $created, $hours );
 		$reopen  = ! empty( $_POST['rouvrir'] );
 		foreach ( $tables as $p ) {
-			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm, 'langue' => $langue, 'des' => $des );
+			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm, 'langue' => $langue );
 			if ( 'active' === $p['statut'] ) {
 				$data['expires'] = $expires;
 			} elseif ( $reopen ) {
@@ -546,7 +549,17 @@ class LP_Admin {
 		self::check( 'lp_end_partie' );
 		$g = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
 		self::guard( $g );
-		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee', 'expires' => gmdate( 'Y-m-d H:i:s' ) ), array( 'groupe' => $g, 'statut' => 'active' ) );
+		if ( 'tour' === ( $_POST['mode'] ?? '' ) ) {
+			$wait = 0;
+			foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . LP_DB::t( 'parties' ) . " WHERE groupe = %s AND statut = 'active'", $g ) ) as $pid ) { // phpcs:ignore
+				$p = LP_DB::partie( (int) $pid );
+				if ( $p && ! LP_Game::request_end( $p, 0, 'La partie est terminée par l’enseignant.' ) ) {
+					++$wait;
+				}
+			}
+			self::back( 'logipoly', $wait ? $wait . ' plateau(x) finissent leur tour de table ; les autres sont terminés. Chaque plateau reçoit son PDF des questions à la fin.' : 'Partie terminée : le PDF des questions est prêt pour chaque plateau.', array( 'groupe' => $g ) );
+		}
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee', 'fin_tour' => 0, 'expires' => gmdate( 'Y-m-d H:i:s' ) ), array( 'groupe' => $g, 'statut' => 'active' ) );
 		foreach ( (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . LP_DB::t( 'parties' ) . ' WHERE groupe = %s', $g ) ) as $pid ) { // phpcs:ignore
 			$p = LP_DB::partie( (int) $pid );
 			if ( $p ) {

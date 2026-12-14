@@ -239,10 +239,6 @@
   "de": "</span>Erklärung</div><p class=\"expl\" style=\"margin:0\">",
   "it": "</span>Spiegazione</div><p class=\"expl\" style=\"margin:0\">"
  },
- "</span>Question</div><p class=\"qtext\">": {
-  "de": "</span>Frage</div><p class=\"qtext\">",
-  "it": "</span>Domanda</div><p class=\"qtext\">"
- },
  "</span>Réponse</div><p class=\"atext\">": {
   "de": "</span>Antwort</div><p class=\"atext\">",
   "it": "</span>Risposta</div><p class=\"atext\">"
@@ -1050,5 +1046,89 @@
  "Carte Chance": {
   "de": "Chance-Karte",
   "it": "Carta Chance"
+ },
+ "</span>Question</div>": {
+  "de": "</span>Frage</div>",
+  "it": "</span>Domanda</div>"
+ },
+ " choisit les dés pour toute la partie : dés de l'appli ou vrais dés.": {
+  "de": " wählt die Würfel für die ganze Partie: Würfel der App oder echte Würfel.",
+  "it": " sceglie i dadi per tutta la partita: dadi dell’app o dadi veri."
+ },
+ "Annuler : ": {
+  "de": "Rückgängig: ",
+  "it": "Annulla: "
+ },
+ "Annuler la dernière action ?": {
+  "de": "Letzte Aktion rückgängig machen?",
+  "it": "Annullare l’ultima azione?"
+ },
+ "Banquier : si l'appli s'est décalée, touche le joueur qui doit jouer maintenant.": {
+  "de": "Bank: Ist die App verschoben, tippe auf die Person, die jetzt spielen muss.",
+  "it": "Banchiere: se l’app è sfasata, tocca il giocatore che deve giocare adesso."
+ },
+ "Battle en cours : ouvrir la question": {
+  "de": "Battle läuft: Frage öffnen",
+  "it": "Battle in corso: apri la domanda"
+ },
+ "Ce choix vaut pour toute la partie : on ne pourra plus le changer.": {
+  "de": "Diese Wahl gilt für die ganze Partie und kann nicht mehr geändert werden.",
+  "it": "Questa scelta vale per tutta la partita: non si potrà più cambiare."
+ },
+ "Comment lancez-vous les dés ?": {
+  "de": "Wie würfelt ihr?",
+  "it": "Come lanciate i dadi?"
+ },
+ "Dernier tour de table : la partie se termine quand chacun a joué le même nombre de tours.": {
+  "de": "Letzte Runde: Die Partie endet, wenn alle gleich viele Runden gespielt haben.",
+  "it": "Ultimo giro: la partita finisce quando tutti hanno giocato lo stesso numero di turni."
+ },
+ "Dés de l'appli": {
+  "de": "Würfel der App",
+  "it": "Dadi dell’app"
+ },
+ "L'appli lance les dés, sait où est chaque pion et calcule les frais": {
+  "de": "Die App würfelt, weiss, wo jede Figur steht, und berechnet die Gebühren",
+  "it": "L’app lancia i dadi, sa dov’è ogni pedina e calcola le spese"
+ },
+ "L'appli revient à l'état d'avant cette action.": {
+  "de": "Die App kehrt zum Stand vor dieser Aktion zurück.",
+  "it": "L’app torna allo stato prima di questa azione."
+ },
+ "L'ordre ne change pas : chacun joue à son tour et tout le monde joue le même nombre de tours.": {
+  "de": "Die Reihenfolge bleibt gleich: Alle spielen der Reihe nach und gleich viele Runden.",
+  "it": "L’ordine non cambia: ognuno gioca al suo turno e tutti giocano lo stesso numero di turni."
+ },
+ "Non": {
+  "de": "Nein",
+  "it": "No"
+ },
+ "Ordre de jeu": {
+  "de": "Spielreihenfolge",
+  "it": "Ordine di gioco"
+ },
+ "Oui, annuler": {
+  "de": "Ja, rückgängig machen",
+  "it": "Sì, annulla"
+ },
+ "Si des billets ont été échangés, rendez-les.": {
+  "de": "Wurden Banknoten ausgetauscht, gebt sie zurück.",
+  "it": "Se sono state scambiate banconote, restituitele."
+ },
+ "Tour de table n° ": {
+  "de": "Runde Nr. ",
+  "it": "Giro n. "
+ },
+ "Vrais dés, sur la table": {
+  "de": "Echte Würfel, auf dem Tisch",
+  "it": "Dadi veri, sul tavolo"
+ },
+ "tour(s)": {
+  "de": "Runde(n)",
+  "it": "turno/i"
+ },
+ "<h3>Annuler, ordre de jeu</h3><ul><li>Une erreur ? Touche <b>Annuler</b> : tu peux annuler ta dernière action pendant ton tour (sauf un lancer de dés ou une réponse) ; le banquier peut annuler la dernière action du plateau.</li><li>L'ordre de jeu ne change pas et chacun joue le même nombre de tours. Quand le banquier termine la partie, on finit d'abord le tour de table.</li></ul>": {
+  "de": "<h3>Rückgängig, Spielreihenfolge</h3><ul><li>Ein Fehler? Tippe auf <b>Rückgängig</b>: Du kannst deine letzte Aktion während deiner Runde rückgängig machen (ausser einen Würfelwurf oder eine Antwort); die Bank kann die letzte Aktion am Spielbrett rückgängig machen.</li><li>Die Spielreihenfolge ändert sich nicht und alle spielen gleich viele Runden. Beendet die Bank die Partie, wird zuerst die Runde fertig gespielt.</li></ul>",
+  "it": "<h3>Annullare, ordine di gioco</h3><ul><li>Un errore? Tocca <b>Annulla</b>: puoi annullare la tua ultima azione durante il tuo turno (tranne un lancio di dadi o una risposta); il banchiere può annullare l’ultima azione del tabellone.</li><li>L’ordine di gioco non cambia e tutti giocano lo stesso numero di turni. Quando il banchiere termina la partita, si finisce prima il giro.</li></ul>"
  }
 }

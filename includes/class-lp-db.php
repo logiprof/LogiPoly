@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '9';
+	const DB_VERSION = '10';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -64,8 +64,10 @@ class LP_DB {
 			pdf varchar(190) NOT NULL DEFAULT '',
 			qcm tinyint(1) NOT NULL DEFAULT 1,
 			langue char(2) NOT NULL DEFAULT 'fr',
-			des varchar(10) NOT NULL DEFAULT 'physiques',
+			des varchar(10) NOT NULL DEFAULT '',
 			lancer text,
+			fin_tour tinyint(1) NOT NULL DEFAULT 0,
+			prec bigint(20) unsigned NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			KEY code (code),
 			KEY groupe (groupe)
@@ -84,6 +86,7 @@ class LP_DB {
 			q_attente tinyint(1) NOT NULL DEFAULT 0,
 			banquier tinyint(1) NOT NULL DEFAULT 0,
 			pos smallint(6) NOT NULL DEFAULT 0,
+			tours int(11) NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
 			vu datetime DEFAULT NULL,
 			PRIMARY KEY  (id),
@@ -175,6 +178,19 @@ class LP_DB {
 			actif tinyint(1) NOT NULL DEFAULT 1,
 			ordre int(11) NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id)
+			) $c;"
+		);
+		// 1.11.0 : « Annuler la dernière action » (états enregistrés avant chaque action).
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'annuler' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			joueur_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			label varchar(190) NOT NULL DEFAULT '',
+			created datetime NOT NULL,
+			data longtext,
+			PRIMARY KEY  (id),
+			KEY partie (partie_id)
 			) $c;"
 		);
 		// 1.7.0 : plus de banque de questions dans LogiPoly (tables lp_questions et lp_modules) : tout vient de LogiBanque.
@@ -320,6 +336,11 @@ class LP_DB {
 	/**
 	 * Plateau actif par code.
 	 */
+	public static function title( $id ) {
+		global $wpdb;
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'titres' ) . ' WHERE id = %d', (int) $id ), ARRAY_A ); // phpcs:ignore
+	}
+
 	public static function partie_by_code( $code ) {
 		global $wpdb;
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::t( 'parties' ) . ' WHERE code = %s ORDER BY id DESC LIMIT 1', $code ), ARRAY_A ); // phpcs:ignore
@@ -336,8 +357,15 @@ class LP_DB {
 		if ( ! $row ) {
 			return null;
 		}
-		if ( 'active' !== $row['statut'] || strtotime( $row['expires'] . ' UTC' ) < time() ) {
+		if ( 'active' !== $row['statut'] ) {
 			$row['expired'] = true;
+		} elseif ( strtotime( $row['expires'] . ' UTC' ) < time() ) {
+			// 1.11.0 : à la fin du temps, on finit le tour de table en cours (au plus 2 h de plus).
+			if ( ! lp_sans_fin( $row['expires'] ) && strtotime( $row['expires'] . ' UTC' ) > time() - 2 * HOUR_IN_SECONDS && ! LP_Game::round_done( (int) $row['id'] ) ) {
+				$row['dernier_tour'] = true;
+			} else {
+				$row['expired'] = true;
+			}
 		}
 		return $row;
 	}

@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,15 @@ Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanq
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.11.0 =
+* Questions de calcul : l'énoncé complet (texte avec les données, tableau, image) s'affiche aussi pendant un Battle ; un titre comme « M101 - Mathématiques - Ex4 » passe en petit au-dessus. Battle sur une question de calcul : 90 s.
+* Battle plus fiable : la question s'ouvre même si une fenêtre est ouverte, un bouton « Battle en cours » permet d'y revenir, et une réponse n'attend plus la fin d'une autre action.
+* Annuler : le joueur annule sa dernière action pendant son tour (fin de tour, carte Chance, code, case choisie…) ; le banquier annule la dernière action du plateau, aussi un lancer de dés ou une réponse (le joueur ne peut pas : il relancerait ou répondrait en connaissant la réponse). Un Battle ne s'annule pas.
+* Ordre fixe et même nombre de tours : « Fin de mon tour » envoyé deux fois ne saute plus personne, seul le joueur dont c'est le tour (ou le banquier) finit le tour, l'ordre ne change plus après le début, seul le banquier peut donner la main à un autre joueur. Compteur de tours par joueur. « Terminer la partie » (banquier, enseignant ou fin du temps) attend la fin du tour de table.
+* Dés : choisis une seule fois au début de la partie, sur le téléphone du joueur qui commence (ou du banquier) ; ensuite verrouillés. Le réglage « Dés » disparaît de « Nouvelle partie ».
+* Plus rapide quand toute la classe joue : les téléphones lisent un petit fichier de révision (uploads/logipoly-rev/) et ne demandent l'état complet que s'il a changé. Écran de chargement immédiat.
+* Plus de zoom (pincer ou toucher deux fois).
 
 = 1.10.0 =
 * Dés dans l'appli (réglage « Dés » de chaque partie : « Dans l'appli » par défaut pour les nouvelles parties ; « Vrais dés » garde l'ancien fonctionnement, et les parties déjà créées restent avec les vrais dés). Le joueur dont c'est le tour touche « Lancer les dés » : les dés roulent à l'écran, l'appli dit sur quelle case poser son pion et ce qu'il y a à faire (acheter, Carte Question avec les frais calculés, carte Chance, taxe, Battle, quarantaine, Stockage temporaire, Livraison express). Passage par GO signalé (+200 $ par le banquier). Double 6 au premier lancer : on rejoue. L'appli sait en tout temps où est chaque pion ; « Ordre de jeu » permet de corriger une position (le banquier pour tous, chacun pour lui).

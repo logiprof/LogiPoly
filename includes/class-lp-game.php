@@ -72,6 +72,8 @@ class LP_Game {
 				'couleur'   => $couleur,
 				'jeton'     => self::new_jeton(),
 				'banquier'  => $banquier ? 1 : 0,
+				// Un joueur qui arrive en cours de partie démarre au niveau du joueur le plus en retard.
+				'tours'     => $all ? min( array_map( 'intval', array_column( $all, 'tours' ) ) ) : 0,
 				'created'   => gmdate( 'Y-m-d H:i:s' ),
 				'vu'        => gmdate( 'Y-m-d H:i:s' ),
 			)
@@ -185,9 +187,15 @@ class LP_Game {
 			}
 		}
 		$next = null;
+		// 1.11.0 : chaque fin de tour compte ; un tour passé (Stockage temporaire) compte aussi.
+		$from = $all[ $i ] ?? null;
+		if ( $from && (int) $from['id'] === (int) $from_id ) {
+			$wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'joueurs' ) . ' SET tours = tours + 1 WHERE id = %d', (int) $from_id ) ); // phpcs:ignore
+		}
 		for ( $step = 1; $step <= $n * 2; $step++ ) {
 			$j = $all[ ( $i + $step ) % $n ];
 			if ( (int) $j['sauter'] > 0 && $n > 1 ) {
+				$wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'joueurs' ) . ' SET tours = tours + 1 WHERE id = %d', (int) $j['id'] ) ); // phpcs:ignore
 				$wpdb->update( LP_DB::t( 'joueurs' ), array( 'sauter' => (int) $j['sauter'] - 1 ), array( 'id' => $j['id'] ) );
 				$all[ ( $i + $step ) % $n ]['sauter'] = (int) $j['sauter'] - 1;
 				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s passe son tour.', $j['prenom'] ) );
@@ -199,7 +207,13 @@ class LP_Game {
 		if ( ! $next ) {
 			$next = $all[ ( $i + 1 ) % $n ];
 		}
-		$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => (int) $next['id'], 'lancer' => '' ), array( 'id' => $p['id'] ) );
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => (int) $next['id'], 'lancer' => '', 'prec' => (int) $from_id ), array( 'id' => $p['id'] ) );
+		// Fin de partie demandée : elle se termine quand le tour de table est complet.
+		$fresh = LP_DB::partie( (int) $p['id'] );
+		if ( $fresh && ( (int) $fresh['fin_tour'] || ! empty( $fresh['dernier_tour'] ) ) && self::round_done( (int) $p['id'] ) ) {
+			self::finish( $fresh, LP_I18N::t( 'Le tour de table est terminé : la partie est finie.' ) );
+			return $next;
+		}
 		if ( (int) $next['q_attente'] ) {
 			$wpdb->update( LP_DB::t( 'joueurs' ), array( 'q_attente' => 0 ), array( 'id' => $next['id'] ) );
 		}
@@ -218,6 +232,45 @@ class LP_Game {
 			LP_DB::log( $p['id'], $next['id'], LP_I18N::f( 'Fin du Black Friday de %s.', $next['prenom'] ) );
 		}
 		return $next;
+	}
+
+	/** Tous les joueurs ont-ils joué le même nombre de tours ? */
+	public static function round_done( $pid ) {
+		$t = array_map( 'intval', array_column( self::joueurs( $pid ), 'tours' ) );
+		/** e-logiPOLY répond pour ses plateaux virtuels. */
+		return (bool) apply_filters( 'logipoly_round_done', ! $t || max( $t ) === min( $t ), (int) $pid );
+	}
+
+	/** Nombre de tours de table complets (le plus petit nombre de tours joués). */
+	public static function rounds( $pid ) {
+		$t = array_map( 'intval', array_column( self::joueurs( $pid ), 'tours' ) );
+		return $t ? min( $t ) : 0;
+	}
+
+	/**
+	 * Terminer : tout de suite si le tour de table est complet, sinon à la fin du tour de table.
+	 *
+	 * @return bool true si la partie est terminée maintenant.
+	 */
+	public static function request_end( $p, $who_id, $label ) {
+		global $wpdb;
+		if ( self::round_done( (int) $p['id'] ) ) {
+			self::finish( $p, $label );
+			return true;
+		}
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'fin_tour' => 1 ), array( 'id' => (int) $p['id'] ) );
+		LP_DB::log( $p['id'], $who_id, LP_I18N::t( 'Dernier tour de table : la partie se termine quand chacun a joué le même nombre de tours.' ) );
+		return false;
+	}
+
+	public static function finish( $p, $label ) {
+		global $wpdb;
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'statut' => 'terminee', 'fin_tour' => 0, 'expires' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $p['id'] ) );
+		LP_DB::log( $p['id'], 0, $label );
+		$p = LP_DB::partie( (int) $p['id'] );
+		if ( $p && class_exists( 'LP_Pdf' ) ) {
+			LP_Pdf::file_url( $p );
+		}
 	}
 
 	/* -------------------------------------------------------------- Effets */
