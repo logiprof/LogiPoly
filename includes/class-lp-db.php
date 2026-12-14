@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '11';
+	const DB_VERSION = '12';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -190,6 +190,19 @@ class LP_DB {
 			label varchar(190) NOT NULL DEFAULT '',
 			created datetime NOT NULL,
 			data longtext,
+			PRIMARY KEY  (id),
+			KEY partie (partie_id)
+			) $c;"
+		);
+		// 1.13.0 : argent estimé (vue du banquier).
+		dbDelta(
+			'CREATE TABLE ' . self::t( 'compte' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			partie_id bigint(20) unsigned NOT NULL,
+			joueur_id bigint(20) unsigned NOT NULL,
+			montant int(11) NOT NULL DEFAULT 0,
+			motif varchar(190) NOT NULL DEFAULT '',
+			created datetime NOT NULL,
 			PRIMARY KEY  (id),
 			KEY partie (partie_id)
 			) $c;"

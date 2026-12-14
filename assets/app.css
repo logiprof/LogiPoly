@@ -319,3 +319,26 @@ input,select,textarea{font-size:16px}
 .color i{width:20px;height:20px}
 .card,.join{min-width:0}
 html,body{overflow-x:hidden}
+/* 1.13.0 : achat avec question, joueurs et titres, argent estimé */
+.buybox{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:12px;border-radius:12px;background:#E7F3F4}
+.buybox p{margin:0}
+.buybox ul{margin:0;padding-left:18px;font-size:14px}
+.pcard{background:#fff;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pcard header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pcard header i{width:14px;height:14px;border-radius:50%;flex:none}
+.pcard header b{font-size:16px}
+.pcard .pc-n{margin-left:auto;font-size:12px;color:#5A606A}
+.pcard .list{gap:6px}
+.pcard .tline{background:#F3F1EC}
+.tline.st .n small{display:block;font-weight:400;font-size:11.5px;color:#5A606A}
+.pmoney{display:flex;align-items:center;gap:10px;background:#FFF8CC;border-radius:10px;padding:8px 10px}
+.pmoney span{font-size:13px;color:#4A4F57}
+.pmoney b{font-size:18px;margin-right:auto}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:13px}
+.mvts summary{cursor:pointer;font-weight:600;font-size:13px;color:#0B5F67}
+.mvts div{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid #EEE}
+.mvts .neg{color:#B3261E}.mvts .pos{color:#2E7D4F}
+.amount{display:flex;align-items:center;gap:8px;font-weight:600}
+.amount span{flex:1}
+.amount input{width:130px;font:600 18px Inter,sans-serif;text-align:right;padding:8px 10px;border:2px solid #C9CDD3;border-radius:10px}
+.buybox .btn.teal{background:#0E7C86;color:#fff;border-color:#0E7C86;font-weight:700}

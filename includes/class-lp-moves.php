@@ -74,6 +74,7 @@ class LP_Moves {
 		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s lance %2$d et %3$d : %4$d cases, jusqu\'à %5$s.', $j['prenom'], $d[0], $d[1], $sum, LP_Board::get( $to )['nom'] ) );
 		if ( $go ) {
 			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s passe par GO : le banquier lui verse 200 $.', $j['prenom'] ) );
+			LP_Compte::pay( $p['id'], 0, $j['id'], 200, LP_I18N::t( 'Passage par GO' ) );
 		}
 		$e = array(
 			'j'       => (int) $j['id'],
@@ -116,7 +117,7 @@ class LP_Moves {
 				$info['prix']  = (int) $c['prix'];
 				if ( ! $owner ) {
 					$info['action'] = 'acheter';
-					$info['msg']    = LP_I18N::f( '%1$s est libre : achète-la au banquier pour %2$d $. Sinon, elle part aux enchères.', $c['nom'], $c['prix'] );
+					$info['msg']    = 'service' === $c['kind'] ? LP_I18N::f( '%1$s est libre : achète-la au banquier pour %2$d $. Sinon, elle part aux enchères.', $c['nom'], $c['prix'] ) : LP_I18N::f( '%1$s est libre. Pour l\'acheter, réponds à une question : juste, moitié prix (%2$d $) ; faux, prix plein (%3$d $). Sinon, elle part aux enchères.', $c['nom'], (int) floor( $c['prix'] / 2 ), $c['prix'] );
 					break;
 				}
 				$oj = LP_Game::joueur( (int) $owner['joueur_id'] );
@@ -137,6 +138,7 @@ class LP_Moves {
 				$frais = self::frais( $p, (int) $c['titre'], (int) $owner['joueur_id'] );
 				$info['frais'] = $frais;
 				if ( 'service' === $c['kind'] ) {
+					LP_Compte::pay( $p['id'], $j['id'], (int) $owner['joueur_id'], $frais, $c['nom'] );
 					$info['action'] = 'payer';
 					$info['msg']    = LP_I18N::f( 'Service de %1$s : verse-lui %2$d $.', $info['owner']['prenom'], $frais );
 				} else {
@@ -151,6 +153,7 @@ class LP_Moves {
 			case 'taxe':
 				$info['action']  = 'taxe';
 				$info['montant'] = (int) $c['montant'];
+				LP_Compte::pay( $p['id'], $j['id'], 0, (int) $c['montant'], $c['nom'] );
 				$info['msg']     = LP_I18N::f( '%1$s : verse %2$d $ à la banque.', $c['nom'], $c['montant'] );
 				break;
 			case 'battle':
@@ -261,6 +264,7 @@ class LP_Moves {
 				$to  = ( $raw % LP_Board::N + LP_Board::N ) % LP_Board::N;
 				if ( $raw >= LP_Board::N ) {
 					LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s passe par GO : le banquier lui verse 200 $.', $j['prenom'] ) );
+					LP_Compte::pay( $p['id'], 0, $j['id'], 200, LP_I18N::t( 'Passage par GO' ) );
 					$msg = LP_I18N::t( 'Tu passes par GO : le banquier te verse 200 $.' ) . ' ';
 				}
 				break;
@@ -268,6 +272,7 @@ class LP_Moves {
 				$to = (int) $mv[1];
 				if ( ! empty( $mv[2] ) ) {
 					LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s passe par GO : le banquier lui verse 200 $.', $j['prenom'] ) );
+					LP_Compte::pay( $p['id'], 0, $j['id'], 200, LP_I18N::t( 'Passage par GO' ) );
 					$msg = LP_I18N::t( 'Tu passes par GO : le banquier te verse 200 $.' ) . ' ';
 				}
 				break;
@@ -344,6 +349,7 @@ class LP_Moves {
 		$msg  = '';
 		if ( $i <= $from ) {
 			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s passe par GO : le banquier lui verse 200 $.', $j['prenom'] ) );
+			LP_Compte::pay( $p['id'], 0, $j['id'], 200, LP_I18N::t( 'Passage par GO' ) );
 			$msg = LP_I18N::t( 'Tu passes par GO : le banquier te verse 200 $.' ) . ' ';
 		}
 		self::set_pos( $j['id'], $i );

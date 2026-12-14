@@ -554,7 +554,7 @@ class LP_Admin {
 		}
 		$ids = implode( ',', array_map( 'intval', wp_list_pluck( $rows, 'id' ) ) );
 		do_action( 'logipoly_partie_deleted', $g, array_map( 'intval', wp_list_pluck( $rows, 'id' ) ) );
-		foreach ( array( 'joueurs', 'tirages', 'main', 'possessions', 'journal' ) as $t ) {
+		foreach ( array( 'joueurs', 'tirages', 'main', 'possessions', 'journal', 'compte', 'annuler' ) as $t ) {
 			$wpdb->query( 'DELETE FROM ' . LP_DB::t( $t ) . " WHERE partie_id IN ($ids)" ); // phpcs:ignore
 		}
 		$wpdb->query( 'DELETE FROM ' . LP_DB::t( 'parties' ) . " WHERE id IN ($ids)" ); // phpcs:ignore
@@ -1209,7 +1209,8 @@ class LP_Admin {
 				'<strong>Case Chance</strong> : « Carte Chance ». Une carte ne ressort qu’une fois le paquet épuisé, au maximum 2 fois par partie. Les cartes à activer restent dans le téléphone du joueur, qui peut les céder.',
 				'<strong>Zone quarantaine</strong> : le bouton Quarantaine met le joueur en quarantaine ; à son tour suivant, une question lui permet de sortir.',
 				'<strong>Banquier</strong> : à l’inscription, un joueur coche « Je suis le banquier ». On peut le changer en cours de partie : le banquier touche « Passer la banque à un autre joueur » (écran Banque), ou vous choisissez le banquier de chaque plateau dans les résultats de la partie (colonne Banquier). Il joue aussi. Son bouton « Banque » lui sert à vendre les titres (au prix ou après enchères), hypothéquer, lever une hypothèque (valeur + frais de dossier, voir Réglages) et reprendre un titre en cas de faillite.',
-				'<strong>Achat d’une entreprise</strong> : le banquier vend le titre au joueur dans l’appli ; il s’affiche chez le joueur avec ses frais, doublés quand le groupe est complet. Les joueurs se cèdent eux-mêmes leurs titres.',
+				'<strong>Achat d’une entreprise</strong> (1.13) : le joueur touche « J’achète » (ou « Acheter une entreprise » avec les vrais dés) et répond à une question. Juste : moitié prix ; faux : prix plein. L’appli lui ajoute le titre ; il donne l’argent au banquier. S’il n’achète pas, le banquier fait les enchères (sans question) et vend au gagnant pour le montant de son enchère. Les services s’achètent au banquier, au prix plein. Les joueurs se cèdent eux-mêmes leurs titres.',
+				'<strong>Joueurs et titres</strong> (1.13) : chaque joueur voit les titres de tous les joueurs. Le banquier voit en plus l’argent estimé de chacun (ce que l’appli voit passer : achats, frais, Battle, hypothèques, cartes Chance simples ; GO et taxes avec les dés de l’appli) et le corrige après avoir compté les billets. En fin de partie, cette estimation préremplit la saisie de l’argent.',
 			),
 			'Après la partie' => array(
 				'Mes parties › Résultats : réussite par plateau, questions ratées et export CSV.',

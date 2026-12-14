@@ -241,6 +241,9 @@ class LP_Draw {
 			);
 		}
 		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s tire la carte Chance « %s ».', $j['prenom'], LP_I18N::card( $c )['titre'] ) );
+		if ( 'code' !== $type ) {
+			LP_Compte::chance( $p, $j, $c ); // argent estimé (vue du banquier)
+		}
 		$out           = LP_Game::card_public( $c );
 		$out['tirage'] = $tid;
 		$out['nb_questions'] = self::nb_questions( $p, $c['action'] );

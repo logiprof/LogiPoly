@@ -15,10 +15,6 @@
   "de": " $ Gebühren)</small></button>",
   "it": " $ di spese)</small></button>"
  },
- " $</b> (ou le montant de l'enchère). À quel joueur ?</p><div class=\"list\">": {
-  "de": " $</b> (oder der gebotene Betrag). An wen?</p><div class=\"list\">",
-  "it": " $</b> (o l’importo dell’offerta). A quale giocatore?</p><div class=\"list\">"
- },
  " $</b></div><div><span>Groupe complet</span><b>": {
   "de": " $</b></div><div><span>Ganze Gruppe</span><b>",
   "it": " $</b></div><div><span>Gruppo completo</span><b>"
@@ -206,10 +202,6 @@
  "</div><p class=\"sec-title\">Banquier</p><div class=\"list\"><button class=\"tline\" data-a=\"setbank\"><span class=\"bar\" style=\"background:#FFE500\"></span><span class=\"n\">": {
   "de": "</div><p class=\"sec-title\">Bank</p><div class=\"list\"><button class=\"tline\" data-a=\"setbank\"><span class=\"bar\" style=\"background:#FFE500\"></span><span class=\"n\">",
   "it": "</div><p class=\"sec-title\">Banchiere</p><div class=\"list\"><button class=\"tline\" data-a=\"setbank\"><span class=\"bar\" style=\"background:#FFE500\"></span><span class=\"n\">"
- },
- "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Prix d'achat : <b>": {
-  "de": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Kaufpreis: <b>",
-  "it": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Prezzo d’acquisto: <b>"
  },
  "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Propriétaire : <b>": {
   "de": "</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Besitzer/in: <b>",
@@ -815,10 +807,6 @@
   "de": "<h3>Quarantänezone</h3><ul><li>Tippe auf <b>Quarantäne</b>, wenn du dort ankommst. Beantworte in deiner nächsten Runde eine Frage richtig, um herauszukommen: Dann würfelst du und spielst das Feld, auf dem du landest.</li><li>Nach 2 Fehlversuchen kannst du 200 $ bezahlen. Die Quarantäne dauert höchstens 3 Runden.</li></ul>",
   "it": "<h3>Zona quarantena</h3><ul><li>Tocca <b>Quarantena</b> quando ci arrivi. Al tuo turno seguente, rispondi giusto a una domanda per uscire: poi lancia i dadi e gioca la casella dove arrivi.</li><li>Dopo 2 fallimenti puoi pagare 200 $. La quarantena dura al massimo 3 turni.</li></ul>"
  },
- "<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S'il a juste, tu paies les frais ; s'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>": {
-  "de": "<h3>In deiner Runde</h3><ul><li>Würfle und rücke deine Spielfigur auf dem Spielbrett vor.</li><li>Freies Unternehmen: Kauf es bei der Bank. Sie fügt es unter «Meine Besitzkarten» hinzu und gibt dir die Karte. Wenn du ablehnst, wird es versteigert.</li><li>Unternehmen der Konkurrenz: Tippe auf <b>Fragekarte</b>. Richtige Antwort: Du zahlst nichts, und die App gibt an die nächste Person weiter. Falsche: Du zahlst die Gebühren der Besitzkarte.</li><li>Die Besitzerin oder der Besitzer darf an deiner Stelle antworten: Tippe auf «Besitzer/in antwortet» und gib das Handy weiter. Richtig: Du zahlst die Gebühren; falsch: Du erhältst 100 $.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>.</li><li>Battle-Feld: Tippe auf <b>Battle</b>, wähle den Betrag und deinen Gegner. Nach 3-2-1 erscheint die Frage auf euren beiden Handys: Wer zuerst die richtige Antwort antippt, gewinnt.</li><li>Beende mit <b>Runde beenden</b>.</li></ul>",
-  "it": "<h3>Al tuo turno</h3><ul><li>Lancia i dadi e fai avanzare la tua pedina sul tabellone.</li><li>Azienda libera: comprala dal banchiere. La aggiunge in «I miei titoli» e ti dà la carta. Se rifiuti, va all’asta.</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Risposta giusta: non paghi niente e l’app passa al giocatore seguente. Sbagliata: paghi le spese del titolo.</li><li>Il proprietario può rispondere al tuo posto: tocca «Risponde il proprietario» e passagli il telefono. Se ha giusto, paghi le spese; se sbaglia, ti versa 100 $.</li><li>Casella Chance: tocca <b>Carta Chance</b>.</li><li>Casella Battle: tocca <b>Battle</b>, scegli l’importo e il tuo avversario. Dopo 3-2-1 la domanda appare sui vostri due telefoni: vince chi tocca per primo la risposta giusta.</li><li>Termina con <b>Fine del mio turno</b>.</li></ul>"
- },
  " J'ai compris : je lance les dés</button>": {
   "de": " Verstanden: Ich würfle</button>",
   "it": " Ho capito: lancio i dadi</button>"
@@ -1035,10 +1023,6 @@
   "de": " würfelt",
   "it": " fa"
  },
- "<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : achète-la au banquier, qui voit ta case sur son téléphone. Si tu refuses, elle part aux enchères.</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>": {
-  "de": "<h3>Du bist dran</h3><ul><li>Tippe auf <b>Würfeln</b>: Die App würfelt und sagt dir, auf welches Feld du deine Figur stellst. Doppel-6 beim ersten Wurf: Du bist nochmals dran.</li><li>Freies Unternehmen: Kaufe es bei der Bank, die dein Feld auf ihrem Handy sieht. Lehnst du ab, wird es versteigert.</li><li>Unternehmen einer Konkurrentin oder eines Konkurrenten: Tippe auf <b>Fragekarte</b>. Die Besitzerin oder der Besitzer hat einige Sekunden, um auf dem eigenen Handy an deiner Stelle zu antworten. Die App berechnet die Gebühren.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>. Versetzt dich die Karte, sagt dir die App, wohin du deine Figur stellst.</li><li>Battle-Feld: Tippe auf <b>Battle</b>. Nach 3-2-1 erscheint die Frage auf euren beiden Handys: Wer zuerst die richtige Antwort antippt, gewinnt.</li><li>Beende mit <b>Runde beenden</b>. Steht eine Figur auf dem falschen Feld? Korrigiere es unter «Spielreihenfolge».</li></ul>",
-  "it": "<h3>Al tuo turno</h3><ul><li>Tocca <b>Lancia i dadi</b>: l’app lancia i dadi e ti dice su quale casella mettere la pedina. Doppio 6 al primo lancio: rigiochi.</li><li>Azienda libera: comprala dal banchiere, che vede la tua casella sul suo telefono. Se rifiuti, va all’asta.</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Il proprietario ha qualche secondo per rispondere al tuo posto sul proprio telefono. L’app calcola le spese.</li><li>Casella Chance: tocca <b>Carta Chance</b>. Se la carta ti sposta, l’app ti dice dove mettere la pedina.</li><li>Casella Battle: tocca <b>Battle</b>. Dopo 3-2-1 la domanda appare sui vostri due telefoni: vince chi tocca per primo la risposta giusta.</li><li>Termina con <b>Fine del mio turno</b>. Una pedina non è sulla casella giusta? Correggila in «Ordine di gioco».</li></ul>"
- },
  "Carte Chance": {
   "de": "Chance-Karte",
   "it": "Carta Chance"
@@ -1194,5 +1178,145 @@
  "<button class=\"btn full\" data-a=\"setbank\">Passer la banque à un autre joueur</button>": {
   "de": "<button class=\"btn full\" data-a=\"setbank\">Die Bank an jemand anderen übergeben</button>",
   "it": "<button class=\"btn full\" data-a=\"setbank\">Passa la banca a un altro giocatore</button>"
+ },
+ "<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : pour l'acheter, touche <b>Acheter une entreprise</b>, choisis-la et réponds à une question. Juste : moitié prix ; faux : prix plein. Donne l'argent au banquier. Si tu ne l'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S'il a juste, tu paies les frais ; s'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>": {
+  "de": "<h3>In deiner Runde</h3><ul><li>Würfle und rücke deine Spielfigur auf dem Spielbrett vor.</li><li>Freies Unternehmen: Um es zu kaufen, tippe auf <b>Unternehmen kaufen</b>, wähle es und beantworte eine Frage. Richtig: halber Preis; falsch: voller Preis. Gib das Geld der Bank. Kaufst du es nicht, wird es versteigert (ohne Frage).</li><li>Unternehmen der Konkurrenz: Tippe auf <b>Fragekarte</b>. Richtige Antwort: Du zahlst nichts, und die App gibt an die nächste Person weiter. Falsche: Du zahlst die Gebühren der Besitzkarte.</li><li>Die Besitzerin oder der Besitzer darf an deiner Stelle antworten: Tippe auf «Besitzer/in antwortet» und gib das Handy weiter. Richtig: Du zahlst die Gebühren; falsch: Du erhältst 100 $.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>.</li><li>Battle-Feld: Tippe auf <b>Battle</b>, wähle den Betrag und deinen Gegner. Nach 3-2-1 erscheint die Frage auf euren beiden Handys: Wer zuerst die richtige Antwort antippt, gewinnt.</li><li>Beende mit <b>Runde beenden</b>.</li></ul>",
+  "it": "<h3>Al tuo turno</h3><ul><li>Lancia i dadi e fai avanzare la tua pedina sul tabellone.</li><li>Azienda libera: per comprarla, tocca <b>Compra un’azienda</b>, sceglila e rispondi a una domanda. Giusta: metà prezzo; sbagliata: prezzo pieno. Dai il denaro al banchiere. Se non la compri, va all’asta (senza domanda).</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Risposta giusta: non paghi niente e l’app passa al giocatore seguente. Sbagliata: paghi le spese del titolo.</li><li>Il proprietario può rispondere al tuo posto: tocca «Risponde il proprietario» e passagli il telefono. Se ha giusto, paghi le spese; se sbaglia, ti versa 100 $.</li><li>Casella Chance: tocca <b>Carta Chance</b>.</li><li>Casella Battle: tocca <b>Battle</b>, scegli l’importo e il tuo avversario. Dopo 3-2-1 la domanda appare sui vostri due telefoni: vince chi tocca per primo la risposta giusta.</li><li>Termina con <b>Fine del mio turno</b>.</li></ul>"
+ },
+ "<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : pour l'acheter, touche <b>J'achète</b> et réponds à une question. Juste : moitié prix ; faux : prix plein. L'appli te l'ajoute ; donne l'argent au banquier. Si tu ne l'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>": {
+  "de": "<h3>Du bist dran</h3><ul><li>Tippe auf <b>Würfeln</b>: Die App würfelt und sagt dir, auf welches Feld du deine Figur stellst. Doppel-6 beim ersten Wurf: Du bist nochmals dran.</li><li>Freies Unternehmen: Um es zu kaufen, tippe auf <b>Ich kaufe</b> und beantworte eine Frage. Richtig: halber Preis; falsch: voller Preis. Die App fügt es dir hinzu; gib das Geld der Bank. Kaufst du es nicht, wird es versteigert (ohne Frage).</li><li>Unternehmen einer Konkurrentin oder eines Konkurrenten: Tippe auf <b>Fragekarte</b>. Die Besitzerin oder der Besitzer hat einige Sekunden, um auf dem eigenen Handy an deiner Stelle zu antworten. Die App berechnet die Gebühren.</li><li>Chance-Feld: Tippe auf <b>Chance-Karte</b>. Versetzt dich die Karte, sagt dir die App, wohin du deine Figur stellst.</li><li>Battle-Feld: Tippe auf <b>Battle</b>. Nach 3-2-1 erscheint die Frage auf euren beiden Handys: Wer zuerst die richtige Antwort antippt, gewinnt.</li><li>Beende mit <b>Runde beenden</b>. Steht eine Figur auf dem falschen Feld? Korrigiere es unter «Spielreihenfolge».</li></ul>",
+  "it": "<h3>Al tuo turno</h3><ul><li>Tocca <b>Lancia i dadi</b>: l’app lancia i dadi e ti dice su quale casella mettere la pedina. Doppio 6 al primo lancio: rigiochi.</li><li>Azienda libera: per comprarla, tocca <b>Compro</b> e rispondi a una domanda. Giusta: metà prezzo; sbagliata: prezzo pieno. L’app te la aggiunge; dai il denaro al banchiere. Se non la compri, va all’asta (senza domanda).</li><li>Azienda di un concorrente: tocca <b>Carta Domanda</b>. Il proprietario ha qualche secondo per rispondere al tuo posto sul proprio telefono. L’app calcola le spese.</li><li>Casella Chance: tocca <b>Carta Chance</b>. Se la carta ti sposta, l’app ti dice dove mettere la pedina.</li><li>Casella Battle: tocca <b>Battle</b>. Dopo 3-2-1 la domanda appare sui vostri due telefoni: vince chi tocca per primo la risposta giusta.</li><li>Termina con <b>Fine del mio turno</b>. Una pedina non è sulla casella giusta? Correggila in «Ordine di gioco».</li></ul>"
+ },
+ " entreprise": {
+  "de": " Unternehmen",
+  "it": " azienda"
+ },
+ " entreprises": {
+  "de": " Unternehmen",
+  "it": " aziende"
+ },
+ " service": {
+  "de": " Dienst",
+  "it": " servizio"
+ },
+ " services": {
+  "de": " Dienste",
+  "it": " servizi"
+ },
+ "</button><span class=\"t\">Joueurs et titres</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">": {
+  "de": "</button><span class=\"t\">Spieler und Titel</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">",
+  "it": "</button><span class=\"t\">Giocatori e titoli</span><span class=\"qsp\" aria-hidden=\"true\"></span></div><div style=\"height:12px\"></div><div class=\"sheet\">"
+ },
+ "</span><span><b>Acheter une entreprise</b><span>Entreprise libre : question pour la moitié prix</span></span></button>": {
+  "de": "</span><span><b>Unternehmen kaufen</b><span>Freies Unternehmen: Frage für den halben Preis</span></span></button>",
+  "it": "</span><span><b>Compra un’azienda</b><span>Azienda libera: domanda per la metà prezzo</span></span></button>"
+ },
+ "<h2>Sur quelle entreprise es-tu ?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Tu réponds à une question : juste, tu l'achètes à moitié prix ; faux, au prix plein.</p>": {
+  "de": "<h2>Auf welchem Unternehmen stehst du?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Du beantwortest eine Frage: richtig, du kaufst es zum halben Preis; falsch, zum vollen Preis.</p>",
+  "it": "<h2>Su quale azienda sei?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Rispondi a una domanda: giusta, la compri a metà prezzo; sbagliata, a prezzo pieno.</p>"
+ },
+ "<p class=\"muted\" style=\"margin:4px 0 0;font-size:13px\">Aucun titre pour l'instant.</p>": {
+  "de": "<p class=\"muted\" style=\"margin:4px 0 0;font-size:13px\">Noch keine Titel.</p>",
+  "it": "<p class=\"muted\" style=\"margin:4px 0 0;font-size:13px\">Ancora nessun titolo.</p>"
+ },
+ "<span class=\"bk\">banquier</span>": {
+  "de": "<span class=\"bk\">Bank</span>",
+  "it": "<span class=\"bk\">banchiere</span>"
+ },
+ "Achat · ": {
+  "de": "Kauf · ",
+  "it": "Acquisto · "
+ },
+ "Argent corrigé.": {
+  "de": "Geld korrigiert.",
+  "it": "Denaro corretto."
+ },
+ "Argent de ": {
+  "de": "Geld von ",
+  "it": "Denaro di "
+ },
+ "Argent estimé": {
+  "de": "Geschätztes Geld",
+  "it": "Denaro stimato"
+ },
+ "Argent estimé : l'appli compte ce qu'elle voit passer (achats, frais, Battle, hypothèques, cartes Chance simples ; GO et taxes avec les dés de l'appli). Les billets restent la référence : corrige si besoin.": {
+  "de": "Geschätztes Geld: Die App zählt, was sie mitbekommt (Käufe, Gebühren, Battle, Hypotheken, einfache Chance-Karten; GO und Abgaben mit den Würfeln der App). Massgebend bleiben die Noten: Korrigiere bei Bedarf.",
+  "it": "Denaro stimato: l’app conta ciò che vede passare (acquisti, spese, Battle, ipoteche, carte Chance semplici; VIA e tasse con i dadi dell’app). Le banconote restano il riferimento: correggi se serve."
+ },
+ "Compte ses billets et tape le total. L'appli repart de ce montant.": {
+  "de": "Zähle die Noten und tippe das Total ein. Die App rechnet ab diesem Betrag weiter.",
+  "it": "Conta le sue banconote e inserisci il totale. L’app riparte da questo importo."
+ },
+ "Corriger": {
+  "de": "Korrigieren",
+  "it": "Correggi"
+ },
+ "Derniers mouvements": {
+  "de": "Letzte Bewegungen",
+  "it": "Ultimi movimenti"
+ },
+ "Enregistrer": {
+  "de": "Speichern",
+  "it": "Salva"
+ },
+ "J'achète : Carte Question": {
+  "de": "Ich kaufe: Fragekarte",
+  "it": "Compro: Carta Domanda"
+ },
+ "Je n'achète pas : enchères": {
+  "de": "Ich kaufe nicht: Versteigerung",
+  "it": "Non compro: asta"
+ },
+ "Joueurs et titres": {
+  "de": "Spieler und Titel",
+  "it": "Giocatori e titoli"
+ },
+ "Joueurs, titres et argent estimé": {
+  "de": "Spieler, Titel und geschätztes Geld",
+  "it": "Giocatori, titoli e denaro stimato"
+ },
+ "Le banquier met l'entreprise aux enchères. Pas de question : le gagnant paie son enchère.": {
+  "de": "Die Bank versteigert das Unternehmen. Keine Frage: Wer gewinnt, zahlt sein Gebot.",
+  "it": "Il banchiere mette l’azienda all’asta. Nessuna domanda: chi vince paga la sua offerta."
+ },
+ "Le joueur qui veut acheter une entreprise touche « J'achète » sur son téléphone : il répond à une question (juste = moitié prix) et l'achat se fait tout seul. Ici : la vente aux enchères (montant de l'enchère, sans question).": {
+  "de": "Wer ein Unternehmen kaufen will, tippt auf dem eigenen Handy auf «Ich kaufe»: eine Frage (richtig = halber Preis), und der Kauf erfolgt automatisch. Hier: Verkauf durch Versteigerung (Gebot, ohne Frage).",
+  "it": "Chi vuole comprare un’azienda tocca «Compro» sul proprio telefono: risponde a una domanda (giusta = metà prezzo) e l’acquisto avviene da solo. Qui: la vendita all’asta (importo dell’offerta, senza domanda)."
+ },
+ "Montant de l'enchère": {
+  "de": "Gebot",
+  "it": "Importo dell’offerta"
+ },
+ "Plus aucune entreprise libre.": {
+  "de": "Kein freies Unternehmen mehr.",
+  "it": "Nessuna azienda libera."
+ },
+ "Prix": {
+  "de": "Preis",
+  "it": "Prezzo"
+ },
+ "Total": {
+  "de": "Total",
+  "it": "Totale"
+ },
+ "Un service s'achète au banquier, au prix plein.": {
+  "de": "Einen Dienst kaufst du bei der Bank, zum vollen Preis.",
+  "it": "Un servizio si compra dal banchiere, a prezzo pieno."
+ },
+ "faux : prix plein, ": {
+  "de": "falsch: voller Preis, ",
+  "it": "sbagliata: prezzo pieno, "
+ },
+ "juste : moitié prix, ": {
+  "de": "richtig: halber Preis, ",
+  "it": "giusta: metà prezzo, "
+ },
+ "À quel joueur ?": {
+  "de": "An wen?",
+  "it": "A quale giocatore?"
+ },
+ "Écris le montant.": {
+  "de": "Gib den Betrag ein.",
+  "it": "Scrivi l’importo."
  }
 }

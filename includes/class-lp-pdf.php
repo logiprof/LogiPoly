@@ -46,6 +46,7 @@ class LP_Pdf {
 		$tit  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT o.joueur_id, SUM(t.prix) AS v, COUNT(*) AS n FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.partie_id = %d GROUP BY o.joueur_id', $pid ), OBJECT_K ); // phpcs:ignore
 		$qs   = (array) $wpdb->get_results( $wpdb->prepare( "SELECT joueur_id, SUM(verdict = 'juste') AS j, COUNT(*) AS n FROM " . LP_DB::t( 'tirages' ) . " WHERE partie_id = %d AND type = 'question' AND verdict IN ('juste','faux') GROUP BY joueur_id", $pid ), OBJECT_K ); // phpcs:ignore
 		$cols = function_exists( 'lp_couleurs' ) ? lp_couleurs() : array();
+		$est  = class_exists( 'LP_Compte' ) ? LP_Compte::soldes( $pid ) : array();
 		$out  = array();
 		$full = (bool) $js;
 		foreach ( $js as $j ) {
@@ -63,6 +64,7 @@ class LP_Pdf {
 				'titres'  => $titres,
 				'nb_titres' => isset( $tit[ $id ] ) ? (int) $tit[ $id ]->n : 0,
 				'fortune' => null === $argent ? null : $argent + $titres,
+				'estime'  => class_exists( 'LP_Compte' ) ? ( $est[ $id ] ?? null ) : null,
 				'justes'  => isset( $qs[ $id ] ) ? (int) $qs[ $id ]->j : 0,
 				'vues'    => isset( $qs[ $id ] ) ? (int) $qs[ $id ]->n : 0,
 			);

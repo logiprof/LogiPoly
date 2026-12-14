@@ -48,6 +48,7 @@ class LP_Undo {
 			'max_j'    => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM ' . LP_DB::t( 'journal' ) . ' WHERE partie_id = %d', $pid ) ), // phpcs:ignore
 			'kind'     => $kind,
 			'max_main' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM ' . LP_DB::t( 'main' ) . ' WHERE partie_id = %d', $pid ) ), // phpcs:ignore
+			'max_c'    => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(id) FROM ' . LP_DB::t( 'compte' ) . ' WHERE partie_id = %d', $pid ) ), // phpcs:ignore
 		);
 		foreach ( LP_Game::joueurs( $pid ) as $x ) {
 			$data['joueurs'][ (int) $x['id'] ] = array_intersect_key( $x, array_flip( self::J_COLS ) );
@@ -156,6 +157,9 @@ class LP_Undo {
 			$wpdb->update( LP_DB::t( 'tirages' ), $r, array( 'id' => (int) $r['id'] ) );
 		}
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . LP_DB::t( 'journal' ) . ' WHERE partie_id = %d AND id > %d', $pid, (int) $d['max_j'] ) ); // phpcs:ignore
+		if ( isset( $d['max_c'] ) ) {
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . LP_DB::t( 'compte' ) . ' WHERE partie_id = %d AND id > %d', $pid, (int) $d['max_c'] ) ); // phpcs:ignore
+		}
 		$wpdb->delete( self::table(), array( 'id' => (int) $id ) );
 		LP_DB::log( $pid, $j['id'], LP_I18N::f( '%1$s a annulé : %2$s.', $j['prenom'], $s['label'] ) );
 		return array( 'label' => $s['label'] );

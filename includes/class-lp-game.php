@@ -392,6 +392,7 @@ class LP_Game {
 		global $wpdb;
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'quarantaine' => 0, 'q_attente' => 0 ), array( 'id' => $j['id'] ) );
 		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s paie %d $ et sort de quarantaine.', $j['prenom'], (int) lp_settings()['quarantaine_prix'] ) );
+		LP_Compte::pay( $p['id'], $j['id'], 0, (int) lp_settings()['quarantaine_prix'], LP_I18N::t( 'Sortie de quarantaine' ) );
 	}
 
 	/* --------------------------------------------------------------- Main */
@@ -531,7 +532,10 @@ class LP_Game {
 	/**
 	 * Le banquier vend (ou attribue après enchères) un titre libre à un joueur.
 	 */
-	public static function sell( $p, $banker, $titre_id, $to_id ) {
+	/**
+	 * @param int|null $prix Prix payé : null = prix du titre ; montant de l'enchère sinon.
+	 */
+	public static function sell( $p, $banker, $titre_id, $to_id, $prix = null ) {
 		global $wpdb;
 		if ( ! (int) $banker['banquier'] ) {
 			return new WP_Error( 'lp_banquier', LP_I18N::t( 'Seul le banquier vend les titres.' ), array( 'status' => 403 ) );
@@ -560,8 +564,43 @@ class LP_Game {
 			)
 		);
 		$self = (int) $to['id'] === (int) $banker['id'];
-		LP_DB::log( $p['id'], $banker['id'], $self ? LP_I18N::f( '%1$s (banquier) achète %2$s.', $to['prenom'], $t['nom'] ) : LP_I18N::f( 'La banque vend %1$s à %2$s.', $t['nom'], $to['prenom'] ) );
-		return $self ? 'Titre ajouté à tes titres : paie le prix avec ton argent à toi et mets-le dans la caisse de la banque.' : $t['nom'] . ' est maintenant chez ' . $to['prenom'] . ' : donne-lui son titre et encaisse le prix.';
+		$prix = null === $prix ? (int) $t['prix'] : max( 0, (int) $prix );
+		$ench = $prix !== (int) $t['prix'];
+		LP_Compte::pay( $p['id'], $to['id'], 0, $prix, $ench ? LP_I18N::f( 'Enchère : %s', $t['nom'] ) : LP_I18N::f( 'Achat : %s', $t['nom'] ) );
+		LP_DB::log( $p['id'], $banker['id'], ( $self ? LP_I18N::f( '%1$s (banquier) achète %2$s.', $to['prenom'], $t['nom'] ) : LP_I18N::f( 'La banque vend %1$s à %2$s.', $t['nom'], $to['prenom'] ) ) . ' ' . LP_I18N::f( '(%d $)', $prix ) );
+		return $self ? LP_I18N::f( 'Titre ajouté à tes titres : paie %d $ avec ton argent à toi et mets-le dans la caisse de la banque.', $prix ) : LP_I18N::f( '%1$s est maintenant chez %2$s : donne-lui son titre et encaisse %3$d $.', $t['nom'], $to['prenom'], $prix );
+	}
+
+	/**
+	 * 1.13.0 : achat d'une entreprise libre après une question. Juste : moitié prix ; faux : prix plein.
+	 * La vente se fait toute seule (le banquier encaisse les billets). Renvoie le message, ou WP_Error.
+	 */
+	public static function buy_after_question( $p, $j, $titre_id, $juste ) {
+		global $wpdb;
+		$t = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d AND actif = 1', (int) $titre_id ), ARRAY_A ); // phpcs:ignore
+		if ( ! $t ) {
+			return new WP_Error( 'lp_titre', LP_I18N::t( 'Titre introuvable.' ), array( 'status' => 404 ) );
+		}
+		$owner = $wpdb->get_var( $wpdb->prepare( 'SELECT joueur_id FROM ' . LP_DB::t( 'possessions' ) . ' WHERE partie_id = %d AND titre_id = %d', $p['id'], (int) $titre_id ) ); // phpcs:ignore
+		if ( $owner ) {
+			return new WP_Error( 'lp_titre', LP_I18N::f( '%s a déjà été vendue.', $t['nom'] ), array( 'status' => 409 ) );
+		}
+		$prix = $juste ? (int) floor( (int) $t['prix'] / 2 ) : (int) $t['prix'];
+		$wpdb->insert(
+			LP_DB::t( 'possessions' ),
+			array(
+				'partie_id' => (int) $p['id'],
+				'joueur_id' => (int) $j['id'],
+				'titre_id'  => (int) $titre_id,
+				'created'   => gmdate( 'Y-m-d H:i:s' ),
+			)
+		);
+		LP_Compte::pay( $p['id'], $j['id'], 0, $prix, LP_I18N::f( 'Achat : %s', $t['nom'] ) . ( $juste ? ' (' . LP_I18N::t( 'moitié prix' ) . ')' : '' ) );
+		LP_DB::log( $p['id'], $j['id'], $juste ? LP_I18N::f( '%1$s répond juste et achète %2$s à moitié prix : %3$d $ au banquier.', $j['prenom'], $t['nom'], $prix ) : LP_I18N::f( '%1$s se trompe et achète %2$s au prix plein : %3$d $ au banquier.', $j['prenom'], $t['nom'], $prix ) );
+		return array(
+			'prix'    => $prix,
+			'message' => $juste ? LP_I18N::f( 'Réponse juste : tu achètes %1$s à moitié prix. Donne %2$d $ au banquier.', $t['nom'], $prix ) : LP_I18N::f( 'Réponse fausse : tu achètes %1$s au prix plein. Donne %2$d $ au banquier.', $t['nom'], $prix ),
+		);
 	}
 
 	private static function possession_row( $p, $possession_id ) {
@@ -600,6 +639,7 @@ class LP_Game {
 					return new WP_Error( 'lp_titre', LP_I18N::f( '%s est déjà hypothéquée.', $o['nom'] ), array( 'status' => 409 ) );
 				}
 				$wpdb->update( $t, array( 'hypotheque' => 1 ), array( 'id' => $o['id'] ) );
+				LP_Compte::pay( $p['id'], 0, (int) $o['joueur_id'], $val, LP_I18N::f( 'Hypothèque : %s', $o['nom'] ) );
 				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s hypothèque %2$s auprès de la banque.', $oname, $o['nom'] ) );
 				return 'Verse ' . $val . ' $ de la banque à ' . $oname . '.';
 			case 'lever':
@@ -607,6 +647,7 @@ class LP_Game {
 					return new WP_Error( 'lp_titre', LP_I18N::f( '%s n\'est pas hypothéquée.', $o['nom'] ), array( 'status' => 409 ) );
 				}
 				$wpdb->update( $t, array( 'hypotheque' => 0 ), array( 'id' => $o['id'] ) );
+				LP_Compte::pay( $p['id'], (int) $o['joueur_id'], 0, $val + $frais, LP_I18N::f( 'Levée d\'hypothèque : %s', $o['nom'] ) );
 				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s lève l\'hypothèque de %2$s.', $oname, $o['nom'] ) );
 				return 'Encaisse ' . ( $val + $frais ) . ' $ de ' . $oname . ' (' . $val . ' $ + ' . $frais . ' $ de frais de dossier).';
 			case 'ceder':

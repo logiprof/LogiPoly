@@ -137,7 +137,7 @@
     if (!rk.complet && !(d.moi && d.moi.banquier)) endPoll = setTimeout(function () { if (screen === 'end') api('state').then(function (x) { if (x.fin) { D = x; render('end', { top: false }); } }).catch(function () {}); }, 6000);
     if (!rk.complet && d.moi && d.moi.banquier) {
       return '<form class="argent" data-f="argent" style="text-align:left">' + _t('<h2 style="margin:6px 0 4px;font-size:18px">Classement : l\'argent de chacun</h2><p class="muted" style="margin:0 0 8px;font-size:14px">Chacun compte ses billets. Tape le total de chaque joueur : l\'appli ajoute ses titres (prix d\'achat) et fait le classement et le diplôme du PDF.</p>') +
-        js.map(function (x) { return '<label class="arow"><i style="background:' + esc(x.couleur) + '"></i><span>' + esc(x.prenom) + '<small>' + _t('titres : ') + money(x.titres) + '</small></span><input type="text" inputmode="numeric" pattern="[0-9’\' ]*" name="' + x.id + '" value="' + (x.argent === null ? '' : x.argent) + '" placeholder="0" required aria-label="' + esc(x.prenom) + '"> $</label>'; }).join('') +
+        js.map(function (x) { return '<label class="arow"><i style="background:' + esc(x.couleur) + '"></i><span>' + esc(x.prenom) + '<small>' + _t('titres : ') + money(x.titres) + '</small></span><input type="text" inputmode="numeric" pattern="[0-9’\' ]*" name="' + x.id + '" value="' + (x.argent === null ? (x.estime === null || x.estime === undefined ? '' : x.estime) : x.argent) + '" placeholder="0" required aria-label="' + esc(x.prenom) + '"> $</label>'; }).join('') +
         _t('<button class="btn teal full" type="submit">Valider le classement</button></form>');
     }
     if (!rk.complet) return _t('<p class="muted" style="margin:0">Le banquier saisit l\'argent de chacun pour le classement…</p>');
@@ -245,6 +245,7 @@
     } else {
       h += _t('<button class="big q" data-a="question"><span class="ic">?</span><span><b>Carte Question</b><span>Case d\'une entreprise qui a un propriétaire</span></span></button>');
     }
+    if (!appli() && !inQ) h += '<button class="big y" data-a="buypick"' + (mine ? '' : _t(' disabled')) + '><span class="ic">' + svg('plus', '#1B1E22', 24) + _t('</span><span><b>Acheter une entreprise</b><span>Entreprise libre : question pour la moitié prix</span></span></button>');
     h += '<button class="big c" data-a="chance"><span class="ic">' + svg('bolt', '#fff', 24) + _t('</span><span><b>Carte Chance</b><span>Case Chance</span></span></button>');
     h += '<button class="big t" data-a="battle"><span class="ic">' + svg('swords', '#fff', 24) + _t('</span><span><b>Battle</b><span>Case Battle : défie un concurrent</span></span></button>');
     if (m.banquier) h += '<button class="big b" data-a="bank"><span class="ic">' + svg('bank', '#1B1E22', 24) + _t('</span><span><b>Banque</b><span>Vendre un titre, hypothèques</span></span></button>');
@@ -266,6 +267,7 @@
     if ((D.journal || []).length) {
       h += _t('<p class="sec-title">Sur le plateau</p><div class="journal">') + D.journal.slice(0, 5).map(function (l) { return '<span>• ' + esc(l.texte) + '</span>'; }).join('') + '</div>';
     }
+    h += '<button class="btn full" data-a="players">' + _t('Joueurs et titres') + '</button>';
     h += _t('<div style="display:flex;justify-content:space-between;gap:8px"><button class="linkbtn" data-a="order">Ordre de jeu</button><button class="linkbtn" data-a="quit">Quitter le plateau</button></div>');
     if (m.banquier) h += _t('<button class="btn ko-line full" data-a="endgame">Terminer la partie</button><p class="muted" style="margin:-4px 0 0;font-size:12px;text-align:center">Réservé au banquier. Crée le PDF de toutes les questions vues, pour toute la table.</p>');
     return h + '</main>';
@@ -309,6 +311,7 @@
     if (ctx === 'quarantaine') return _t('Sortie de quarantaine');
     if (Q.seq) return Q.seq.card.titre;
     if (ctx === 'seconde') return _t('Seconde chance');
+    if (ctx === 'achat') return _t('Achat · ') + ((Q.d.meta || {}).titre_nom || '');
     return _t('Carte Question');
   }
 
@@ -387,7 +390,7 @@
     h += answerBox();
     if (Q.result) {
       h += '<div class="result ' + (Q.result.verdict === 'juste' ? 'ok' : 'ko') + '" role="status">' + esc(Q.result.message) + '</div>';
-      if (Q.result.verdict === 'faux' && !Q.seq && d.contexte !== 'quarantaine' && hand('code_seconde_chance').length) {
+      if (Q.result.verdict === 'faux' && !Q.seq && d.contexte !== 'quarantaine' && d.contexte !== 'achat' && hand('code_seconde_chance').length) {
         h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_seconde_chance')[0].main_id + _t('">Activer « ') + esc(hand('code_seconde_chance')[0].titre) + ' »</button>';
       }
       var libre = d.contexte === 'quarantaine' && Q.result.verdict === 'juste' && Q.result.libre;
@@ -411,7 +414,7 @@
       if (!q.cliquable) h += '<button class="btn teal full" data-a="reveal" style="font-weight:700">' + svg('bulb', '#0B5F67', 18) + _t(' Voir la réponse</button>');
       h += '<div class="spacer"></div>';
       if (d.contexte === 'normal' && !meta.proprietaire && !Q.owner && !appli()) h += _t('<button class="btn ghost full" data-a="owner">Le propriétaire répond à ma place</button>');
-      if (hand('code_autre_question').length) h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_autre_question')[0].main_id + _t('">Changer de question (« ') + esc(hand('code_autre_question')[0].titre) + ' »)</button>';
+      if (d.contexte !== 'achat' && hand('code_autre_question').length) h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_autre_question')[0].main_id + _t('">Changer de question (« ') + esc(hand('code_autre_question')[0].titre) + ' »)</button>';
     }
     return h + '</div></div>';
   }
@@ -443,13 +446,20 @@
         if (c.action === 'question' && !D.en_cours) h += '<button class="btn teal full" data-a="question">' + _t('Carte Question') + '</button>';
         if (c.action === 'chance') h += '<button class="btn chance full" data-a="chance">' + _t('Carte Chance') + '</button>';
         if (c.action === 'battle') h += '<button class="btn battle full" data-a="battle">Battle · ' + c.mise + ' $</button>';
+        if (c.action === 'acheter' && titreLibre(c.titre) && c.kind !== 'service' && !D.en_cours) h += buyBox(c.titre, c.nom, c.prix);
+        if (c.action === 'acheter' && titreLibre(c.titre) && c.kind === 'service') h += '<p class="muted" style="margin:0;font-size:13px">' + _t('Un service s\'achète au banquier, au prix plein.') + '</p>';
       }
       if (m.banquier && c.action === 'acheter' && titreLibre(c.titre)) {
-        h += '<div class="row2"><button class="btn yellow" data-a="quicksell">' + _t('Vendre à ') + esc(who.prenom || '') + ' · ' + c.prix + ' $</button><button class="btn" data-a="bank">' + _t('Enchères') + '</button></div>';
+        h += '<div class="row2">' + (c.kind === 'service' ? '<button class="btn yellow" data-a="quicksell">' + _t('Vendre à ') + esc(who.prenom || '') + ' · ' + c.prix + ' $</button>' : '') + '<button class="btn" data-a="auction" data-id="' + c.titre + '">' + _t('Enchères') + '</button></div>';
       }
       h += '</div>';
     }
     return h;
+  }
+  // 1.13.0 : entreprise libre : question avant l'achat (juste = moitié prix, faux = prix plein).
+  function buyBox(id, nom, prix) {
+    return '<div class="buybox"><ul><li>' + _t('juste : moitié prix, ') + '<b>' + Math.floor(prix / 2) + ' $</b></li><li>' + _t('faux : prix plein, ') + '<b>' + prix + ' $</b></li></ul>' +
+      '<button class="btn teal full" data-a="buyq" data-id="' + id + '">' + _t('J\'achète : Carte Question') + '</button><button class="btn full" data-a="nobuy" data-n="' + esc(nom) + '">' + _t('Je n\'achète pas : enchères') + '</button></div>';
   }
   function titreLibre(id) { return (D.catalogue || []).some(function (t) { return t.id === id && t.libre; }); }
 
@@ -732,7 +742,7 @@
     var m = document.querySelector('.modal'); if (m) m.remove();
     // Ce qui a changé pendant que la fenêtre était ouverte s'affiche à sa fermeture.
     setTimeout(function () {
-      if (!document.querySelector('.modal') && curSig && curSig !== lastSig && (screen === 'home' || screen === 'titles' || screen === 'bank')) {
+      if (!document.querySelector('.modal') && curSig && curSig !== lastSig && (screen === 'home' || screen === 'titles' || screen === 'bank' || screen === 'players')) {
         lastSig = curSig; var y = window.scrollY; render(screen, { top: false }); window.scrollTo(0, y);
       }
     }, 0);
@@ -784,6 +794,7 @@
     var h = '<div class="qscreen bank"><div class="qtop"><button class="icon-btn" data-a="home" aria-label="Retour au plateau">' + svg('back', '#1B1E22', 20) + _t('</button><span class="t">Banque</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">');
     h += '<div class="band dark">' + svg('bank', '#FFE500', 18) + _t('<span>Garde l\'argent de la banque séparé de ta fortune personnelle.</span></div>');
     h += '<button class="btn dark full" data-a="sell"' + (free.length ? '' : _t(' disabled')) + '>' + svg('plus', '#FFE500', 18) + _t(' Vendre un titre · ') + free.length + _tn(free.length, ' libre', ' libres') + '</button>';
+    h += '<button class="btn full" data-a="players">' + _t('Joueurs, titres et argent estimé') + '</button>';
     h += _t('<button class="btn full" data-a="setbank">Passer la banque à un autre joueur</button>');
     h += _t('<p class="muted" style="margin:0;font-size:13px">Le joueur refuse d\'acheter ? Mets l\'entreprise aux enchères, puis vends-la au gagnant pour le montant de son enchère.</p>');
     h += _t('<p class="sec-title">Titres vendus · ') + sold.length + '</p>';
@@ -815,15 +826,71 @@
     });
   }
 
-  function sellTo(t) {
+  function sellTo(t, auction) {
     var cur = D.tour;
-    var m = modal(_t('<h2>Vendre ') + esc(t.nom) + _t('</h2><p class="muted" style="margin:0;font-size:13px">Prix d\'achat : <b>') + esc(t.prix) + _t(' $</b> (ou le montant de l\'enchère). À quel joueur ?</p><div class="list">') + players().map(function (j) {
+    var m = modal(_t('<h2>Vendre ') + esc(t.nom) + '</h2>' + (t.type === 'service' || auction ? '' : '<p class="muted" style="margin:0;font-size:13px">' + _t('Le joueur qui veut acheter une entreprise touche « J\'achète » sur son téléphone : il répond à une question (juste = moitié prix) et l\'achat se fait tout seul. Ici : la vente aux enchères (montant de l\'enchère, sans question).') + '</p>') +
+      '<label class="amount"><span>' + (auction || t.type !== 'service' ? _t('Montant de l\'enchère') : _t('Prix')) + '</span><input type="text" inputmode="numeric" id="sellpx" value="' + esc(t.prix) + '"> $</label><p class="sec-title">' + _t('À quel joueur ?') + '</p><div class="list">' + players().map(function (j) {
       return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + (j.moi ? _t(' (moi)') : '') + '</span><span class="r">' + (j.id === cur ? _t('joue maintenant') : '') + '</span></button>';
     }).join('') + _t('</div><button class="btn full" data-close>Annuler</button>'));
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
       var b = e.target.closest('[data-p]'); if (!b) return;
-      closeModal(); act('titre', { op: 'vendre', titre: t.id, to: parseInt(b.getAttribute('data-p'), 10) });
+      var px = parseInt(String((document.getElementById('sellpx') || {}).value || '').replace(/[^0-9]/g, ''), 10);
+      if (isNaN(px)) { toast(_t('Écris le montant.')); return; }
+      closeModal(); act('titre', { op: 'vendre', titre: t.id, to: parseInt(b.getAttribute('data-p'), 10), prix: px });
+    });
+  }
+
+  // Sans les dés de l'appli : le joueur choisit l'entreprise libre sur laquelle il est.
+  function buyPick() {
+    var free = (D.catalogue || []).filter(function (t) { return t.libre && t.type !== 'service'; });
+    if (!free.length) { toast(_t('Plus aucune entreprise libre.')); return; }
+    var html = _t('<h2>Sur quelle entreprise es-tu ?</h2><p class="muted" style="margin:0;font-size:13px">Tu réponds à une question : juste, tu l\'achètes à moitié prix ; faux, au prix plein.</p>');
+    groupsOf(free).forEach(function (g) {
+      html += '<p class="sec-title">' + esc(g.nom) + '</p><div class="list">' + g.items.map(function (t) {
+        return '<button class="tline" data-t="' + t.id + '"><span class="bar" style="background:' + esc(t.couleur) + '"></span>' + logoTag(t, 'sm') + '<span class="n">' + esc(t.nom) + '</span><span class="r">' + Math.floor(t.prix / 2) + ' / ' + t.prix + ' $</span></button>';
+      }).join('') + '</div>';
+    });
+    var m = modal(html + _t('<button class="btn full" data-close>Annuler</button>'));
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      var b = e.target.closest('[data-t]'); if (!b) return;
+      closeModal(); stopEnd(); Q = null; drawQuestion('achat', '', { titre: parseInt(b.getAttribute('data-t'), 10) });
+    });
+  }
+
+  // 1.13.0 : joueurs et titres (tout le monde) ; argent estimé et mouvements (banquier).
+  function viewPlayers() {
+    var bk = !!me().banquier, cp = D.comptes || {}, sold = D.plateau || [];
+    var h = '<div class="qscreen quar"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + _t('</button><span class="t">Joueurs et titres</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">');
+    if (bk) h += '<div class="band info">' + svg('bank', '#0B5F67', 18) + '<span>' + _t('Argent estimé : l\'appli compte ce qu\'elle voit passer (achats, frais, Battle, hypothèques, cartes Chance simples ; GO et taxes avec les dés de l\'appli). Les billets restent la référence : corrige si besoin.') + '</span></div>';
+    players().forEach(function (j) {
+      var mine = sold.filter(function (o) { return o.joueur === j.id; });
+      var ent = mine.filter(function (o) { return o.type !== 'service'; }), svc = mine.filter(function (o) { return o.type === 'service'; });
+      var c = cp[String(j.id)];
+      h += '<article class="pcard"><header><i style="background:' + esc(j.hex) + '"></i><b>' + esc(j.prenom) + (j.moi ? _t(' (moi)') : '') + '</b>' + (j.banquier ? _t('<span class="bk">banquier</span>') : '') + '<span class="pc-n">' + ent.length + _tn(ent.length, ' entreprise', ' entreprises') + ' · ' + svc.length + _tn(svc.length, ' service', ' services') + '</span></header>';
+      if (bk && c) {
+        h += '<div class="pmoney"><span>' + _t('Argent estimé') + '</span><b>' + money(c.argent) + '</b><button class="btn sm" data-a="pcorr" data-id="' + j.id + '">' + _t('Corriger') + '</button></div>';
+      }
+      h += mine.length ? '<div class="list">' + mine.map(function (o) {
+        return '<div class="tline st"><span class="bar" style="background:' + esc(o.couleur) + '"></span>' + logoTag(o, 'sm') + '<span class="n">' + esc(o.nom) + '<small>' + esc(o.type === 'service' ? _t('Service') : o.groupe) + '</small></span><span class="r">' + (o.hypothequee ? _t('<span class="tag">Hypothéquée</span>') : esc(o.prix) + ' $') + '</span></div>';
+      }).join('') + '</div>' : _t('<p class="muted" style="margin:4px 0 0;font-size:13px">Aucun titre pour l\'instant.</p>');
+      if (bk && c && c.lignes && c.lignes.length) {
+        h += '<details class="mvts"><summary>' + _t('Derniers mouvements') + '</summary>' + c.lignes.map(function (l) { return '<div><span>' + esc(l.motif) + '</span><b class="' + (l.m < 0 ? 'neg' : 'pos') + '">' + (l.m > 0 ? '+' : '−') + money(Math.abs(l.m)) + '</b></div>'; }).join('') + '</details>';
+      }
+      h += '</article>';
+    });
+    return h + '</div></div>';
+  }
+  function moneySheet(jid) {
+    var j = player(jid) || {}, c = (D.comptes || {})[String(jid)] || {};
+    var m = modal('<h2>' + _t('Argent de ') + esc(j.prenom || '') + '</h2><p class="muted" style="margin:0;font-size:13px">' + _t('Compte ses billets et tape le total. L\'appli repart de ce montant.') + '</p><label class="amount"><span>' + _t('Total') + '</span><input type="text" inputmode="numeric" id="corrm" value="' + esc(c.argent) + '"> $</label><button class="btn dark full" data-x>' + _t('Enregistrer') + '</button><button class="btn full" data-close>' + _t('Annuler') + '</button>');
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      if (!e.target.closest('[data-x]')) return;
+      var v = String((document.getElementById('corrm') || {}).value || '').replace(/[^0-9]/g, '');
+      if (v === '') { toast(_t('Écris le montant.')); return; }
+      closeModal(); act('compte', { joueur: jid, montant: parseInt(v, 10) }, _t('Argent corrigé.'));
     });
   }
 
@@ -911,7 +978,7 @@
 
   function rulesSheet() {
     var m = modal(_t('<h2>Règles et aide</h2><a class="btn full dl" href="') + esc(CFG.livret) + '" target="_blank" rel="noopener">' + svg('down', '#23272D', 18) + _t(' Livret de règles complet (PDF)</a><div class="rules">') +
-      (appli() ? _t('<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l\'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : achète-la au banquier, qui voit ta case sur son téléphone. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L\'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l\'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n\'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>') : _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>')) +
+      (appli() ? _t('<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l\'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : pour l\'acheter, touche <b>J\'achète</b> et réponds à une question. Juste : moitié prix ; faux : prix plein. L\'appli te l\'ajoute ; donne l\'argent au banquier. Si tu ne l\'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L\'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l\'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n\'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>') : _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : pour l\'acheter, touche <b>Acheter une entreprise</b>, choisis-la et réponds à une question. Juste : moitié prix ; faux : prix plein. Donne l\'argent au banquier. Si tu ne l\'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>')) +
       _t('<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ') + esc(me().frais_dossier || 50) + _t(' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>') +
       _t('<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s\'affichent, touche ta réponse : l\'appli dit tout de suite si c\'est juste. Sans réponse à la fin du chrono, c\'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>') +
       _t('<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir : lance alors les dés et joue la case où tu arrives.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>') +
@@ -934,6 +1001,7 @@
     else if (name === 'chance') html = viewChance();
     else if (name === 'titles') html = viewTitles();
     else if (name === 'bank') html = viewBank();
+    else if (name === 'players') html = viewPlayers();
     else if (name === 'end') html = viewEnd();
     else if (name === 'battle') html = viewBattle();
     root.innerHTML = html;
@@ -948,7 +1016,7 @@
     return api('state').then(function (d) {
       D = d;
       if (d.fin) { stopPoll(); closeModal(); if (screen !== 'end') go('end'); return; }
-      var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau, d.lancer]);
+      var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau, d.lancer, d.comptes]);
       if (lastTour !== null && d.tour !== lastTour && d.tour === d.moi.id) {
         toast(_t('C\'est à toi de jouer !'));
         try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) {}
@@ -965,7 +1033,7 @@
         (d.moi.titres || []).forEach(function (t) { if (myTitles.indexOf(t.possession) < 0) { if (!d.moi.banquier) toast(_t('Nouveau titre : ') + t.nom); if (d.tour === d.moi.id && !autoEnd) { autoEnd = 1; setTimeout(function () { armEnd(); render(screen, { top: false }); }, 0); } } });
       }
       myTitles = ids;
-      if ((screen === 'home' || screen === 'titles' || screen === 'bank') && !document.querySelector('.modal') && (force || sig !== lastSig)) {
+      if ((screen === 'home' || screen === 'titles' || screen === 'bank' || screen === 'players') && !document.querySelector('.modal') && (force || sig !== lastSig)) {
         var y = window.scrollY; render(screen, { top: false }); window.scrollTo(0, y);
       }
       // Une fenêtre ouverte empêche le rafraîchissement : on le refera à sa fermeture (signature gardée).
@@ -1033,9 +1101,9 @@
 
   /* ---------- Tirages ---------- */
 
-  function drawQuestion(ctx, label) {
+  function drawQuestion(ctx, label, extra) {
     if (busy) return; busy = true;
-    api('question', { contexte: ctx || 'normal', label: label || '' }).then(function (d) {
+    api('question', Object.assign({ contexte: ctx || 'normal', label: label || '' }, extra || {})).then(function (d) {
       busy = false; Q = Object.assign(Q && Q.seq ? { seq: Q.seq } : {}, { d: d, at: Date.now() }); render('question');
       refresh();
     }).catch(function (e) { busy = false; fail(e); });
@@ -1125,6 +1193,12 @@
       case 'order': orderSheet(); break;
       case 'question': stopEnd(); delete S.sortieQ; save(); Q = null; drawQuestion('normal'); break;
       case 'resume': Q = { d: D.en_cours, at: Date.now() }; render('question'); break;
+      case 'buyq': stopEnd(); Q = null; drawQuestion('achat', '', { titre: id }); break;
+      case 'nobuy': stopEnd(); toast(_t('Le banquier met l\'entreprise aux enchères. Pas de question : le gagnant paie son enchère.')); break;
+      case 'buypick': buyPick(); break;
+      case 'auction': var at = (D.catalogue || []).filter(function (t) { return t.id === id; })[0]; if (at) sellTo(at, true); break;
+      case 'players': go('players'); break;
+      case 'pcorr': moneySheet(id); break;
       case 'qq': stopEnd(); Q = null; drawQuestion('quarantaine'); break;
       case 'qpay': act('quarantaine', { op: 'payer' }); break;
       case 'qenter': stopEnd();

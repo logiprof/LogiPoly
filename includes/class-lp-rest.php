@@ -15,7 +15,7 @@ class LP_REST {
 		$open   = '__return_true';
 		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'before' ), 10, 3 );
 		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'after' ), 10, 3 );
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler', 'argent' );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler', 'argent', 'compte' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -436,8 +436,32 @@ class LP_REST {
 				'catalogue' => $catalogue,
 				'plateau'   => $plateau,
 				'journal'   => $journal,
+				'comptes'   => (int) $j['banquier'] ? self::comptes( $p ) : null,
 			)
 		);
+	}
+
+	/** Vue du banquier : argent estimé et derniers mouvements de chaque joueur. */
+	private static function comptes( $p ) {
+		$out = array();
+		foreach ( LP_Compte::soldes( (int) $p['id'] ) as $jid => $m ) {
+			$out[ (string) $jid ] = array(
+				'argent' => $m,
+				'lignes' => LP_Compte::lignes( (int) $p['id'], $jid, 12 ),
+			);
+		}
+		return $out;
+	}
+
+	/** Le banquier corrige l'argent estimé d'un joueur (billets comptés). */
+	public static function r_compte( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$r = LP_Compte::corriger( $p, $j, (int) $req->get_param( 'joueur' ), (int) preg_replace( '/[^0-9-]/', '', (string) $req->get_param( 'montant' ) ) );
+		return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true, 'message' => LP_I18N::t( 'Argent corrigé.' ) ) );
 	}
 
 	/* --------------------------------------------------------- Questions */
@@ -449,8 +473,25 @@ class LP_REST {
 		}
 		list( $p, $j ) = $m;
 		$ctx = sanitize_key( (string) $req->get_param( 'contexte' ) );
-		if ( ! in_array( $ctx, array( 'normal', 'quarantaine', 'chance' ), true ) ) {
+		if ( ! in_array( $ctx, array( 'normal', 'quarantaine', 'chance', 'achat' ), true ) ) {
 			$ctx = 'normal';
+		}
+		$achat = null;
+		if ( 'achat' === $ctx ) {
+			// 1.13.0 : entreprise libre : question avant l'achat (juste = moitié prix, faux = prix plein).
+			$cur = LP_Game::current( $p );
+			if ( ! $cur || (int) $cur['id'] !== (int) $j['id'] ) {
+				return new WP_Error( 'lp_tour', LP_I18N::t( 'Tu achètes une entreprise libre pendant ton tour.' ), array( 'status' => 409 ) );
+			}
+			$achat = LP_DB::title( (int) $req->get_param( 'titre' ) );
+			if ( ! $achat || 'service' === $achat['type'] ) {
+				return new WP_Error( 'lp_titre', LP_I18N::t( 'Choisis une entreprise libre.' ), array( 'status' => 400 ) );
+			}
+			foreach ( LP_Game::possessions( $p ) as $o ) {
+				if ( (int) $o['id'] === (int) $achat['id'] ) {
+					return new WP_Error( 'lp_titre', LP_I18N::f( '%s a déjà été vendue.', $achat['nom'] ), array( 'status' => 409 ) );
+				}
+			}
 		}
 		if ( 'quarantaine' === $ctx ) {
 			if ( ! (int) $j['quarantaine'] ) {
@@ -461,6 +502,11 @@ class LP_REST {
 			}
 		}
 		$extra = array();
+		if ( $achat ) {
+			$extra['achat']     = (int) $achat['id'];
+			$extra['titre_nom'] = $achat['nom'];
+			$extra['prix']      = (int) $achat['prix'];
+		}
 		$label = sanitize_text_field( (string) $req->get_param( 'label' ) );
 		if ( '' !== $label ) {
 			$extra['label'] = mb_substr( $label, 0, 80 );
@@ -678,11 +724,24 @@ class LP_REST {
 			case 'chance':
 				$out['message'] = LP_I18N::t( $juste ? 'Réponse juste !' : 'Réponse fausse.' );
 				break;
+			case 'achat':
+				$r              = LP_Game::buy_after_question( $p, $j, (int) ( $meta['achat'] ?? 0 ), $juste );
+				$out['message'] = is_wp_error( $r ) ? $r->get_error_message() : $r['message'];
+				$out['achat']   = is_wp_error( $r ) ? null : array( 'titre' => (int) $meta['achat'], 'prix' => $r['prix'] );
+				break;
 			default:
 				// Dés dans l'appli : l'appli connaît le propriétaire et les frais exacts.
 				$frais = (int) ( $meta['frais'] ?? 0 );
 				$onom  = (string) ( $meta['owner_nom'] ?? '' );
 				$vis   = ! empty( $meta['visiteur'] ) ? LP_Game::joueur( (int) $meta['visiteur'] ) : null;
+				$owner_id = (int) ( $meta['owner'] ?? 0 );
+				if ( ! empty( $meta['proprietaire'] ) && $vis ) {
+					$juste ? LP_Compte::pay( $p['id'], $vis['id'], $j['id'], $frais, LP_I18N::f( 'Frais logistiques : %s', $meta['titre_nom'] ?? '' ) ) : LP_Compte::pay( $p['id'], $j['id'], $vis['id'], 100, LP_I18N::t( 'Le propriétaire s\'est trompé' ) );
+				} elseif ( $owner_id && $frais && ! $juste ) {
+					LP_Compte::pay( $p['id'], $j['id'], $owner_id, $frais, LP_I18N::f( 'Frais logistiques : %s', $meta['titre_nom'] ?? '' ) );
+				} elseif ( $owner_id && $frais && $juste && ! empty( $meta['promo'] ) ) {
+					LP_Compte::pay( $p['id'], $owner_id, $j['id'], 2 * $frais, LP_I18N::t( 'Code promo' ) );
+				}
 				if ( ! empty( $meta['proprietaire'] ) && $vis && $frais ) {
 					$out['message'] = $juste ? LP_I18N::f( '%1$s a répondu juste : %2$s lui verse %3$d $ de frais logistiques.', $j['prenom'], $vis['prenom'], $frais ) : LP_I18N::f( '%1$s s\'est trompé : il verse 100 $ à %2$s.', $j['prenom'], $vis['prenom'] );
 				} elseif ( ! empty( $meta['proprietaire'] ) ) {
@@ -700,6 +759,7 @@ class LP_REST {
 				}
 		}
 		if ( $juste && ! empty( $meta['flux_tendu'] ) ) {
+			LP_Compte::pay( $p['id'], 0, $j['id'], 100, LP_I18N::t( 'Flux tendu' ) );
 			$out['message'] .= ' ' . LP_I18N::t( 'Flux tendu réussi : la banque te verse 100 $ en plus.' );
 		}
 
@@ -963,9 +1023,12 @@ class LP_REST {
 		$nb = $jb ? $jb['prenom'] : '?';
 		if ( $b['gagnant'] ) {
 			$w            = (int) $b['gagnant'] === $a;
+			LP_Compte::pay( $p['id'], $w ? $bb : $a, $w ? $a : $bb, (int) $b['montant'], 'Battle' );
 			$b['message'] = LP_I18N::f( '%1$s gagne le Battle : %2$s lui verse %3$d $.', $w ? $na : $nb, $w ? $nb : $na, (int) $b['montant'] );
 		} else {
 			$b['message'] = LP_I18N::f( 'Personne n\'a répondu juste : %1$s et %2$s versent chacun 100 $ à la banque.', $na, $nb );
+			LP_Compte::pay( $p['id'], $a, 0, 100, 'Battle' );
+			LP_Compte::pay( $p['id'], $bb, 0, 100, 'Battle' );
 		}
 		$b['fini']      = true;
 		$meta['battle'] = $b;
@@ -1227,7 +1290,8 @@ class LP_REST {
 		list( $p, $j ) = $m;
 		$op = sanitize_key( (string) $req->get_param( 'op' ) );
 		if ( 'vendre' === $op ) {
-			$r = LP_Game::sell( $p, $j, (int) $req->get_param( 'titre' ), (int) $req->get_param( 'to' ) );
+			$px = $req->get_param( 'prix' );
+			$r  = LP_Game::sell( $p, $j, (int) $req->get_param( 'titre' ), (int) $req->get_param( 'to' ), null === $px || '' === $px ? null : (int) $px );
 		} else {
 			$r = LP_Game::title_action( $p, $j, (int) $req->get_param( 'possession' ), $op, (int) $req->get_param( 'to' ) );
 		}
