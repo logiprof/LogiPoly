@@ -171,7 +171,7 @@
   function chips() {
     return '<div class="chips">' + players().map(function (j) {
       var note = (j.banquier ? _t(' <em>· banquier</em>') : '') + (j.quarantaine ? _t(' <em>· quarantaine</em>') : (j.sauter ? _t(' <em>· passe son tour</em>') : ''));
-      return '<span class="chip' + (j.id === D.tour ? _t(' now') : '') + (j.actif ? '' : _t(' off')) + '"><i style="background:' + esc(j.hex) + '"></i>' + esc(j.prenom) + (j.moi ? _t(' (moi)') : '') + note + '</span>';
+      return '<span class="chip' + (j.id === D.tour ? _t(' now') : '') + (j.actif ? '' : _t(' off')) + '"><i style="background:' + esc(j.hex) + '"></i>' + esc(j.prenom) + (j.moi ? _t(' (moi)') : '') + note + (appli() && j.case ? ' <em>· ' + esc(j.case) + '</em>' : '') + '</span>';
     }).join('') + '</div>';
   }
 
@@ -199,6 +199,7 @@
     var h = head() + '<main class="lp-main">';
     h += '<section class="card"><div class="turn"><span class="pion' + (mine ? _t(' me') : '') + '" style="background:' + esc(cur.hex || '#ccc') + '"></span><div><small>' + (mine ? _t('C\'est ton tour') : _t('Tour de jeu')) + '</small><b class="disp">' + (mine ? _t('À toi, ') + esc(m.prenom) + _t(' !') : (/^[aeiouyhàâéèêëîïôöûü]/i.test(cur.prenom || '') ? _t('Au tour d\'') : _t('Au tour de ')) + esc(cur.prenom || '…')) + '</b></div></div>' + chips() + '</section>';
     h += bands();
+    if (appli()) h += diceBlock(mine, inQ);
     if (D.en_cours) h += _t('<button class="btn teal full" data-a="resume">Reprendre ma question en cours</button>');
     if (inQ) {
       h += '<button class="big k" data-a="qq"' + (mine ? '' : _t(' disabled')) + '><span class="ic">' + svg('lock', '#fff', 24) + _t('</span><span><b>Sortir de quarantaine</b><span>Réponds juste à une question</span></span></button>');
@@ -245,7 +246,9 @@
   function startTick() {
     clearInterval(tick);
     tick = setInterval(function () {
-      var el = document.getElementById('ring'); if (!el || !Q) { clearInterval(tick); return; }
+      var ow = document.querySelector('[data-ow]');
+      if (ow && Q) { var ol = offreLeft(); ow.textContent = ol; if (!ol) render('question', { top: false }); return; }
+      var el = document.getElementById('ring'); if (!el || !Q) { if (!document.querySelector('.waitown')) clearInterval(tick); return; }
       var r = remaining(); el.outerHTML = ringHtml();
       if (r === 0) {
         clearInterval(tick); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
@@ -282,8 +285,25 @@
     return h;
   }
 
+  /** Combien de secondes le propriétaire a encore pour prendre la question (0 : c'est fini). */
+  function offreLeft() {
+    var d = Q.d; if (!d || !(d.meta || {}).proprio_offre || Q.taken) return 0;
+    return Math.max(0, Math.ceil(d.debut - d.maintenant - (Date.now() - Q.at) / 1000));
+  }
+  function viewWaitOwner() {
+    var meta = Q.d.meta || {}, t = Q.taken, h = '<div class="qscreen"><div class="qtop"><button class="icon-btn light" data-a="qback" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">' + _t('Carte Question') + '</span><span class="qsp" aria-hidden="true"></span></div><div class="sheet">';
+    if (!t) {
+      h += '<div class="waitown"><b data-ow>' + offreLeft() + '</b><p>' + esc(meta.owner_nom || '') + _t(' (propriétaire) peut répondre à ta place. Sinon, la question s\'affiche ici.') + '</p></div>';
+    } else if (!t.verdict) {
+      h += '<div class="waitown"><b>…</b><p>' + esc(t.prenom) + _t(' répond à ta place sur son téléphone.') + '</p></div>';
+    } else {
+      h += '<div class="result ' + (t.verdict === 'juste' ? 'ko' : 'ok') + '" role="status">' + esc(t.message) + '</div><p class="muted" style="margin:0;font-size:13px">' + _t('Le banquier fait les paiements.') + '</p><div class="spacer"></div><button class="btn dark full" data-a="qdone">' + _t('Retour au plateau') + '</button>';
+    }
+    return h + '</div></div>';
+  }
+
   function viewQuestion() {
-    if (Q.d.contexte === 'battle') return viewBattle();
+    if (Q.taken || offreLeft() > 0) return viewWaitOwner();
     var d = Q.d, q = d.question, meta = d.meta || {}, m = me();
     var cls = d.contexte === 'quarantaine' ? _t(' quar') : (Q.seq ? _t(' chance') : '');
     var who = meta.label || (Q.seq && Q.seq.total > 1 ? _t('Question ') + (Q.seq.i + 1) + _t(' sur ') + Q.seq.total : m.prenom + _t(' répond'));
@@ -345,96 +365,198 @@
     } else {
       if (!q.cliquable) h += '<button class="btn teal full" data-a="reveal" style="font-weight:700">' + svg('bulb', '#0B5F67', 18) + _t(' Voir la réponse</button>');
       h += '<div class="spacer"></div>';
-      if (d.contexte === 'normal' && !meta.proprietaire && !Q.owner) h += _t('<button class="btn ghost full" data-a="owner">Le propriétaire répond à ma place</button>');
+      if (d.contexte === 'normal' && !meta.proprietaire && !Q.owner && !appli()) h += _t('<button class="btn ghost full" data-a="owner">Le propriétaire répond à ma place</button>');
       if (hand('code_autre_question').length) h += '<button class="btn yellow full" data-a="usecode" data-id="' + hand('code_autre_question')[0].main_id + _t('">Changer de question (« ') + esc(hand('code_autre_question')[0].titre) + ' »)</button>';
     }
     return h + '</div></div>';
   }
 
-  /* ------------------------------------------------------------ Battle */
+  /* ------------------------------------------------------------ Dés dans l'appli */
 
-  function viewBattle() {
-    var d = Q.d, q = d.question, b = (d.meta || {}).battle || {}, bt = Q.bt || (Q.bt = { step: 0 });
-    var A = player(b.a) || { prenom: '?' }, B = player(b.b) || { prenom: '?' };
-    var duo = me().id === b.a || me().id === b.b;
-    var h = '<div class="qscreen battle"><div class="qtop"><button class="icon-btn light" data-a="qback" aria-label="Retour au plateau">' + svg('back', '#fff', 20) + '</button><span class="t">' + _t('Battle') + ' · ' + esc(b.montant) + ' $</span><span class="qsp" aria-hidden="true"></span></div>';
-    h += '<div class="qinfo">' + ringHtml() + '<div class="who"><b>' + esc(A.prenom) + ' <span class="vs">vs</span> ' + esc(B.prenom) + '</b><span>' + (duo ? _t('Pose le téléphone entre vous deux et lisez la question.') : _t('Lis la question à voix haute : le plus rapide répond.')) + '</span></div></div>';
-    h += '<div class="sheet">' + qBody(q);
-    if (Q.result) {
-      h += '<div class="result ' + (Q.result.gagnant ? 'ok' : 'ko') + '" role="status">' + esc(Q.result.message) + '</div>';
-      h += _t('<p class="muted" style="margin:0;font-size:13px">Le banquier fait les paiements.</p>');
-      h += '<div class="spacer"></div><button class="btn dark full" data-a="qdone">' + _t('Retour au plateau') + '</button>';
-      return h + '</div></div>';
-    }
-    var first = player(bt.premier) || {}, other = bt.premier === b.a ? B : A;
-    if (bt.step === 0) {
-      h += _t('<p class="sec-title">Qui a répondu le premier ?</p>') + '<div class="row2">' +
-        '<button class="btn pl" data-a="bfirst" data-id="' + b.a + '"><span class="dot" style="background:' + esc(A.hex || '#888') + '"></span>' + esc(A.prenom) + '</button>' +
-        '<button class="btn pl" data-a="bfirst" data-id="' + b.b + '"><span class="dot" style="background:' + esc(B.hex || '#888') + '"></span>' + esc(B.prenom) + '</button></div>';
-      h += _t('<p class="muted" style="margin:0;font-size:13px">La réponse s\'affiche à l\'étape suivante, pour vérifier.</p>');
-    } else {
-      var who = bt.step === 1 ? first : other;
-      if (bt.step === 2) h += '<div class="band warn">' + svg('swords', '#7A2236', 18) + '<span>' + esc(first.prenom || '') + _t(' s\'est trompé : ') + '<b>' + esc(other.prenom || '') + '</b>' + _t(' tente la même question.') + '</span></div>';
-      if (!Q.answer) h += '<button class="btn teal full" data-a="reveal" style="font-weight:700">' + svg('bulb', '#0B5F67', 18) + _t(' Voir la réponse</button>');
-      else {
-        h += answerBox();
-        h += '<p class="sec-title">' + _t('La réponse de ') + esc(who.prenom || '') + _t(' est…') + '</p>';
-        h += _t('<div class="row2"><button class="btn ok" data-a="bv" data-v="juste">Juste</button><button class="btn ko" data-a="bv" data-v="faux">Faux</button></div>');
+  function appli() { return !!(D && D.partie && D.partie.des === 'appli'); }
+  function face(n) {
+    var on = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n] || [];
+    var h = '<span class="die">'; for (var i = 0; i < 9; i++) h += '<i' + (on.indexOf(i) >= 0 ? ' class="on"' : '') + '></i>'; return h + '</span>';
+  }
+  function caseName(i) { var c = (D.cases || [])[i]; return c ? c.nom : ''; }
+  var PASSIF = ['rien', 'payer', 'taxe', 'stockage', 'express', 'quarantaine'];
+
+  function diceBlock(mine, inQ) {
+    var L = D.lancer, m = me(), h = '';
+    if (mine && !inQ && !m.quarantaine) {
+      if (L && L.choisir) {
+        h += '<div class="card dicecard"><b>' + _t('Livraison sur mesure : choisis ta case d\'arrivée') + '</b><select id="pickc">' + (D.cases || []).filter(function (c) { return c.i !== 10; }).map(function (c) { return '<option value="' + c.i + '">' + esc(c.nom) + '</option>'; }).join('') + '</select><button class="btn dark full" data-a="pickcase">' + _t('Aller sur cette case') + '</button></div>';
+      } else if (!L || L.rejouer) {
+        h += '<button class="big y" data-a="roll"><span class="ic">' + svg('dice', '#1B1E22', 26) + '</span><span><b>' + _t('Lancer les dés') + '</b><span>' + (L && L.rejouer ? _t('Tu rejoues : relance les dés !') : _t('Puis avance ton pion de ce nombre de cases')) + '</span></span></button>';
       }
+    }
+    if (L && L.case) {
+      var who = player(L.j) || {}, c = L.case, sum = L.des[0] + L.des[1], moi = L.j === m.id;
+      var txt = moi ? c.msg : (esc(who.prenom || '') + _t(' est sur ') + '<b>' + esc(c.nom) + '</b>.' + (c.owner && c.owner.id === m.id && c.action === 'question' ? ' ' + _t('C\'est ton entreprise : tu pourras répondre à sa place.') : ''));
+      h += '<div class="card dicecard"><div class="dres">' + face(L.des[0]) + face(L.des[1]) + '<div><small>' + (moi ? _t('Tu fais') : esc(who.prenom || '') + _t(' fait')) + ' ' + sum + '</small><b>' + esc(c.nom) + '</b>' + (L.go ? '<em>' + _t('Passage par GO : +200 $ (banquier)') + '</em>' : '') + '</div></div><p>' + (moi ? esc(txt) : txt) + '</p>';
+      if (moi && mine) {
+        if (c.action === 'question' && !D.en_cours) h += '<button class="btn teal full" data-a="question">' + _t('Carte Question') + '</button>';
+        if (c.action === 'chance') h += '<button class="btn chance full" data-a="chance">' + _t('Carte Chance') + '</button>';
+        if (c.action === 'battle') h += '<button class="btn battle full" data-a="battle">Battle · ' + c.mise + ' $</button>';
+      }
+      if (m.banquier && c.action === 'acheter' && titreLibre(c.titre)) {
+        h += '<div class="row2"><button class="btn yellow" data-a="quicksell">' + _t('Vendre à ') + esc(who.prenom || '') + ' · ' + c.prix + ' $</button><button class="btn" data-a="bank">' + _t('Enchères') + '</button></div>';
+      }
+      h += '</div>';
+    }
+    return h;
+  }
+  function titreLibre(id) { return (D.catalogue || []).some(function (t) { return t.id === id && t.libre; }); }
+
+  var rolling = false, rollEl = null;
+  function rollDice() {
+    if (busy || rolling) return; busy = true; rolling = true; stopEnd();
+    if (!rollEl) { rollEl = document.createElement('div'); rollEl.className = 'rollfx'; document.body.appendChild(rollEl); }
+    rollEl.hidden = false; rollEl.className = 'rollfx shaking';
+    var t0 = Date.now(), res = null, err = null;
+    var spin = setInterval(function () { rollEl.innerHTML = '<div class="dice">' + face(1 + Math.floor(Math.random() * 6)) + face(1 + Math.floor(Math.random() * 6)) + '</div><span>' + _t('Les dés roulent…') + '</span>'; }, 110);
+    function done() {
+      if ((!res && !err) || Date.now() - t0 < 1300) return;
+      clearInterval(spin); clearInterval(wait); busy = false; rolling = false;
+      if (err) { rollEl.hidden = true; fail(err); return; }
+      var L = res.lancer, sum = L.des[0] + L.des[1];
+      rollEl.className = 'rollfx';
+      rollEl.innerHTML = '<div class="dice land">' + face(L.des[0]) + face(L.des[1]) + '</div><span>' + _t('Tu fais') + ' <b>' + sum + '</b>' + (L.rejouer ? ' · ' + _t('double 6 !') : '') + '</span><small>' + _t('Avance ton pion jusqu\'à ') + esc(L.case.nom) + '</small>';
+      try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+      setTimeout(function () { rollEl.hidden = true; }, 2600);
+      D.lancer = L; render('home', { top: false });
+      if (!L.rejouer && PASSIF.indexOf(L.case.action) >= 0) armEnd();
+      refresh(true);
+    }
+    var wait = setInterval(done, 100);
+    api('des', { op: 'lancer' }).then(function (r) { res = r; }).catch(function (e) { err = e; });
+  }
+
+  /* ------------------------------------------------------------ Le propriétaire répond sur son téléphone */
+
+  var offreSeen = 0, offreOff = 0;
+  function ownerOffer(o) {
+    offreOff = o.maintenant - Date.now() / 1000;
+    var left = function () { return Math.max(0, Math.ceil(o.fin - (Date.now() / 1000 + offreOff))); };
+    var m = modal('<h2>' + esc(o.prenom) + _t(' est sur ') + esc(o.titre) + '</h2><p>' + _t('C\'est ton entreprise. Réponds à sa place : juste, il te verse ') + o.frais + _t(' $ ; faux, tu lui verses 100 $.') + '</p><p class="offcd"><b data-ocd>' + left() + '</b> s</p><button class="btn teal full" data-x="take">' + _t('Je réponds à sa place') + '</button><button class="btn full" data-x="pass">' + _t('Laisser ') + esc(o.prenom) + _t(' répondre') + '</button>');
+    try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch (e) {}
+    var t = setInterval(function () { var el = m.querySelector('[data-ocd]'); if (!el || !document.body.contains(m)) { clearInterval(t); return; } el.textContent = left(); if (!left()) { clearInterval(t); closeModal(); } }, 250);
+    m.addEventListener('click', function (e) {
+      var x = e.target.closest('[data-x]'); if (!x) return;
+      clearInterval(t); closeModal();
+      api('proprio', { op: x.getAttribute('data-x') === 'take' ? 'prendre' : 'passer', tirage: o.tirage }).then(function (r) {
+        if (r && r.tirage) { stopEnd(); Q = { d: r, at: Date.now() }; render('question'); }
+      }).catch(fail);
+    });
+  }
+
+  /* ------------------------------------------------------------ Battle sur les deux téléphones */
+
+  var BT = null, btPick = [], btOff = 0, btT = null, btDone = {};
+  function btNow() { return Date.now() / 1000 + btOff; }
+  function openBattle(b) {
+    BT = b; btOff = b.maintenant - Date.now() / 1000; btPick = [];
+    try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {}
+    go('battle'); btTick();
+  }
+  function btTick() {
+    clearInterval(btT);
+    btT = setInterval(function () {
+      if (screen !== 'battle' || !BT) { clearInterval(btT); return; }
+      var c = document.querySelector('[data-cdn]');
+      if (c) { var l = BT.start - btNow(); if (l > 0) { var tx = cdnTxt(l); if (c.textContent !== tx) { c.textContent = tx; c.className = /\d/.test(tx) ? '' : 'w'; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; try { /\d/.test(tx) && navigator.vibrate && navigator.vibrate(40); } catch (e) {} } } else render('battle', { top: false }); }
+      var r = document.querySelector('[data-btleft]'); if (r) r.textContent = Math.max(0, Math.ceil(BT.fin - btNow()));
+    }, 150);
+  }
+  /** Compte à rebours : « Prêts ? », puis 3, 2, 1, OK ! */
+  function cdnTxt(l) { return l > 3.5 ? _t('Prêts ?') : (l > 0.5 ? String(Math.ceil(l - 0.5)) : _t('OK !')); }
+  function viewBattle() {
+    var b = BT, m = me(), my = b.rep[m.id], q = b.question || {}, other = m.id === b.a ? b.b : b.a;
+    var h = '<div class="qscreen battle"><div class="qtop"><button class="icon-btn light" data-a="home" aria-label="' + _t('Retour au plateau') + '">' + svg('back', '#fff', 20) + '</button><span class="t">Battle · ' + b.montant + ' $</span><span class="qsp" aria-hidden="true"></span></div>';
+    h += '<div class="bvs"><b>' + esc(b.noms[b.a]) + '</b><span>vs</span><b>' + esc(b.noms[b.b]) + '</b></div>';
+    var left = b.start - btNow();
+    if (!b.fini && left > 0) return h + '<div class="cdn"><b data-cdn' + (/\d/.test(cdnTxt(left)) ? '' : ' class="w"') + '>' + cdnTxt(left) + '</b><span>' + _t('Prépare-toi : la question arrive. Le premier qui touche la bonne réponse gagne.') + '</span></div></div>';
+    h += '<div class="sheet"><section class="qbox"><p class="qtext">' + esc(q.texte || '') + '</p>';
+    var good = b.bonnes || [], open = !b.fini && !my;
+    h += '<div class="choices">' + (q.choix || []).map(function (c) {
+      var cls = b.fini ? (good.indexOf(c.lettre) >= 0 ? ' good' : '') : (btPick.indexOf(c.lettre) >= 0 ? ' sel' : '');
+      return '<button type="button" class="choice' + cls + '" data-a="bchoice" data-l="' + esc(c.lettre) + '"' + (open ? '' : ' disabled') + '><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + '</span></button>';
+    }).join('') + '</div></section>';
+    if (b.fini) {
+      var win = b.gagnant === m.id;
+      h += '<div class="result ' + (win ? 'ok' : 'ko') + '" role="status">' + esc(b.message) + '</div>';
+      h += '<p class="muted" style="margin:0;font-size:13px">' + _t('Le banquier fait les paiements.') + '</p>';
+      h += '<div class="spacer"></div><button class="btn dark full" data-a="home">' + _t('Retour au plateau') + '</button>';
+    } else if (my) {
+      h += '<div class="result ko" role="status">' + _t('Raté : tu ne peux plus répondre. ') + esc(b.noms[other]) + _t(' peut encore trouver…') + '</div>';
+    } else {
+      if ((q.nb_bonnes || 1) > 1) h += '<p class="muted">' + q.nb_bonnes + _t(' bonnes réponses : touche-les, puis valide.') + '</p><button class="btn dark full" data-a="bvalid">' + _t('Valider') + '</button>';
+      h += '<p class="muted" style="text-align:center">' + _t('Temps restant : ') + '<b data-btleft>' + Math.max(0, Math.ceil(b.fin - btNow())) + '</b> s</p>';
     }
     return h + '</div></div>';
   }
-
-  function battleSend(v1, v2) {
-    if (busy) return; busy = true;
-    api('battle', { op: 'resultat', tirage: Q.d.tirage, premier: Q.bt.premier, v1: v1, v2: v2 || '' }).then(function (r) {
-      busy = false; Q.result = r; clearInterval(tick);
+  function battleAnswer(letters) {
+    if (busy || !letters.length) return; busy = true;
+    api('battle', { op: 'repondre', tirage: BT.tirage, choix: letters }).then(function (r) {
+      busy = false; BT = r.battle; btOff = BT.maintenant - Date.now() / 1000; render('battle', { top: false });
       try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-      render('question', { top: false }); refresh();
     }).catch(function (e) { busy = false; fail(e); });
   }
-
   function battleSheet() {
     var others = players().filter(function (j) { return !j.moi; });
     if (!others.length) { toast(_t('Aucun autre joueur sur le plateau.')); return; }
-    var st = { m: 0, adv: 0, lec: 0 };
+    var L = appli() ? D.lancer : null, c = L && L.j === me().id && L.case && L.case.action === 'battle' ? L.case : null;
+    var st = { m: c ? c.mise : 0, adv: c && c.adversaire ? c.adversaire.id : 0 };
     var m = modal('<div id="bt-box"></div>');
-    function chip(attr, j, on) { return '<button class="btn pl' + (on ? ' on' : '') + '" data-' + attr + '="' + j.id + '" aria-pressed="' + !!on + '"><span class="dot" style="background:' + esc(j.hex) + '"></span>' + esc(j.prenom) + '</button>'; }
     function draw() {
-      var readers = others.filter(function (j) { return j.id !== st.adv; });
-      if (st.lec && (st.lec === st.adv)) st.lec = 0;
-      if (others.length >= 2 && st.adv && !st.lec && readers.length === 1) st.lec = readers[0].id;
-      var ok = st.m && st.adv && (others.length < 2 || st.lec);
-      var h = '<h2>' + svg('swords', '#B83E58', 24) + _t(' Battle</h2><p>Tu défies un concurrent. Un troisième joueur lit la Carte Question à voix haute ; le plus rapide répond. Juste : l\'adversaire lui verse le montant. Faux : l\'autre tente sa chance. Personne : chacun verse 100 $ à la banque.</p>');
-      h += _t('<p class="sec-title">Montant de la case</p>') + '<div class="seg">' + [100, 150, 250].map(function (v) { return '<button class="btn' + (st.m === v ? ' on' : '') + '" data-m="' + v + '" aria-pressed="' + (st.m === v) + '">' + v + ' $</button>'; }).join('') + '</div>';
-      h += _t('<p class="sec-title">Tu défies</p>') + '<div class="chips">' + others.map(function (j) { return chip('adv', j, st.adv === j.id); }).join('') + '</div>';
-      if (others.length >= 2) {
-        h += _t('<p class="sec-title">Qui lit la question ?</p>') + '<div class="chips">' + (st.adv ? readers.map(function (j) { return chip('lec', j, st.lec === j.id); }).join('') : _t('<span class="muted" style="font-size:13px">Choisis d\'abord ton adversaire.</span>')) + '</div>';
-      } else {
-        h += _t('<p class="muted" style="font-size:13px">Vous n\'êtes que deux : la question s\'affiche sur ce téléphone. Posez-le entre vous.</p>');
-      }
+      var ok = st.m && st.adv;
+      var h = '<h2>' + svg('swords', '#B83E58', 24) + _t(' Battle</h2><p>Tu défies un concurrent. La même question à choix apparaît en même temps sur vos deux téléphones, après un compte à rebours 3-2-1. Le premier qui touche la bonne réponse gagne le montant. Personne : chacun verse 100 $ à la banque.</p>');
+      h += _t('<p class="sec-title">Montant de la case</p>') + '<div class="seg">' + [100, 150, 250].map(function (v) { return '<button class="btn' + (st.m === v ? ' on' : '') + '" data-m="' + v + '"' + (c ? ' disabled' : '') + '>' + v + ' $</button>'; }).join('') + '</div>';
+      h += _t('<p class="sec-title">Tu défies</p>') + '<div class="chips">' + others.map(function (j) { return '<button class="btn pl' + (st.adv === j.id ? ' on' : '') + '" data-adv="' + j.id + '"' + (c && c.adversaire ? ' disabled' : '') + '><span class="dot" style="background:' + esc(j.hex) + '"></span>' + esc(j.prenom) + '</button>'; }).join('') + '</div>';
+      if (c && c.adversaire) h += '<p class="muted" style="font-size:13px">' + _t('Case Battle 100 $ : tu défies le joueur sur ta droite.') + '</p>';
       h += '<button class="btn dark full" data-x="go"' + (ok ? '' : ' disabled') + '>' + _t('Lancer le Battle') + '</button><button class="btn full" data-close>' + _t('Annuler') + '</button>';
       m.querySelector('#bt-box').innerHTML = h;
     }
     draw();
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
-      var t = e.target.closest('[data-m],[data-adv],[data-lec],[data-x]'); if (!t || t.disabled) return;
+      var t = e.target.closest('[data-m],[data-adv],[data-x]'); if (!t || t.disabled) return;
       if (t.hasAttribute('data-m')) st.m = +t.getAttribute('data-m');
       else if (t.hasAttribute('data-adv')) st.adv = +t.getAttribute('data-adv');
-      else if (t.hasAttribute('data-lec')) st.lec = +t.getAttribute('data-lec');
-      else if (t.getAttribute('data-x') === 'go') {
+      else {
         if (busy) return; busy = true;
-        api('battle', { op: 'lancer', montant: st.m, adversaire: st.adv, lecteur: st.lec }).then(function (r) {
-          busy = false; closeModal();
-          if (r.question) { Q = { d: r.question, at: Date.now(), bt: { step: 0 } }; render('question'); }
-          else if (r.message) toast(r.message);
-          refresh(true);
-        }).catch(function (er) { busy = false; toast(er.message); });
+        api('battle', { op: 'lancer', montant: st.m, adversaire: st.adv }).then(function (r) { busy = false; closeModal(); openBattle(r.battle); }).catch(function (er) { busy = false; toast(er.message); });
         return;
       }
       draw();
     });
+  }
+
+  /** Après chaque état : Battle, question du propriétaire, question prise par le propriétaire. Vrai si l'écran a changé. */
+  function onLive(d) {
+    if (d.battle) {
+      var b = d.battle;
+      if (screen === 'battle' && BT && BT.tirage === b.tirage) {
+        var changed = JSON.stringify([b.rep, b.fini]) !== JSON.stringify([BT.rep, BT.fini]);
+        BT = b; btOff = b.maintenant - Date.now() / 1000;
+        if (changed) render('battle', { top: false });
+        return true;
+      }
+      if (!b.fini && !btDone[b.tirage] && !document.querySelector('.modal')) { btDone[b.tirage] = 1; toast(_t('Battle ! Prépare-toi.')); openBattle(b); return true; }
+      if (b.fini && !btDone['f' + b.tirage] && screen !== 'battle') { btDone['f' + b.tirage] = 1; btDone[b.tirage] = 1; toast(b.message); }
+    }
+    if (d.offre_proprio && offreSeen !== d.offre_proprio.tirage && !document.querySelector('.modal')) {
+      offreSeen = d.offre_proprio.tirage; ownerOffer(d.offre_proprio);
+    }
+    if (d.pour_moi && Q && Q.d && Q.d.tirage === d.pour_moi.tirage) {
+      var was = Q.taken && Q.taken.verdict;
+      Q.taken = d.pour_moi;
+      if (screen === 'question' && (!was || was !== d.pour_moi.verdict)) {
+        if (d.pour_moi.verdict) Q.result = { message: d.pour_moi.message, verdict: d.pour_moi.verdict };
+        render('question', { top: false });
+      }
+    }
+    return false;
   }
 
   function seqSummary() {
@@ -691,12 +813,21 @@
 
   function orderSheet() {
     var list = players();
+    setTimeout(function () {
+      document.querySelectorAll('[data-pos]').forEach(function (sel) {
+        sel.addEventListener('change', function () { act('des', { op: 'position', joueur: +sel.getAttribute('data-pos'), case: +sel.value }, _t('Position corrigée.')); });
+      });
+    }, 0);
     var m = modal(_t('<h2>Ordre de jeu</h2><p class="muted" style="font-size:13px">Touche le joueur qui doit jouer maintenant, si l\'appli s\'est décalée par rapport au plateau.</p><div class="list">') + list.map(function (j) {
       return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.ordre) + '. ' + esc(j.prenom) + '</span><span class="r">' + (j.id === D.tour ? _t('joue maintenant') : '') + '</span></button>';
-    }).join('') + _t('</div><p class="sec-title">Banquier</p><div class="list"><button class="tline" data-a="setbank"><span class="bar" style="background:#FFE500"></span><span class="n">') + (banker() ? esc(banker().prenom) : _t('Aucun')) + _t('</span><span class="r">Changer</span></button></div><button class="btn full" data-close>Fermer</button>'));
+    }).join('') + (appli() ? '</div><p class="sec-title">' + _t('Positions des pions') + '</p><p class="muted" style="font-size:13px">' + _t('Si un pion n\'est pas sur la bonne case, corrige-la ici (le banquier pour tous, chacun pour lui).') + '</p><div class="list">' + list.map(function (j) {
+      var can = me().banquier || j.moi;
+      return '<label class="tline posline"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + '</span><select data-pos="' + j.id + '"' + (can ? '' : ' disabled') + '>' + (D.cases || []).map(function (c) { return '<option value="' + c.i + '"' + (c.i === j.pos ? ' selected' : '') + '>' + esc(c.nom) + '</option>'; }).join('') + '</select></label>';
+    }).join('') : '') + _t('</div><p class="sec-title">Banquier</p><div class="list"><button class="tline" data-a="setbank"><span class="bar" style="background:#FFE500"></span><span class="n">') + (banker() ? esc(banker().prenom) : _t('Aucun')) + _t('</span><span class="r">Changer</span></button></div><button class="btn full" data-close>Fermer</button>'));
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
       if (e.target.closest('[data-a="setbank"]')) { closeModal(); bankerSheet(); return; }
+      if (e.target.closest('select')) return;
       var b = e.target.closest('[data-p]'); if (!b) return;
       closeModal(); act('tour', { op: 'choisir', joueur: parseInt(b.getAttribute('data-p'), 10) });
     });
@@ -704,7 +835,7 @@
 
   function rulesSheet() {
     var m = modal(_t('<h2>Règles et aide</h2><a class="btn full dl" href="') + esc(CFG.livret) + '" target="_blank" rel="noopener">' + svg('down', '#23272D', 18) + _t(' Livret de règles complet (PDF)</a><div class="rules">') +
-      _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant, ton adversaire et le joueur qui lit la question.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>') +
+      (appli() ? _t('<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l\'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : achète-la au banquier, qui voit ta case sur son téléphone. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L\'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l\'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n\'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>') : _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : achète-la au banquier. Il l\'ajoute dans « Mes titres » et te donne la carte. Si tu refuses, elle part aux enchères.</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>')) +
       _t('<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ') + esc(me().frais_dossier || 50) + _t(' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>') +
       _t('<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s\'affichent, touche ta réponse : l\'appli dit tout de suite si c\'est juste. Sans réponse à la fin du chrono, c\'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>') +
       _t('<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir : lance alors les dés et joue la case où tu arrives.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>') +
@@ -727,6 +858,7 @@
     else if (name === 'titles') html = viewTitles();
     else if (name === 'bank') html = viewBank();
     else if (name === 'end') html = viewEnd();
+    else if (name === 'battle') html = viewBattle();
     root.innerHTML = html;
     if (name === 'question') startTick();
     if (opt && opt.top !== false) window.scrollTo(0, 0);
@@ -738,7 +870,7 @@
     return api('state').then(function (d) {
       D = d;
       if (d.fin) { stopPoll(); closeModal(); if (screen !== 'end') go('end'); return; }
-      var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau]);
+      var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau, d.lancer]);
       if (lastTour !== null && d.tour !== lastTour && d.tour === d.moi.id) {
         toast(_t('C\'est à toi de jouer !'));
         try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch (e) {}
@@ -747,13 +879,7 @@
       lastTour = d.tour;
       if (autoEnd && d.tour !== d.moi.id) stopEnd();
       if (S.sortieQ && d.tour !== d.moi.id) { delete S.sortieQ; save(); }
-      if (d.en_cours && d.en_cours.contexte === 'battle' && screen !== 'question' && !document.querySelector('.modal') && battleSeen.indexOf(d.en_cours.tirage) < 0) {
-        battleSeen.push(d.en_cours.tirage);
-        Q = { d: d.en_cours, at: Date.now(), bt: { step: 0 } }; render('question');
-        toast(_t('Battle : lis la question à voix haute !'));
-        try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {}
-        return;
-      }
+      if (onLive(d)) return;
       document.title = (d.tour === d.moi.id ? _t('● À toi · ') : '') + _t('LogiPoly');
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
       if (myTitles) {
@@ -766,7 +892,15 @@
       lastSig = sig;
     }).catch(fail);
   }
-  function startPoll() { stopPoll(); poll = setInterval(function () { if (document.visibilityState === 'visible') refresh(); }, 3000); }
+  var pollN = 0;
+  function startPoll() {
+    stopPoll();
+    poll = setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      var fast = (BT && !BT.fini) || (Q && Q.d && ((Q.d.meta || {}).proprio_offre || Q.taken) && !(Q.taken && Q.taken.verdict)) || (D && (D.offre_proprio || (D.battle && !D.battle.fini)));
+      if (fast || ++pollN % 3 === 0) refresh();
+    }, 1000);
+  }
   function stopPoll() { clearInterval(poll); poll = null; }
 
   function act(path, body, okMsg, then) {
@@ -937,12 +1071,18 @@
         Q.seq.i++; var s = Q.seq; Q = { seq: s }; drawQuestion('chance', seqLabel(s.i)); break;
       case 'stopend': stopEnd(); break;
       case 'battle': stopEnd(); delete S.sortieQ; save(); battleSheet(); break;
-      case 'bfirst': Q.bt = { step: 1, premier: id }; render('question', { top: false }); break;
-      case 'bv':
-        var bv = b.getAttribute('data-v');
-        if (Q.bt.step === 1) { if (bv === 'juste') battleSend('juste'); else { Q.bt.step = 2; Q.answer = null; render('question', { top: false }); } }
-        else battleSend('faux', bv);
+      case 'roll': rollDice(); break;
+      case 'pickcase': var pc = document.getElementById('pickc'); if (pc) act('des', { op: 'case', case: +pc.value }); break;
+      case 'quicksell':
+        var qs = D.lancer && D.lancer.case; if (!qs || busy) break; busy = true;
+        api('titre', { op: 'vendre', titre: qs.titre, to: D.lancer.j }).then(function (r) { busy = false; if (r.message) toast(r.message); refresh(true); }).catch(function (e) { busy = false; fail(e); });
         break;
+      case 'bchoice':
+        var l = b.getAttribute('data-l');
+        if ((BT.question.nb_bonnes || 1) > 1) { var k = btPick.indexOf(l); if (k < 0) btPick.push(l); else btPick.splice(k, 1); render('battle', { top: false }); }
+        else battleAnswer([l]);
+        break;
+      case 'bvalid': battleAnswer(btPick); break;
       case 'rejoue': Q = null; go('home'); act('tour', { op: 'choisir', joueur: me().id }, _t('Tu rejoues : lance les dés.')); break;
       case 'qdone':
         if (Q && Q.d && Q.d.contexte === 'quarantaine' && Q.result && Q.result.verdict === 'juste' && Q.result.libre) { S.sortieQ = Q.d.tirage; save(); }

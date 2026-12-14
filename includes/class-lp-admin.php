@@ -300,6 +300,11 @@ class LP_Admin {
 			echo '<label style="margin-right:1.2em"><input type="radio" name="langue" value="' . esc_attr( $k ) . '"' . checked( $langue, $k, false ) . '> <span lang="' . esc_attr( $k ) . '">' . esc_html( $l ) . '</span></label>';
 		}
 		echo '</p><p class="lp-muted" style="margin:.4em 0 0">Appli des joueurs, cartes Chance, cartes Question et PDF de fin de partie dans cette langue. Une question pas encore traduite s’affiche en français. Le plateau et le livret imprimés restent en français.</p></fieldset>';
+		$des = $g ? ( 'appli' === ( $g['des'] ?? '' ) ? 'appli' : 'physiques' ) : 'appli';
+		echo '<fieldset class="lp-des" style="margin:0 0 1em"><legend><strong>Dés</strong></legend>';
+		echo '<p style="margin:.4em 0"><label><input type="radio" name="des" value="appli"' . checked( $des, 'appli', false ) . '> <strong>Dans l’appli</strong> : le joueur lance les dés sur son téléphone ; l’appli sait où est chaque pion, dit quoi faire sur la case (acheter, Carte Question, payer…) et calcule les frais. Le propriétaire répond sur son propre téléphone.</label></p>';
+		echo '<p style="margin:.4em 0"><label><input type="radio" name="des" value="physiques"' . checked( $des, 'physiques', false ) . '> <strong>Vrais dés</strong> : comme avant, l’appli ne suit pas les pions.</label></p>';
+		echo '<p class="lp-muted" style="margin:.4em 0 0">Dans les deux cas, les pions et les billets restent sur la table, avec le banquier. Pour un plateau entièrement virtuel, choisissez e-logiPOLY.</p></fieldset>';
 		echo '<fieldset style="margin:0 0 1em"><legend><strong>Propositions de réponse (QCM et vrai/faux)</strong></legend>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="1"' . checked( $qcm, 1, false ) . '> <strong>Afficher</strong> : l’élève touche la proposition de son choix et l’appli dit tout de suite si c’est juste ou faux.</label></p>';
 		echo '<p style="margin:.4em 0"><label><input type="radio" name="qcm" value="0"' . checked( $qcm, 0, false ) . '> <strong>Masquer</strong> : l’élève répond de vive voix, sans voir les propositions, puis touche « Voir la réponse » ; la table valide Juste ou Faux.</label></p>';
@@ -420,6 +425,7 @@ class LP_Admin {
 		$hours  = lp_duree_h( $_POST['duree'] ?? lp_settings()['expire_h'] );
 		$qcm    = isset( $_POST['qcm'] ) ? ( '0' === (string) $_POST['qcm'] ? 0 : 1 ) : 1;
 		$langue = LP_I18N::clean( wp_unslash( $_POST['langue'] ?? 'fr' ) ); // phpcs:ignore
+		$des    = 'physiques' === ( $_POST['des'] ?? 'appli' ) ? 'physiques' : 'appli'; // phpcs:ignore
 		for ( $i = 1; $i <= $tables; $i++ ) {
 			$wpdb->insert(
 				LP_DB::t( 'parties' ),
@@ -434,6 +440,7 @@ class LP_Admin {
 					'expires'  => lp_expires_at( $now, $hours ),
 					'qcm'      => $qcm,
 					'langue'   => $langue,
+					'des'      => $des,
 					'statut'   => 'active',
 				)
 			);
@@ -460,11 +467,12 @@ class LP_Admin {
 		$qcm     = '0' === (string) ( $_POST['qcm'] ?? '1' ) ? 0 : 1;
 		$langue  = LP_I18N::clean( wp_unslash( $_POST['langue'] ?? LP_I18N::of( $first ) ) ); // phpcs:ignore
 		$hours   = lp_duree_h( $_POST['duree'] ?? 0 );
+		$des     = 'physiques' === ( $_POST['des'] ?? ( $first['des'] ?? 'appli' ) ) ? 'physiques' : 'appli'; // phpcs:ignore
 		$created = strtotime( $first['created'] . ' UTC' );
 		$expires = lp_expires_at( $created, $hours );
 		$reopen  = ! empty( $_POST['rouvrir'] );
 		foreach ( $tables as $p ) {
-			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm, 'langue' => $langue );
+			$data = array( 'nom' => $nom, 'modules' => $mods, 'qcm' => $qcm, 'langue' => $langue, 'des' => $des );
 			if ( 'active' === $p['statut'] ) {
 				$data['expires'] = $expires;
 			} elseif ( $reopen ) {
@@ -489,6 +497,7 @@ class LP_Admin {
 					'expires'  => $expires,
 					'qcm'      => $qcm,
 					'langue'   => $langue,
+					'des'      => $des,
 					'statut'   => ( 'active' === $first['statut'] || $reopen ) ? 'active' : 'terminee',
 				)
 			);

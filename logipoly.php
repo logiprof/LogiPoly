@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LogiPoly – cartes numériques
  * Description: Les cartes du jeu de plateau LogiPOLY sur smartphone : cartes Question tirées de la banque commune LogiQ selon les modules de la partie, en français, allemand ou italien, cartes Chance modifiables, codes à activer, quarantaine et titres de propriété. Jusqu'à 6 joueurs par plateau, un QR code par plateau.
- * Version: 1.9.5
+ * Version: 1.10.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: LogiProf – Fontes Carlos
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LP_VERSION', '1.9.5' );
+define( 'LP_VERSION', '1.10.0' );
 define( 'LP_FILE', __FILE__ );
 define( 'LP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LP_URL', plugin_dir_url( __FILE__ ) );
@@ -26,6 +26,8 @@ require_once LP_DIR . 'includes/class-lp-i18n.php';
 require_once LP_DIR . 'includes/class-lp-bank.php';
 require_once LP_DIR . 'includes/class-lp-game.php';
 require_once LP_DIR . 'includes/class-lp-draw.php';
+require_once LP_DIR . 'includes/class-lp-board.php';
+require_once LP_DIR . 'includes/class-lp-moves.php';
 require_once LP_DIR . 'includes/class-lp-pdf.php';
 require_once LP_DIR . 'includes/class-lp-rest.php';
 require_once LP_DIR . 'includes/class-lp-front.php';

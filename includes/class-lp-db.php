@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LP_DB {
 
-	const DB_VERSION = '8';
+	const DB_VERSION = '9';
 
 	public static function t( $name ) {
 		global $wpdb;
@@ -64,6 +64,8 @@ class LP_DB {
 			pdf varchar(190) NOT NULL DEFAULT '',
 			qcm tinyint(1) NOT NULL DEFAULT 1,
 			langue char(2) NOT NULL DEFAULT 'fr',
+			des varchar(10) NOT NULL DEFAULT 'physiques',
+			lancer text,
 			PRIMARY KEY  (id),
 			KEY code (code),
 			KEY groupe (groupe)
@@ -81,6 +83,7 @@ class LP_DB {
 			quarantaine tinyint(3) unsigned NOT NULL DEFAULT 0,
 			q_attente tinyint(1) NOT NULL DEFAULT 0,
 			banquier tinyint(1) NOT NULL DEFAULT 0,
+			pos smallint(6) NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
 			vu datetime DEFAULT NULL,
 			PRIMARY KEY  (id),

@@ -132,7 +132,7 @@ class LP_Draw {
 		$p = LP_DB::partie( (int) $t['partie_id'] );
 		$q['cliquable'] = false;
 		if ( in_array( $q['type'], array( 'multiple-choice', 'boolean' ), true ) && $q['choix'] ) {
-			if ( $p && isset( $p['qcm'] ) && ! (int) $p['qcm'] ) {
+			if ( $p && isset( $p['qcm'] ) && ! (int) $p['qcm'] && 'battle' !== $t['contexte'] ) {
 				$q['choix'] = array(); // Réponse orale : les propositions restent cachées.
 				$q['reponse'] = array_map(
 					function ( $r ) {
@@ -144,9 +144,6 @@ class LP_Draw {
 				$q['cliquable'] = true;
 				$q['nb_bonnes'] = max( 1, count( self::good_letters( $q ) ) );
 			}
-		}
-		if ( 'battle' === $t['contexte'] ) {
-			$q['cliquable'] = false; // Battle : le lecteur lit la question (et les propositions) à voix haute.
 		}
 		if ( ! $with_answer ) {
 			unset( $q['reponse'], $q['explication'] );
@@ -301,6 +298,14 @@ class LP_Draw {
 				$msg = LP_I18N::t( 'Tu es en Zone quarantaine. Au prochain tour, l\'appli te proposera une question pour sortir.' );
 				break;
 		}
-		return array( 'message' => $msg );
+		// Dés dans l'appli : la carte déplace le pion (avance, recule, va à…, quarantaine, relance, case au choix).
+		$mv = $c ? LP_Moves::apply_card( LP_DB::partie( (int) $p['id'] ), LP_Game::joueur( (int) $j['id'] ), $c ) : null;
+		if ( $mv ) {
+			$msg = trim( ( 'quarantaine' === ( $c['action'] ?? '' ) ? '' : $msg . ' ' ) . $mv['msg'] );
+		}
+		return array(
+			'message'   => $msg,
+			'mouvement' => $mv,
+		);
 	}
 }

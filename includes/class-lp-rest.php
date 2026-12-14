@@ -13,7 +13,7 @@ class LP_REST {
 
 	public static function routes() {
 		$open   = '__return_true';
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle' );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -116,6 +116,7 @@ class LP_REST {
 			'langue'  => LP_I18N::of( $p ),
 			'table'   => (int) $p['table_no'],
 			'modules' => $mods,
+			'des'     => LP_Moves::on( $p ) ? 'appli' : 'physiques',
 		);
 	}
 
@@ -145,6 +146,8 @@ class LP_REST {
 				'banquier'    => (bool) (int) $j['banquier'],
 				'moi'         => (int) $j['id'] === (int) $me_id,
 				'actif'       => $j['vu'] && strtotime( $j['vu'] . ' UTC' ) > time() - 90,
+				'pos'         => (int) $j['pos'],
+				'case'        => LP_Moves::on( $p ) ? LP_Board::get( (int) $j['pos'] )['nom'] : '',
 			);
 		}
 		return $out;
@@ -273,7 +276,12 @@ class LP_REST {
 					'main'        => LP_Game::main( $j['id'] ),
 					'titres'      => LP_Game::titles_of( $p, $j['id'], $pos ),
 				),
-				'en_cours'  => $pending ? LP_Draw::result( $pending, false ) : null,
+				'en_cours'  => $pending && 'battle' !== $pending['contexte'] ? LP_Draw::result( $pending, false ) : null,
+				'lancer'    => LP_Moves::on( $p ) ? LP_Moves::public_state( $p, (int) ( LP_Game::current( $p )['id'] ?? 0 ) ) : null,
+				'cases'     => LP_Moves::on( $p ) ? LP_Board::names() : array(),
+				'offre_proprio' => self::offre_for( $p, $j ),
+				'pour_moi'  => self::pour_moi( $p, $j ),
+				'battle'    => self::battle_for( $p, $j ),
 				'catalogue' => $catalogue,
 				'plateau'   => $plateau,
 				'journal'   => $journal,
@@ -306,8 +314,128 @@ class LP_REST {
 		if ( '' !== $label ) {
 			$extra['label'] = mb_substr( $label, 0, 80 );
 		}
+		$case = null;
+		if ( 'normal' === $ctx && LP_Moves::on( $p ) ) {
+			$e    = LP_Moves::public_state( $p, (int) $j['id'] );
+			$case = $e['case'] ?? null;
+			if ( $case && 'question' === ( $case['action'] ?? '' ) && ! empty( $case['owner'] ) ) {
+				$extra['owner']     = (int) $case['owner']['id'];
+				$extra['owner_nom'] = $case['owner']['prenom'];
+				$extra['frais']     = (int) ( $case['frais'] ?? 0 );
+				$extra['titre_nom'] = $case['nom'];
+			} else {
+				$case = null;
+			}
+		}
 		$r = LP_Draw::question( $p, $j, $ctx, $extra );
-		return is_wp_error( $r ) ? $r : self::out( $r );
+		if ( is_wp_error( $r ) ) {
+			return $r;
+		}
+		if ( $case ) {
+			// Le propriétaire a 5 secondes (+ le temps du polling) pour prendre la question sur son téléphone.
+			global $wpdb;
+			$t    = LP_Draw::tirage( $p, (int) $r['tirage'] );
+			$meta = json_decode( (string) $t['meta'], true );
+			$meta = is_array( $meta ) ? $meta : array();
+			$meta['proprio_offre'] = (int) $case['owner']['id'];
+			$wpdb->update(
+				LP_DB::t( 'tirages' ),
+				array(
+					'meta'     => wp_json_encode( $meta ),
+					'drawn_at' => gmdate( 'Y-m-d H:i:s', time() + self::OFFRE_S ),
+				),
+				array( 'id' => $t['id'] )
+			);
+			$r          = LP_Draw::result( LP_Draw::tirage( $p, (int) $r['tirage'] ), false );
+			$r['offre'] = array(
+				'prenom' => $case['owner']['prenom'],
+				'fin'    => time() + self::OFFRE_S,
+			);
+		}
+		return self::out( $r );
+	}
+
+	/** Fenêtre du propriétaire pour prendre la question (secondes). */
+	const OFFRE_S = 7;
+
+	/** Pour le propriétaire : une question qu'il peut prendre à la place du joueur de passage. */
+	private static function offre_for( $p, $j ) {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'tirages' ) . " WHERE partie_id = %d AND type = 'question' AND verdict = '' AND drawn_at > %s ORDER BY id DESC LIMIT 5", $p['id'], gmdate( 'Y-m-d H:i:s' ) ), ARRAY_A ); // phpcs:ignore
+		foreach ( $rows as $t ) {
+			$meta = json_decode( (string) $t['meta'], true );
+			if ( is_array( $meta ) && (int) ( $meta['proprio_offre'] ?? 0 ) === (int) $j['id'] ) {
+				$v = LP_Game::joueur( (int) $t['joueur_id'] );
+				return array(
+					'tirage'  => (int) $t['id'],
+					'prenom'  => $v ? $v['prenom'] : '?',
+					'titre'   => $meta['titre_nom'] ?? '',
+					'frais'   => (int) ( $meta['frais'] ?? 0 ),
+					'fin'     => strtotime( $t['drawn_at'] . ' UTC' ),
+					'maintenant' => time(),
+				);
+			}
+		}
+		return null;
+	}
+
+	/** Pour le joueur de passage : la question que le propriétaire a prise (en cours ou corrigée il y a peu). */
+	private static function pour_moi( $p, $j ) {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'tirages' ) . " WHERE partie_id = %d AND type = 'question' AND joueur_id <> %d AND drawn_at > %s ORDER BY id DESC LIMIT 6", $p['id'], $j['id'], gmdate( 'Y-m-d H:i:s', time() - 240 ) ), ARRAY_A ); // phpcs:ignore
+		foreach ( $rows as $t ) {
+			$meta = json_decode( (string) $t['meta'], true );
+			if ( is_array( $meta ) && (int) ( $meta['visiteur'] ?? 0 ) === (int) $j['id'] ) {
+				$o = LP_Game::joueur( (int) $t['joueur_id'] );
+				return array(
+					'tirage'   => (int) $t['id'],
+					'prenom'   => $o ? $o['prenom'] : '?',
+					'verdict'  => $t['verdict'],
+					'message'  => $meta['resultat'] ?? '',
+				);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Propriétaire : « prendre » la question du joueur de passage (elle passe sur son téléphone) ou « laisser ».
+	 */
+	public static function r_proprio( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$t = LP_Draw::tirage( $p, (int) $req->get_param( 'tirage' ) );
+		$meta = $t ? json_decode( (string) $t['meta'], true ) : null;
+		if ( ! $t || ! is_array( $meta ) || (int) ( $meta['proprio_offre'] ?? 0 ) !== (int) $j['id'] || '' !== $t['verdict'] ) {
+			return new WP_Error( 'lp_offre', LP_I18N::t( 'Cette question n\'est plus disponible.' ), array( 'status' => 409 ) );
+		}
+		$visiteur = (int) $t['joueur_id'];
+		unset( $meta['proprio_offre'] );
+		if ( 'prendre' !== sanitize_key( (string) $req->get_param( 'op' ) ) ) {
+			$wpdb->update( LP_DB::t( 'tirages' ), array( 'meta' => wp_json_encode( $meta ), 'drawn_at' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => $t['id'] ) );
+			return self::out( array( 'ok' => true ) );
+		}
+		if ( strtotime( $t['drawn_at'] . ' UTC' ) < time() - 1 ) {
+			return new WP_Error( 'lp_offre', LP_I18N::t( 'Trop tard : le joueur a déjà sa question.' ), array( 'status' => 409 ) );
+		}
+		$meta['proprietaire'] = 1;
+		$meta['visiteur']     = $visiteur;
+		$wpdb->update(
+			LP_DB::t( 'tirages' ),
+			array(
+				'joueur_id' => (int) $j['id'],
+				'meta'      => wp_json_encode( $meta ),
+				'drawn_at'  => gmdate( 'Y-m-d H:i:s' ),
+			),
+			array( 'id' => $t['id'] )
+		);
+		$v = LP_Game::joueur( $visiteur );
+		LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%1$s répond à la place de %2$s.', $j['prenom'], $v ? $v['prenom'] : '?' ) );
+		return self::out( LP_Draw::result( LP_Draw::tirage( $p, (int) $t['id'] ), false ) );
 	}
 
 	private static function own_question( $p, $j, $id ) {
@@ -400,12 +528,24 @@ class LP_REST {
 				$out['message'] = LP_I18N::t( $juste ? 'Réponse juste !' : 'Réponse fausse.' );
 				break;
 			default:
-				if ( ! empty( $meta['proprietaire'] ) ) {
+				// Dés dans l'appli : l'appli connaît le propriétaire et les frais exacts.
+				$frais = (int) ( $meta['frais'] ?? 0 );
+				$onom  = (string) ( $meta['owner_nom'] ?? '' );
+				$vis   = ! empty( $meta['visiteur'] ) ? LP_Game::joueur( (int) $meta['visiteur'] ) : null;
+				if ( ! empty( $meta['proprietaire'] ) && $vis && $frais ) {
+					$out['message'] = $juste ? LP_I18N::f( '%1$s a répondu juste : %2$s lui verse %3$d $ de frais logistiques.', $j['prenom'], $vis['prenom'], $frais ) : LP_I18N::f( '%1$s s\'est trompé : il verse 100 $ à %2$s.', $j['prenom'], $vis['prenom'] );
+				} elseif ( ! empty( $meta['proprietaire'] ) ) {
 					$out['message'] = LP_I18N::t( $juste ? 'Le propriétaire a répondu juste : le joueur de passage paie les frais logistiques du titre.' : 'Le propriétaire s\'est trompé : il verse 100 $ au joueur de passage.' );
+				} elseif ( $juste && ! empty( $meta['promo'] ) ) {
+					$out['message'] = $frais && $onom ? LP_I18N::f( 'Bravo ! Code promo : %1$s te verse %2$d $ (le double des frais).', $onom, 2 * $frais ) : LP_I18N::t( 'Bravo ! Code promo : le propriétaire te verse le double des frais logistiques indiqués sur son titre.' );
 				} elseif ( $juste ) {
-					$out['message'] = LP_I18N::t( ! empty( $meta['promo'] ) ? 'Bravo ! Code promo : le propriétaire te verse le double des frais logistiques indiqués sur son titre.' : ( 'seconde' === $t['contexte'] ? 'Rattrapage réussi : ta première erreur est effacée, tu ne paies aucun frais.' : 'Bonne réponse : tu ne paies aucun frais.' ) );
+					$out['message'] = LP_I18N::t( 'seconde' === $t['contexte'] ? 'Rattrapage réussi : ta première erreur est effacée, tu ne paies aucun frais.' : 'Bonne réponse : tu ne paies aucun frais.' );
 				} else {
-					$out['message'] = LP_I18N::t( 'Mauvaise réponse : tu paies les frais logistiques indiqués sur le titre.' );
+					$out['message'] = $frais && $onom ? LP_I18N::f( 'Mauvaise réponse : tu verses %1$d $ de frais logistiques à %2$s.', $frais, $onom ) : LP_I18N::t( 'Mauvaise réponse : tu paies les frais logistiques indiqués sur le titre.' );
+				}
+				if ( $vis ) {
+					$meta['resultat'] = $out['message'];
+					$wpdb->update( LP_DB::t( 'tirages' ), array( 'meta' => wp_json_encode( $meta ) ), array( 'id' => $t['id'] ) );
 				}
 		}
 		if ( $juste && ! empty( $meta['flux_tendu'] ) ) {
@@ -415,7 +555,8 @@ class LP_REST {
 		// Bonne réponse à une Carte Question pendant son tour : la partie le note et passe au joueur suivant.
 		if ( $juste && in_array( $t['contexte'], array( 'normal', 'seconde' ), true ) ) {
 			$cur = LP_Game::current( $p );
-			if ( $cur && (int) $cur['id'] === (int) $j['id'] ) {
+			$ej  = LP_Moves::on( $p ) ? LP_Moves::public_state( $p, (int) $j['id'] ) : null;
+			if ( $cur && (int) $cur['id'] === (int) $j['id'] && empty( $ej['rejouer'] ) && empty( $meta['visiteur'] ) ) {
 				LP_DB::log( $p['id'], $j['id'], LP_I18N::f( '%s répond juste à la Carte Question.', $j['prenom'] ) );
 				$next = LP_Game::next_turn( $p, $j['id'] );
 				if ( $next && (int) $next['id'] !== (int) $j['id'] ) {
@@ -471,12 +612,38 @@ class LP_REST {
 	}
 
 
+	/* ------------------------------------------------------------ Dés dans l'appli */
+
+	/** « lancer » les dés ; « case » : case choisie (carte Livraison sur mesure) ; « position » : correction. */
+	public static function r_des( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		$op = sanitize_key( (string) $req->get_param( 'op' ) );
+		if ( 'case' === $op ) {
+			$r = LP_Moves::choose( $p, $j, (int) $req->get_param( 'case' ) );
+			return is_wp_error( $r ) ? $r : self::out( $r );
+		}
+		if ( 'position' === $op ) {
+			$r = LP_Moves::correct( $p, $j, (int) $req->get_param( 'joueur' ), (int) $req->get_param( 'case' ) );
+			return is_wp_error( $r ) ? $r : self::out( array( 'ok' => true ) );
+		}
+		$r = LP_Moves::roll( $p, $j );
+		return is_wp_error( $r ) ? $r : self::out( array( 'lancer' => $r ) );
+	}
+
 	/* ------------------------------------------------------------ Battle */
 
+	/** Délai avant l'apparition de la question (compte à rebours 3-2-1) et durée du duel (s). */
+	const BATTLE_DELAI = 6;
+	const BATTLE_DUREE = 30;
+
 	/**
-	 * Case Battle. « lancer » : le joueur défie un concurrent ; un troisième joueur (ou ce téléphone, s'ils ne sont
-	 * que deux) reçoit la Carte Question et la lit à voix haute. « resultat » : le lecteur indique qui a répondu
-	 * le premier et si c'est juste ; si c'est faux, l'autre tente la même question.
+	 * Battle sur les deux téléphones. « lancer » : le joueur défie un concurrent ; la même question à choix
+	 * apparaît au même moment chez les deux (compte à rebours 3-2-1). « repondre » : le premier qui touche
+	 * la bonne réponse gagne ; une mauvaise réponse bloque ce joueur ; personne : chacun verse 100 $ à la banque.
 	 */
 	public static function r_battle( WP_REST_Request $req ) {
 		global $wpdb;
@@ -489,111 +656,217 @@ class LP_REST {
 
 		if ( 'lancer' === $op ) {
 			$montant = (int) $req->get_param( 'montant' );
+			$adv_id  = (int) $req->get_param( 'adversaire' );
+			$e       = LP_Moves::on( $p ) ? LP_Moves::public_state( $p, (int) $j['id'] ) : null;
+			if ( $e && 'battle' === ( $e['case']['action'] ?? '' ) ) {
+				$montant = (int) $e['case']['mise'];
+				if ( ! empty( $e['case']['adversaire'] ) ) {
+					$adv_id = (int) $e['case']['adversaire']['id'];
+				}
+			}
 			if ( ! in_array( $montant, array( 100, 150, 250 ), true ) ) {
 				return new WP_Error( 'lp_param', LP_I18N::t( 'Montant du Battle : 100, 150 ou 250 $.' ), array( 'status' => 400 ) );
 			}
-			$adv = LP_Game::joueur( (int) $req->get_param( 'adversaire' ) );
+			$adv = LP_Game::joueur( $adv_id );
 			if ( ! $adv || (int) $adv['partie_id'] !== (int) $p['id'] || (int) $adv['id'] === (int) $j['id'] ) {
 				return new WP_Error( 'lp_joueur', LP_I18N::t( 'Choisis le joueur que tu défies.' ), array( 'status' => 400 ) );
 			}
-			$nb   = count( LP_Game::joueurs( $p['id'] ) );
-			$lect = $j;
-			if ( $nb >= 3 ) {
-				$lect = LP_Game::joueur( (int) $req->get_param( 'lecteur' ) );
-				if ( ! $lect || (int) $lect['partie_id'] !== (int) $p['id'] || in_array( (int) $lect['id'], array( (int) $j['id'], (int) $adv['id'] ), true ) ) {
-					return new WP_Error( 'lp_joueur', LP_I18N::t( 'Choisis un troisième joueur pour lire la question.' ), array( 'status' => 400 ) );
-				}
-				$open = LP_Draw::pending( $lect );
-				if ( $open && strtotime( $open['drawn_at'] . ' UTC' ) > time() - 120 ) {
-					return new WP_Error( 'lp_occupe', LP_I18N::f( '%s a une question en cours : attends qu\'il ait fini, ou choisis un autre lecteur.', $lect['prenom'] ), array( 'status' => 409 ) );
+			foreach ( array( $j, $adv ) as $who ) {
+				if ( self::battle_open( $p, (int) $who['id'] ) ) {
+					return new WP_Error( 'lp_occupe', LP_I18N::f( '%s est déjà dans un Battle.', $who['prenom'] ), array( 'status' => 409 ) );
 				}
 			}
-			$r = LP_Draw::question(
+			$start = time() + self::BATTLE_DELAI;
+			$r     = LP_Draw::question(
 				$p,
-				$lect,
+				$j,
 				'battle',
 				array(
+					'choix'  => true,
 					'battle' => array(
 						'a'       => (int) $j['id'],
 						'b'       => (int) $adv['id'],
 						'montant' => $montant,
+						'start'   => $start,
+						'fin'     => $start + self::BATTLE_DUREE,
+						'rep'     => array(),
+						'gagnant' => 0,
+						'fini'    => false,
 					),
 				)
 			);
 			if ( is_wp_error( $r ) ) {
 				return $r;
 			}
-			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'Battle (%d $) : %s défie %s.', $montant, $j['prenom'], $adv['prenom'] ) . ( (int) $lect['id'] !== (int) $j['id'] ? ' ' . LP_I18N::f( '%s lit la question.', $lect['prenom'] ) : '' ) );
-			$out = array(
-				'ok'      => true,
-				'lecteur' => (int) $lect['id'],
-			);
-			if ( (int) $lect['id'] === (int) $j['id'] ) {
-				$out['question'] = $r;
-			} else {
-				$out['message'] = LP_I18N::f( '%s lit la question sur son téléphone.', $lect['prenom'] );
-			}
-			return self::out( $out );
+			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'Battle (%d $) : %s défie %s.', $montant, $j['prenom'], $adv['prenom'] ) );
+			return self::out( array( 'battle' => self::battle_public( $p, LP_Draw::tirage( $p, (int) $r['tirage'] ), $j ) ) );
 		}
 
-		if ( 'resultat' === $op ) {
-			$t = self::own_question( $p, $j, $req->get_param( 'tirage' ) );
-			if ( is_wp_error( $t ) ) {
-				return $t;
+		if ( 'repondre' === $op ) {
+			for ( $try = 0; $try < 4; $try++ ) {
+				$t = LP_Draw::tirage( $p, (int) $req->get_param( 'tirage' ) );
+				if ( ! $t || 'battle' !== $t['contexte'] ) {
+					return new WP_Error( 'lp_tirage', LP_I18N::t( 'Battle introuvable.' ), array( 'status' => 404 ) );
+				}
+				$meta = json_decode( (string) $t['meta'], true );
+				$b    = (array) ( $meta['battle'] ?? array() );
+				$me   = (int) $j['id'];
+				if ( ! in_array( $me, array( (int) ( $b['a'] ?? 0 ), (int) ( $b['b'] ?? 0 ) ), true ) ) {
+					return new WP_Error( 'lp_battle', LP_I18N::t( 'Tu ne participes pas à ce Battle.' ), array( 'status' => 403 ) );
+				}
+				if ( ! empty( $b['fini'] ) ) {
+					return self::out( array( 'battle' => self::battle_public( $p, $t, $j ) ) );
+				}
+				if ( time() < (int) $b['start'] - 1 ) {
+					return new WP_Error( 'lp_battle', LP_I18N::t( 'Attends la fin du compte à rebours.' ), array( 'status' => 409 ) );
+				}
+				if ( isset( $b['rep'][ (string) $me ] ) ) {
+					return self::out( array( 'battle' => self::battle_public( $p, $t, $j ) ) );
+				}
+				$q       = LP_Draw::result( $t, true )['question'];
+				$letters = array_map( 'strval', (array) ( $req->get_param( 'choix' ) ?? array() ) );
+				$letters = array_values( array_unique( array_intersect( $letters, wp_list_pluck( (array) $q['choix'], 'lettre' ) ) ) );
+				$good    = LP_Draw::good_letters( $q );
+				sort( $letters );
+				sort( $good );
+				$ok                          = $letters && $letters === $good;
+				$b['rep'][ (string) $me ]    = array(
+					'ok' => $ok,
+					't'  => round( microtime( true ) - (int) $b['start'], 2 ),
+				);
+				if ( $ok ) {
+					$b['gagnant'] = $me;
+				}
+				$meta['battle'] = $b;
+				$meta           = self::battle_close( $p, $t, $meta );
+				$n              = $wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'tirages' ) . ' SET meta = %s, verdict = %s WHERE id = %d AND meta = %s', wp_json_encode( $meta ), $meta['battle']['fini'] ? ( $meta['battle']['gagnant'] ? 'juste' : 'faux' ) : '', $t['id'], $t['meta'] ) ); // phpcs:ignore
+				if ( $n ) {
+					if ( $meta['battle']['fini'] ) {
+						self::battle_done( $p, $t, $meta );
+					}
+					return self::out( array( 'battle' => self::battle_public( $p, LP_Draw::tirage( $p, (int) $t['id'] ), $j ) ) );
+				}
+				usleep( 60000 ); // L'autre joueur a répondu au même moment : on relit.
 			}
-			if ( 'battle' !== $t['contexte'] ) {
-				return new WP_Error( 'lp_param', LP_I18N::t( 'Cette question n\'est pas un Battle.' ), array( 'status' => 400 ) );
-			}
-			if ( '' !== $t['verdict'] ) {
-				return new WP_Error( 'lp_deja', LP_I18N::t( 'Le verdict a déjà été donné.' ), array( 'status' => 409 ) );
-			}
-			$meta = json_decode( (string) $t['meta'], true );
-			$b    = is_array( $meta ) && isset( $meta['battle'] ) ? (array) $meta['battle'] : array();
-			$ids  = array( (int) ( $b['a'] ?? 0 ), (int) ( $b['b'] ?? 0 ) );
-			$prem = (int) $req->get_param( 'premier' );
-			if ( ! in_array( $prem, $ids, true ) ) {
-				return new WP_Error( 'lp_param', LP_I18N::t( 'Battle : indique qui a répondu le premier.' ), array( 'status' => 400 ) );
-			}
-			$autre = $ids[0] === $prem ? $ids[1] : $ids[0];
-			$v1    = 'juste' === (string) $req->get_param( 'v1' );
-			$v2    = 'juste' === (string) $req->get_param( 'v2' );
-			$jp    = LP_Game::joueur( $prem );
-			$ja    = LP_Game::joueur( $autre );
-			$np    = $jp ? $jp['prenom'] : '?';
-			$na    = $ja ? $ja['prenom'] : '?';
-			$mt    = (int) ( $b['montant'] ?? 100 );
-			if ( $v1 ) {
-				$gagnant = $prem;
-				$msg     = LP_I18N::f( '%1$s gagne le Battle : %2$s lui verse %3$d $.', $np, $na, $mt );
-			} elseif ( $v2 ) {
-				$gagnant = $autre;
-				$msg     = LP_I18N::f( '%1$s gagne le Battle : %2$s lui verse %3$d $.', $na, $np, $mt );
-			} else {
-				$gagnant = 0;
-				$msg     = LP_I18N::f( 'Personne n\'a répondu juste : %1$s et %2$s versent chacun 100 $ à la banque.', $np, $na );
-			}
-			$v                 = $gagnant ? 'juste' : 'faux';
-			$meta['battle']    = array_merge( $b, array( 'premier' => $prem, 'gagnant' => $gagnant ) );
-			$wpdb->update(
-				LP_DB::t( 'tirages' ),
-				array(
-					'verdict' => $v,
-					'meta'    => wp_json_encode( $meta ),
-				),
-				array( 'id' => $t['id'] )
-			);
-			LP_Bank::record( (int) $t['item_id'], (bool) $gagnant ); // Statistiques communes de LogiQ.
-			LP_DB::log( $p['id'], $j['id'], $msg );
-			return self::out(
-				array(
-					'ok'      => true,
-					'verdict' => $v,
-					'gagnant' => $gagnant,
-					'message' => $msg,
-				)
-			);
+			return new WP_Error( 'lp_battle', LP_I18N::t( 'Réessaie.' ), array( 'status' => 409 ) );
 		}
 		return new WP_Error( 'lp_param', LP_I18N::t( 'Action inconnue.' ), array( 'status' => 400 ) );
+	}
+
+	/** Battle encore ouvert pour ce joueur ? */
+	private static function battle_open( $p, $joueur_id ) {
+		$t = self::battle_row( $p, $joueur_id );
+		if ( ! $t ) {
+			return false;
+		}
+		$b = json_decode( (string) $t['meta'], true )['battle'] ?? array();
+		return empty( $b['fini'] ) && time() <= (int) ( $b['fin'] ?? 0 ) + 5;
+	}
+
+	/** Dernier Battle (moins de 3 minutes) où ce joueur est engagé. */
+	private static function battle_row( $p, $joueur_id ) {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'tirages' ) . " WHERE partie_id = %d AND type = 'question' AND contexte = 'battle' AND drawn_at > %s ORDER BY id DESC LIMIT 6", $p['id'], gmdate( 'Y-m-d H:i:s', time() - 180 ) ), ARRAY_A ); // phpcs:ignore
+		foreach ( $rows as $t ) {
+			$b = json_decode( (string) $t['meta'], true )['battle'] ?? array();
+			if ( in_array( (int) $joueur_id, array( (int) ( $b['a'] ?? 0 ), (int) ( $b['b'] ?? 0 ) ), true ) && isset( $b['start'] ) ) {
+				return $t;
+			}
+		}
+		return null;
+	}
+
+	/** Fin du Battle : un gagnant, ou les deux se sont trompés, ou le temps est écoulé. */
+	private static function battle_close( $p, $t, $meta ) {
+		$b = $meta['battle'];
+		if ( ! empty( $b['fini'] ) ) {
+			return $meta;
+		}
+		$a    = (int) $b['a'];
+		$bb   = (int) $b['b'];
+		$both = isset( $b['rep'][ (string) $a ], $b['rep'][ (string) $bb ] );
+		if ( ! $b['gagnant'] && ! $both && time() <= (int) $b['fin'] ) {
+			return $meta;
+		}
+		$ja = LP_Game::joueur( $a );
+		$jb = LP_Game::joueur( $bb );
+		$na = $ja ? $ja['prenom'] : '?';
+		$nb = $jb ? $jb['prenom'] : '?';
+		if ( $b['gagnant'] ) {
+			$w            = (int) $b['gagnant'] === $a;
+			$b['message'] = LP_I18N::f( '%1$s gagne le Battle : %2$s lui verse %3$d $.', $w ? $na : $nb, $w ? $nb : $na, (int) $b['montant'] );
+		} else {
+			$b['message'] = LP_I18N::f( 'Personne n\'a répondu juste : %1$s et %2$s versent chacun 100 $ à la banque.', $na, $nb );
+		}
+		$b['fini']      = true;
+		$meta['battle'] = $b;
+		return $meta;
+	}
+
+	/** Après la fin : journal et statistiques de LogiQ. */
+	private static function battle_done( $p, $t, $meta ) {
+		LP_Bank::record( (int) $t['item_id'], (bool) $meta['battle']['gagnant'] );
+		LP_DB::log( $p['id'], (int) $meta['battle']['a'], $meta['battle']['message'] );
+	}
+
+	/** Le Battle vu par un des deux joueurs (ou null). Termine un Battle dont le temps est écoulé. */
+	private static function battle_for( $p, $j ) {
+		global $wpdb;
+		$t = self::battle_row( $p, (int) $j['id'] );
+		if ( ! $t ) {
+			return null;
+		}
+		$meta = json_decode( (string) $t['meta'], true );
+		if ( empty( $meta['battle']['fini'] ) && time() > (int) $meta['battle']['fin'] ) {
+			$meta2 = self::battle_close( $p, $t, $meta );
+			$n     = $wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'tirages' ) . ' SET meta = %s, verdict = %s WHERE id = %d AND meta = %s', wp_json_encode( $meta2 ), $meta2['battle']['gagnant'] ? 'juste' : 'faux', $t['id'], $t['meta'] ) ); // phpcs:ignore
+			if ( $n ) {
+				self::battle_done( $p, $t, $meta2 );
+			}
+			$t = LP_Draw::tirage( $p, (int) $t['id'] );
+		}
+		$pub = self::battle_public( $p, $t, $j );
+		// Un Battle fini depuis plus de 2 minutes n'intéresse plus personne.
+		if ( $pub['fini'] && time() > (int) $pub['fin'] + 120 ) {
+			return null;
+		}
+		return $pub;
+	}
+
+	private static function battle_public( $p, $t, $j ) {
+		$meta = json_decode( (string) $t['meta'], true );
+		$b    = (array) $meta['battle'];
+		$fini = ! empty( $b['fini'] );
+		$r    = LP_Draw::result( $t, $fini );
+		$q    = $r['question'];
+		$ja   = LP_Game::joueur( (int) $b['a'] );
+		$jb   = LP_Game::joueur( (int) $b['b'] );
+		$rep  = array();
+		foreach ( (array) $b['rep'] as $k => $v ) {
+			$rep[ $k ] = $fini ? $v : array( 'ok' => (bool) $v['ok'] );
+		}
+		$out = array(
+			'tirage'     => (int) $t['id'],
+			'a'          => (int) $b['a'],
+			'b'          => (int) $b['b'],
+			'noms'       => array(
+				(string) $b['a'] => $ja ? $ja['prenom'] : '?',
+				(string) $b['b'] => $jb ? $jb['prenom'] : '?',
+			),
+			'montant'    => (int) $b['montant'],
+			'start'      => (int) $b['start'],
+			'fin'        => (int) $b['fin'],
+			'maintenant' => time(),
+			'rep'        => (object) $rep,
+			'fini'       => $fini,
+			'gagnant'    => (int) $b['gagnant'],
+			'message'    => $b['message'] ?? '',
+			'question'   => $q,
+		);
+		if ( $fini ) {
+			$out['bonnes'] = LP_Draw::good_letters( $q );
+		}
+		return $out;
 	}
 
 	/* ------------------------------------------------------------ Chance */
@@ -722,7 +995,8 @@ class LP_REST {
 				return new WP_Error( 'lp_joueur', LP_I18N::t( 'Joueur introuvable.' ), array( 'status' => 404 ) );
 			}
 			global $wpdb;
-			$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => (int) $to['id'] ), array( 'id' => $p['id'] ) );
+			$chg = (int) $to['id'] !== (int) $cur['id'];
+			$wpdb->update( LP_DB::t( 'parties' ), $chg ? array( 'tour' => (int) $to['id'], 'lancer' => '' ) : array( 'tour' => (int) $to['id'] ), array( 'id' => $p['id'] ) );
 			LP_DB::log( $p['id'], $j['id'], LP_I18N::f( 'C\'est au tour de %s.', $to['prenom'] ) );
 			return self::out( array( 'ok' => true ) );
 		}

@@ -1,16 +1,16 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.9.5
+Stable tag: 1.10.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
 == Description ==
 
-Le plateau, les pions, les dés, les billets et les titres physiques restent sur la table. Les cartes passent sur le téléphone des joueurs.
+Le plateau, les pions, les billets et les titres physiques restent sur la table. Les cartes et les dés passent sur le téléphone des joueurs (les vrais dés restent possibles).
 
 * Cartes Question tirées au hasard dans LogiQ (anciennement LogiBanque), la banque commune des jeux de LogiProf (copie des questions Sensei et questions propres), selon les modules choisis pour la partie, toutes charges mélangées. Aucune question ne revient sur un plateau tant que la banque des modules n'est pas épuisée.
-* Chrono de 60 s, ou 120 s pour les questions de Maths et de charge 3 (réglable). Bouton « Le propriétaire répond ».
+* Chrono de 60 s, ou 120 s pour les questions de Maths et de charge 3 (réglable). Le propriétaire peut répondre à la place du joueur, sur son propre téléphone.
 * Cartes Chance modifiables dans l'administration (61 cartes au départ), import et export CSV. Chaque plateau a son paquet : une carte ne revient qu'une fois le paquet épuisé, au maximum 2 fois par partie.
 * Effets automatiques : tours sautés, Black Friday, Flux tendu, quarantaine, cartes qui font tirer des questions.
 * Codes à activer : les cartes à garder restent dans le téléphone du joueur, qui les active ou les cède.
@@ -32,6 +32,14 @@ Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanq
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.10.0 =
+* Dés dans l'appli (réglage « Dés » de chaque partie : « Dans l'appli » par défaut pour les nouvelles parties ; « Vrais dés » garde l'ancien fonctionnement, et les parties déjà créées restent avec les vrais dés). Le joueur dont c'est le tour touche « Lancer les dés » : les dés roulent à l'écran, l'appli dit sur quelle case poser son pion et ce qu'il y a à faire (acheter, Carte Question avec les frais calculés, carte Chance, taxe, Battle, quarantaine, Stockage temporaire, Livraison express). Passage par GO signalé (+200 $ par le banquier). Double 6 au premier lancer : on rejoue. L'appli sait en tout temps où est chaque pion ; « Ordre de jeu » permet de corriger une position (le banquier pour tous, chacun pour lui).
+* Les autres téléphones voient le lancer et la case. Le banquier a un bouton « Vendre à … » quand le joueur tombe sur une entreprise libre.
+* Cartes Chance qui déplacent (avancer, reculer, aller à GO ou sur une entreprise, quarantaine, Chariot fou, Fret retour, Livraison sur mesure) : l'appli déplace le pion et dit où le poser.
+* Propriétaire : quand un joueur tire une Carte Question sur son entreprise, le propriétaire a 5 secondes pour toucher « Je réponds à sa place » sur son propre téléphone. Plus besoin d'échanger les téléphones ; le joueur de passage voit qui répond et le résultat.
+* Battle sur les deux téléphones : compte à rebours « Prêts ? 3, 2, 1, OK ! », puis la même question à choix s'affiche chez les deux joueurs. Le premier qui touche la bonne réponse gagne ; une mauvaise réponse bloque celui qui l'a donnée. Personne en 30 s : chacun verse 100 $ à la banque. Sur une case Battle 100 $, l'adversaire est le joueur de droite.
+* Traductions allemandes et italiennes des nouveaux écrans.
 
 = 1.9.5 =
 * Quitter le plateau : double validation (« Quitter le plateau ? » puis « Vraiment quitter ? », avec « Non, je reste »).

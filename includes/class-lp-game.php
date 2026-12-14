@@ -199,7 +199,7 @@ class LP_Game {
 		if ( ! $next ) {
 			$next = $all[ ( $i + 1 ) % $n ];
 		}
-		$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => (int) $next['id'] ), array( 'id' => $p['id'] ) );
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'tour' => (int) $next['id'], 'lancer' => '' ), array( 'id' => $p['id'] ) );
 		if ( (int) $next['q_attente'] ) {
 			$wpdb->update( LP_DB::t( 'joueurs' ), array( 'q_attente' => 0 ), array( 'id' => $next['id'] ) );
 		}
