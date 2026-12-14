@@ -232,7 +232,8 @@
   function viewHome() {
     var m = me(), cur = player(D.tour) || {}, mine = myTurn();
     var inQ = m.quarantaine && !m.q_attente;
-    var h = head() + '<main class="lp-main">';
+    // 1.14.0 : sur tablette et ordinateur, deux colonnes (actions à gauche, mes cartes et titres à droite).
+    var h = head() + '<main class="lp-main split"><div class="col-l">';
     h += '<section class="card"><div class="turn"><span class="pion' + (mine ? _t(' me') : '') + '" style="background:' + esc(cur.hex || '#ccc') + '"></span><div><small>' + (mine ? _t('C\'est ton tour') : _t('Tour de jeu')) + '</small><b class="disp">' + (mine ? _t('À toi, ') + esc(m.prenom) + _t(' !') : (/^[aeiouyhàâéèêëîïôöûü]/i.test(cur.prenom || '') ? _t('Au tour d\'') : _t('Au tour de ')) + esc(cur.prenom || '…')) + '</b></div></div>' + chips() + '</section>';
     h += bands();
     h += desChoice();
@@ -254,6 +255,7 @@
     h += undoLine();
     if (autoEnd && mine) h += '<p class="autoend" role="status">' + svg('skip', '#0B5F67', 16) + '<span>' + _t('Fin du tour automatique dans ') + '<b data-cd>' + endLeft() + '</b> s</span><button class="linkbtn" data-a="stopend">' + _t('Attendre') + '</button></p>';
 
+    h += '</div><div class="col-r">';
     var codes = m.main || [];
     h += _t('<p class="sec-title">Mes codes à activer · ') + codes.length + '</p>';
     h += codes.length ? '<div class="codes">' + codes.map(function (c) { return '<button class="code' + (c.active ? _t(' active') : '') + '" data-a="code" data-id="' + c.main_id + '">' + esc(c.titre) + '</button>'; }).join('') + '</div>' : _t('<p class="muted" style="margin:0;font-size:13px">Les cartes Chance « à activer » que tu tires restent ici.</p>');
@@ -270,7 +272,7 @@
     h += '<button class="btn full" data-a="players">' + _t('Joueurs et titres') + '</button>';
     h += _t('<div style="display:flex;justify-content:space-between;gap:8px"><button class="linkbtn" data-a="order">Ordre de jeu</button><button class="linkbtn" data-a="quit">Quitter le plateau</button></div>');
     if (m.banquier) h += _t('<button class="btn ko-line full" data-a="endgame">Terminer la partie</button><p class="muted" style="margin:-4px 0 0;font-size:12px;text-align:center">Réservé au banquier. Crée le PDF de toutes les questions vues, pour toute la table.</p>');
-    return h + '</main>';
+    return h + '</div></main>';
   }
 
   /* ------------------------------------------------------------ Question */
