@@ -251,4 +251,6 @@ return array(
 	'1er rang sur %d joueurs · fortune %s' => array( '1. Rang von %d Spielenden · Vermögen %s', '1° posto su %d giocatori · patrimonio %s' ),
 	'%1$d réponses justes sur %2$d questions' => array( '%1$d richtige Antworten auf %2$d Fragen', '%1$d risposte giuste su %2$d domande' ),
 	'Classement final' => array( 'Schlussrangliste', 'Classifica finale' ),
+	'Demande à %s (banquier) de te passer la banque, ou à ton enseignant.' => array( 'Bitte %s (Bank), dir die Bank zu übergeben, oder frag deine Lehrperson.', 'Chiedi a %s (banchiere) di passarti la banca, oppure al tuo docente.' ),
+	'%s devient le banquier (choix de l’enseignant).' => array( '%s wird die Bank (Wahl der Lehrperson).', '%s diventa il banchiere (scelta del docente).' ),
 );

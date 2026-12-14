@@ -399,10 +399,6 @@
   "de": "<h2>Welche Besitzkarte verkaufst du?</h2>",
   "it": "<h2>Quale titolo vendi?</h2>"
  },
- "<h2>Qui est le banquier ?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p><div class=\"list\">": {
-  "de": "<h2>Wer ist die Bank?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Die Bank verkauft die Besitzkarten und verwaltet die Hypotheken auf ihrem Handy. Sie spielt auch mit.</p><div class=\"list\">",
-  "it": "<h2>Chi è il banchiere?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Il banchiere vende i titoli e gestisce le ipoteche sul suo telefono. Gioca anche lui.</p><div class=\"list\">"
- },
  "<h2>Quitter le plateau ?</h2><p>Tes titres et tes cartes en main seront retirés de la partie.</p><button class=\"btn ko full\" data-x=\"ok\">Quitter</button><button class=\"btn full\" data-close>Annuler</button>": {
   "de": "<h2>Spielbrett verlassen?</h2><p>Deine Besitzkarten und Karten werden aus der Partie entfernt.</p><button class=\"btn ko full\" data-x=\"ok\">Verlassen</button><button class=\"btn full\" data-close>Abbrechen</button>",
   "it": "<h2>Lasciare il tabellone?</h2><p>I tuoi titoli e le carte in mano saranno tolti dalla partita.</p><button class=\"btn ko full\" data-x=\"ok\">Lascia</button><button class=\"btn full\" data-close>Annulla</button>"
@@ -1158,5 +1154,45 @@
  "Classement enregistré : le PDF est à jour.": {
   "de": "Rangliste gespeichert: Das PDF ist aktuell.",
   "it": "Classifica salvata: il PDF è aggiornato."
+ },
+ "<h2>Qui est le banquier ?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p>": {
+  "de": "<h2>Wer ist die Bank?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Die Bank verkauft die Titel und verwaltet die Hypotheken auf ihrem Handy. Sie spielt auch mit.</p>",
+  "it": "<h2>Chi è il banchiere?</h2><p class=\"muted\" style=\"margin:0;font-size:13px\">Il banchiere vende i titoli e gestisce le ipoteche sul suo telefono. Gioca anche lui.</p>"
+ },
+ "Seul le banquier ": {
+  "de": "Nur die Bank ",
+  "it": "Solo il banchiere "
+ },
+ " peut passer la banque, ou ton enseignant. Si son téléphone ne répond plus depuis 2 minutes, tu peux choisir un nouveau banquier.": {
+  "de": " kann die Bank weitergeben, oder deine Lehrperson. Antwortet ihr Handy seit 2 Minuten nicht mehr, kannst du eine neue Bank wählen.",
+  "it": " può passare la banca, oppure il tuo docente. Se il suo telefono non risponde da 2 minuti, puoi scegliere un nuovo banchiere."
+ },
+ "banquier": {
+  "de": "Bank",
+  "it": "banchiere"
+ },
+ "Choisir": {
+  "de": "Wählen",
+  "it": "Scegli"
+ },
+ "Nouveau banquier : ": {
+  "de": "Neue Bank: ",
+  "it": "Nuovo banchiere: "
+ },
+ "Donne-lui la caisse de la banque (billets et titres libres). Son téléphone affichera le bouton « Banque ».": {
+  "de": "Gib ihr die Kasse der Bank (Noten und freie Titel). Auf ihrem Handy erscheint die Schaltfläche «Bank».",
+  "it": "Dagli la cassa della banca (banconote e titoli liberi). Sul suo telefono apparirà il pulsante «Banca»."
+ },
+ "Oui, ": {
+  "de": "Ja, ",
+  "it": "Sì, "
+ },
+ " devient le banquier": {
+  "de": " wird die Bank",
+  "it": " diventa il banchiere"
+ },
+ "<button class=\"btn full\" data-a=\"setbank\">Passer la banque à un autre joueur</button>": {
+  "de": "<button class=\"btn full\" data-a=\"setbank\">Die Bank an jemand anderen übergeben</button>",
+  "it": "<button class=\"btn full\" data-a=\"setbank\">Passa la banca a un altro giocatore</button>"
  }
 }

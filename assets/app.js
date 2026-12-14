@@ -43,6 +43,7 @@
   function armEnd() {
     if (!myTurn()) return;
     autoEnd = Date.now() + 10000; clearInterval(autoT);
+    if (screen === 'home' && !document.querySelector('.autoend') && !document.querySelector('.modal')) { var y0 = window.scrollY; render('home', { top: false }); window.scrollTo(0, y0); }
     autoT = setInterval(function () {
       if (!autoEnd) { clearInterval(autoT); return; }
       document.querySelectorAll('[data-cd]').forEach(function (el) { el.textContent = endLeft(); });
@@ -726,7 +727,16 @@
     m.querySelector('.box').scrollTop = 0;
     return m;
   }
-  function closeModal() { var m = document.querySelector('.modal'); if (m) m.remove(); }
+  var curSig = '';
+  function closeModal() {
+    var m = document.querySelector('.modal'); if (m) m.remove();
+    // Ce qui a changé pendant que la fenêtre était ouverte s'affiche à sa fermeture.
+    setTimeout(function () {
+      if (!document.querySelector('.modal') && curSig && curSig !== lastSig && (screen === 'home' || screen === 'titles' || screen === 'bank')) {
+        lastSig = curSig; var y = window.scrollY; render(screen, { top: false }); window.scrollTo(0, y);
+      }
+    }, 0);
+  }
 
   function pickPlayer(title, cb) {
     var list = players().filter(function (j) { return !j.moi; });
@@ -774,6 +784,7 @@
     var h = '<div class="qscreen bank"><div class="qtop"><button class="icon-btn" data-a="home" aria-label="Retour au plateau">' + svg('back', '#1B1E22', 20) + _t('</button><span class="t">Banque</span><span class="qsp" aria-hidden="true"></span></div><div style="height:12px"></div><div class="sheet">');
     h += '<div class="band dark">' + svg('bank', '#FFE500', 18) + _t('<span>Garde l\'argent de la banque séparé de ta fortune personnelle.</span></div>');
     h += '<button class="btn dark full" data-a="sell"' + (free.length ? '' : _t(' disabled')) + '>' + svg('plus', '#FFE500', 18) + _t(' Vendre un titre · ') + free.length + _tn(free.length, ' libre', ' libres') + '</button>';
+    h += _t('<button class="btn full" data-a="setbank">Passer la banque à un autre joueur</button>');
     h += _t('<p class="muted" style="margin:0;font-size:13px">Le joueur refuse d\'acheter ? Mets l\'entreprise aux enchères, puis vends-la au gagnant pour le montant de son enchère.</p>');
     h += _t('<p class="sec-title">Titres vendus · ') + sold.length + '</p>';
     if (!sold.length) h += _t('<p class="muted" style="margin:0">Aucun titre vendu pour l\'instant.</p>');
@@ -855,14 +866,23 @@
   }
 
   function bankerSheet() {
-    var bq = banker();
-    var m = modal(_t('<h2>Qui est le banquier ?</h2><p class="muted" style="margin:0;font-size:13px">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p><div class="list">') + players().map(function (j) {
-      return '<button class="tline" data-p="' + j.id + '"><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + (j.moi ? _t(' (moi)') : '') + '</span><span class="r">' + (bq && bq.id === j.id ? 'banquier' : '') + '</span></button>';
+    var bq = banker(), mine = !!me().banquier, locked = bq && !mine && bq.actif;
+    var m = modal(_t('<h2>Qui est le banquier ?</h2><p class="muted" style="margin:0;font-size:13px">Le banquier vend les titres et gère les hypothèques sur son téléphone. Il joue aussi.</p>') +
+      (locked ? '<div class="band info"><span>' + _t('Seul le banquier ') + '(' + esc(bq.prenom) + ')' + _t(' peut passer la banque, ou ton enseignant. Si son téléphone ne répond plus depuis 2 minutes, tu peux choisir un nouveau banquier.') + '</span></div>' : '') +
+      '<div class="list">' + players().map(function (j) {
+      var cur = bq && bq.id === j.id;
+      return '<button class="tline" data-p="' + j.id + '" data-n="' + esc(j.prenom) + '"' + (locked || cur ? ' disabled' : '') + '><span class="bar" style="background:' + esc(j.hex) + '"></span><span class="n">' + esc(j.prenom) + (j.moi ? _t(' (moi)') : '') + '</span><span class="r">' + (cur ? _t('banquier') : (locked ? '' : _t('Choisir'))) + '</span></button>';
     }).join('') + _t('</div><button class="btn full" data-close>Annuler</button>'));
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
-      var b = e.target.closest('[data-p]'); if (!b) return;
-      closeModal(); act('tour', { op: 'banquier', joueur: parseInt(b.getAttribute('data-p'), 10) });
+      var b = e.target.closest('[data-p]'); if (!b || b.disabled) return;
+      var id = parseInt(b.getAttribute('data-p'), 10), n = b.getAttribute('data-n');
+      closeModal();
+      var c = modal('<h2>' + _t('Nouveau banquier : ') + esc(n) + ' ?</h2><p class="muted" style="margin:0;font-size:14px">' + _t('Donne-lui la caisse de la banque (billets et titres libres). Son téléphone affichera le bouton « Banque ».') + '</p><button class="btn dark full" data-x>' + _t('Oui, ') + esc(n) + _t(' devient le banquier') + '</button><button class="btn full" data-close>' + _t('Annuler') + '</button>');
+      c.addEventListener('click', function (ev) {
+        if (ev.target.closest('[data-close]')) { closeModal(); return; }
+        if (ev.target.closest('[data-x]')) { closeModal(); act('tour', { op: 'banquier', joueur: id }); }
+      });
     });
   }
 
@@ -938,6 +958,7 @@
       if (autoEnd && d.tour !== d.moi.id) stopEnd();
       if (S.sortieQ && d.tour !== d.moi.id) { delete S.sortieQ; save(); }
       if (onLive(d)) return;
+      if (screen === 'bank' && !(d.moi && d.moi.banquier)) { closeModal(); go('home'); return; }
       document.title = (d.tour === d.moi.id ? _t('● À toi · ') : '') + _t('LogiPoly');
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
       if (myTitles) {
@@ -947,7 +968,9 @@
       if ((screen === 'home' || screen === 'titles' || screen === 'bank') && !document.querySelector('.modal') && (force || sig !== lastSig)) {
         var y = window.scrollY; render(screen, { top: false }); window.scrollTo(0, y);
       }
-      lastSig = sig;
+      // Une fenêtre ouverte empêche le rafraîchissement : on le refera à sa fermeture (signature gardée).
+      curSig = sig;
+      if (!document.querySelector('.modal')) lastSig = sig;
     }).catch(fail);
   }
   /*

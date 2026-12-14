@@ -146,15 +146,26 @@ class LP_Game {
 		return null;
 	}
 
+	/**
+	 * Change le banquier en cours de partie. Depuis un téléphone : le banquier passe la banque, ou n'importe quel
+	 * joueur s'il n'y a pas de banquier ou si son téléphone ne répond plus depuis 2 minutes. $actor null = enseignant.
+	 */
 	public static function set_banquier( $p, $actor, $to_id ) {
 		global $wpdb;
 		$to = self::joueur( (int) $to_id );
 		if ( ! $to || (int) $to['partie_id'] !== (int) $p['id'] ) {
 			return new WP_Error( 'lp_joueur', LP_I18N::t( 'Choisis un joueur du plateau.' ), array( 'status' => 400 ) );
 		}
+		$bq = self::banquier( (int) $p['id'] );
+		if ( $actor && $bq && (int) $bq['id'] !== (int) $actor['id'] && $bq['vu'] && strtotime( $bq['vu'] . ' UTC' ) > time() - 120 ) {
+			return new WP_Error( 'lp_banquier', LP_I18N::f( 'Demande à %s (banquier) de te passer la banque, ou à ton enseignant.', $bq['prenom'] ), array( 'status' => 403 ) );
+		}
+		if ( $bq && (int) $bq['id'] === (int) $to['id'] ) {
+			return $to;
+		}
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'banquier' => 0 ), array( 'partie_id' => (int) $p['id'] ) );
 		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'banquier' => 1 ), array( 'id' => (int) $to['id'] ) );
-		LP_DB::log( $p['id'], $actor['id'], LP_I18N::f( '%s devient le banquier.', $to['prenom'] ) );
+		LP_DB::log( $p['id'], $actor ? (int) $actor['id'] : 0, $actor ? LP_I18N::f( '%s devient le banquier.', $to['prenom'] ) : LP_I18N::f( '%s devient le banquier (choix de l’enseignant).', $to['prenom'] ) );
 		return $to;
 	}
 

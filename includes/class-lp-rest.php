@@ -328,6 +328,7 @@ class LP_REST {
 		if ( is_wp_error( $j ) ) {
 			return $j;
 		}
+		LP_Rev::bump( (int) $p['id'] ); // les autres téléphones voient tout de suite le nouveau joueur
 		return self::out( array( 'jeton' => $j['jeton'] ) );
 	}
 
@@ -340,6 +341,7 @@ class LP_REST {
 		if ( is_wp_error( $j ) ) {
 			return $j;
 		}
+		LP_Rev::bump( (int) $p['id'] ); // les autres téléphones voient tout de suite le nouveau joueur
 		return self::out( array( 'jeton' => $j['jeton'] ) );
 	}
 

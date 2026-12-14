@@ -20,7 +20,7 @@ class LP_Admin {
 				LP_DB::link_media_logos( true );
 			}
 		);
-		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings', 'pdf', 'update_partie', 'delete_partie' );
+		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings', 'pdf', 'update_partie', 'delete_partie', 'set_banquier' );
 		foreach ( $posts as $a ) {
 			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
 		}
@@ -217,17 +217,34 @@ class LP_Admin {
 		$mods = LP_Draw::modules_of( $g );
 		echo '<p class="lp-muted"><strong>Modules :</strong> ' . esc_html( $mods ? implode( ', ', $mods ) : 'tous les modules de la banque' ) . ' · <strong>Propositions de réponse :</strong> ' . ( isset( $g['qcm'] ) && ! (int) $g['qcm'] ? 'masquées (réponse orale)' : 'affichées, à toucher' ) . '</p>';
 
-		echo '<div class="lp-card"><h2>Plateaux</h2><table class="widefat striped lp-table"><thead><tr><th>Plateau</th><th>Code</th><th>Joueurs</th><th>Questions</th><th>Cartes Chance</th><th>Titres achetés</th><th>PDF</th></tr></thead><tbody>';
+		echo '<div class="lp-card"><h2>Plateaux</h2><table class="widefat striped lp-table"><thead><tr><th>Plateau</th><th>Code</th><th>Joueurs</th><th>Banquier</th><th>Questions</th><th>Cartes Chance</th><th>Titres achetés</th><th>PDF</th></tr></thead><tbody>';
 		foreach ( $tables as $p ) {
 			$st  = $wpdb->get_row( $wpdb->prepare( "SELECT SUM(type='question' AND verdict='juste') AS j, SUM(type='question' AND verdict IN ('juste','faux')) AS q, SUM(type='chance') AS c FROM $tt WHERE partie_id = %d", $p['id'] ), ARRAY_A ); // phpcs:ignore
 			$js  = LP_Game::joueurs( $p['id'] );
 			$pos = count( LP_Game::possessions( $p ) );
 			$names = array();
+			$opts  = '';
+			$has   = false;
 			foreach ( $js as $jj ) {
 				$hex     = lp_couleurs()[ $jj['couleur'] ]['hex'] ?? '#888';
 				$names[] = '<span class="lp-dot" style="background:' . esc_attr( $hex ) . '"></span>' . esc_html( $jj['prenom'] );
+				$has     = $has || (int) $jj['banquier'];
+				$opts   .= '<option value="' . (int) $jj['id'] . '"' . selected( (int) $jj['banquier'], 1, false ) . '>' . esc_html( $jj['prenom'] ) . '</option>';
 			}
-			echo '<tr><td><strong>Plateau ' . (int) $p['table_no'] . '</strong></td><td><code>' . esc_html( $p['code'] ) . '</code></td><td>' . ( $names ? implode( ' ', $names ) : '<span class="lp-muted">—</span>' ) . '</td><td>' . (int) $st['j'] . ' / ' . (int) $st['q'] . ' justes</td><td>' . (int) $st['c'] . '</td><td>' . (int) $pos . '</td><td><a target="_blank" rel="noopener" href="' . esc_url( self::action_url( 'pdf', array( 'groupe' => $groupe, 'table' => (int) $p['table_no'] ) ) ) . '">Questions</a></td></tr>'; // phpcs:ignore
+			$bank = '<span class="lp-muted">—</span>';
+			$virtual = class_exists( 'ELP_DB' ) && method_exists( 'ELP_DB', 'is_virtual' ) && ELP_DB::is_virtual( (int) $p['id'] );
+			if ( $virtual ) {
+				$bank = '<span class="lp-muted">l’appli</span>';
+			} elseif ( $js && $active && 'active' === $p['statut'] ) {
+				$bank = '<form method="post" action="' . esc_url( self::post_url() ) . '" class="lp-bank-form" style="display:flex;gap:4px;align-items:center">' . wp_nonce_field( 'lp_set_banquier', '_wpnonce', true, false ) . '<input type="hidden" name="action" value="lp_set_banquier"><input type="hidden" name="groupe" value="' . esc_attr( $groupe ) . '"><input type="hidden" name="partie" value="' . (int) $p['id'] . '"><select name="joueur" aria-label="Banquier du plateau ' . (int) $p['table_no'] . '">' . ( $has ? '' : '<option value="">Aucun</option>' ) . $opts . '</select><button class="button button-small">Changer</button></form>';
+			} elseif ( $has ) {
+				foreach ( $js as $jj ) {
+					if ( (int) $jj['banquier'] ) {
+						$bank = esc_html( $jj['prenom'] );
+					}
+				}
+			}
+			echo '<tr><td><strong>Plateau ' . (int) $p['table_no'] . '</strong></td><td><code>' . esc_html( $p['code'] ) . '</code></td><td>' . ( $names ? implode( ' ', $names ) : '<span class="lp-muted">—</span>' ) . '</td><td>' . $bank . '</td><td>' . (int) $st['j'] . ' / ' . (int) $st['q'] . ' justes</td><td>' . (int) $st['c'] . '</td><td>' . (int) $pos . '</td><td><a target="_blank" rel="noopener" href="' . esc_url( self::action_url( 'pdf', array( 'groupe' => $groupe, 'table' => (int) $p['table_no'] ) ) ) . '">Questions</a></td></tr>'; // phpcs:ignore
 		}
 		echo '</tbody></table></div>';
 
@@ -574,6 +591,20 @@ class LP_Admin {
 			}
 		}
 		self::back( 'logipoly', 'Partie terminée : le PDF des questions est prêt pour chaque plateau.', array( 'groupe' => $g ) );
+	}
+
+	/** L'enseignant change le banquier d'un plateau en cours de partie. */
+	public static function set_banquier() {
+		self::check( 'lp_set_banquier' );
+		$g = sanitize_key( wp_unslash( $_POST['groupe'] ?? '' ) );
+		self::guard( $g );
+		$p = LP_DB::partie( (int) ( $_POST['partie'] ?? 0 ) );
+		if ( ! $p || $p['groupe'] !== $g ) {
+			self::back( 'logipoly', 'Plateau introuvable.', array( 'groupe' => $g ) );
+		}
+		$to = LP_Game::set_banquier( $p, null, (int) ( $_POST['joueur'] ?? 0 ) );
+		LP_Rev::bump( (int) $p['id'] );
+		self::back( 'logipoly', is_wp_error( $to ) ? $to->get_error_message() : 'Plateau ' . (int) $p['table_no'] . ' : ' . $to['prenom'] . ' est maintenant le banquier.', array( 'groupe' => $g ) );
 	}
 
 	/**
@@ -1177,7 +1208,7 @@ class LP_Admin {
 				'<strong>Le propriétaire veut répondre</strong> : le joueur touche « Le propriétaire répond » et lui passe son téléphone.',
 				'<strong>Case Chance</strong> : « Carte Chance ». Une carte ne ressort qu’une fois le paquet épuisé, au maximum 2 fois par partie. Les cartes à activer restent dans le téléphone du joueur, qui peut les céder.',
 				'<strong>Zone quarantaine</strong> : le bouton Quarantaine met le joueur en quarantaine ; à son tour suivant, une question lui permet de sortir.',
-				'<strong>Banquier</strong> : à l’inscription, un joueur coche « Je suis le banquier » (modifiable dans « Ordre de jeu »). Il joue aussi. Son bouton « Banque » lui sert à vendre les titres (au prix ou après enchères), hypothéquer, lever une hypothèque (valeur + frais de dossier, voir Réglages) et reprendre un titre en cas de faillite.',
+				'<strong>Banquier</strong> : à l’inscription, un joueur coche « Je suis le banquier ». On peut le changer en cours de partie : le banquier touche « Passer la banque à un autre joueur » (écran Banque), ou vous choisissez le banquier de chaque plateau dans les résultats de la partie (colonne Banquier). Il joue aussi. Son bouton « Banque » lui sert à vendre les titres (au prix ou après enchères), hypothéquer, lever une hypothèque (valeur + frais de dossier, voir Réglages) et reprendre un titre en cas de faillite.',
 				'<strong>Achat d’une entreprise</strong> : le banquier vend le titre au joueur dans l’appli ; il s’affiche chez le joueur avec ses frais, doublés quand le groupe est complet. Les joueurs se cèdent eux-mêmes leurs titres.',
 			),
 			'Après la partie' => array(
