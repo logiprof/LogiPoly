@@ -1210,6 +1210,19 @@
 
   /* 1.11.0 : pas de zoom (pincer ou toucher deux fois) : sur iPhone, le zoom n'obéit pas toujours au réglage de la page. */
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
+  /* Pas de zoom, même sur iPhone (Safari ignore user-scalable=no) : pincer bloqué, zoom remis à 1 s'il arrive quand même. */
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  (function () {
+    var vv = window.visualViewport, m = document.querySelector('meta[name=viewport]');
+    if (!vv || !m) return;
+    var base = m.getAttribute('content'), t = null;
+    vv.addEventListener('resize', function () {
+      if (vv.scale <= 1.01) return;
+      clearTimeout(t);
+      t = setTimeout(function () { m.setAttribute('content', base + ', minimum-scale=1'); setTimeout(function () { m.setAttribute('content', base); }, 60); }, 120);
+    });
+  })();
+
   document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
   // Toucher deux fois : bloqué par « touch-action: manipulation » (app.css), sans retarder les touches rapides (Battle).
 

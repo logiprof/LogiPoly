@@ -312,3 +312,10 @@ input,select,textarea{font-size:16px}
 .rank-end .rk.me{outline:2px solid #0E7C86}
 .rank-end .rk .n{width:20px;text-align:center;font-size:17px}
 .rank-end .rk span{flex:1;display:flex;flex-direction:column;font-weight:600}
+input,select,textarea{font-size:16px}
+/* 1.12.4 : couleurs du pion qui tiennent sur les petits écrans */
+.colors{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.color{min-width:0;padding:0 8px;gap:7px;white-space:nowrap;overflow:hidden;border-color:#E4E2DC}
+.color i{width:20px;height:20px}
+.card,.join{min-width:0}
+html,body{overflow-x:hidden}
