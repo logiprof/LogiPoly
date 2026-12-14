@@ -973,7 +973,7 @@ class LP_Admin {
 	public static function import_logos() {
 		global $wpdb;
 		self::check( 'lp_import_logos' );
-		if ( empty( $_FILES['fichier']['tmp_name'] ) || ! is_uploaded_file( $_FILES['fichier']['tmp_name'] ) || ! class_exists( 'ZipArchive' ) ) { // phpcs:ignore
+		if ( empty( $_FILES['fichier']['tmp_name'] ) || ! is_uploaded_file( $_FILES['fichier']['tmp_name'] ) ) { // phpcs:ignore
 			self::back( 'logipoly-titres', 'Fichier zip introuvable ou illisible.' );
 		}
 		$titles = array();
@@ -984,14 +984,14 @@ class LP_Admin {
 		$dir = trailingslashit( $up['basedir'] ) . 'logipoly-logos/';
 		$url = trailingslashit( $up['baseurl'] ) . 'logipoly-logos/';
 		wp_mkdir_p( $dir );
-		$zip = new ZipArchive();
-		if ( true !== $zip->open( $_FILES['fichier']['tmp_name'] ) ) { // phpcs:ignore
+		$entries = self::zip_entries( $_FILES['fichier']['tmp_name'] ); // phpcs:ignore
+		if ( null === $entries ) {
 			self::back( 'logipoly-titres', 'Le fichier n’est pas un zip valide.' );
 		}
 		$ok = array();
 		$no = array();
-		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
-			$name = (string) $zip->getNameIndex( $i );
+		foreach ( $entries as $name => $data ) {
+			$name = (string) $name;
 			if ( false !== strpos( $name, '__MACOSX' ) || ! preg_match( '/\.(png|jpe?g|webp)$/i', $name, $m ) ) {
 				continue;
 			}
@@ -1000,8 +1000,8 @@ class LP_Admin {
 				$no[] = basename( $name );
 				continue;
 			}
-			$data = $zip->getFromIndex( $i );
-			if ( false === $data || strlen( $data ) > 3 * MB_IN_BYTES || ! @imagecreatefromstring( $data ) ) { // phpcs:ignore
+			$info = is_string( $data ) && '' !== $data ? @getimagesizefromstring( $data ) : false; // phpcs:ignore
+			if ( ! $info || strlen( $data ) > 3 * MB_IN_BYTES || ! in_array( $info['mime'] ?? '', array( 'image/png', 'image/jpeg', 'image/webp' ), true ) ) {
 				$no[] = basename( $name );
 				continue;
 			}
@@ -1010,9 +1010,38 @@ class LP_Admin {
 			$wpdb->update( LP_DB::t( 'titres' ), array( 'logo' => esc_url_raw( $url . $file . '?v=' . time() ) ), array( 'id' => (int) $titles[ $base ]['id'] ) );
 			$ok[] = $titles[ $base ]['nom'];
 		}
-		$zip->close();
 		$msg = count( $ok ) . ' logo(s) importé(s).' . ( $no ? ' Sans titre correspondant : ' . implode( ', ', array_slice( $no, 0, 8 ) ) . '.' : '' );
 		self::back( 'logipoly-titres', $msg );
+	}
+
+	/**
+	 * Contenu d'un zip (nom => octets), avec ZipArchive ou, sans elle, PclZip (fourni par WordPress).
+	 */
+	private static function zip_entries( $path ) {
+		$out = array();
+		if ( class_exists( 'ZipArchive' ) ) {
+			$zip = new ZipArchive();
+			if ( true !== $zip->open( $path ) ) {
+				return null;
+			}
+			for ( $i = 0; $i < $zip->numFiles; $i++ ) {
+				$out[ (string) $zip->getNameIndex( $i ) ] = $zip->getFromIndex( $i );
+			}
+			$zip->close();
+			return $out;
+		}
+		require_once ABSPATH . 'wp-admin/includes/class-pclzip.php';
+		$z    = new PclZip( $path );
+		$list = $z->extract( PCLZIP_OPT_EXTRACT_AS_STRING );
+		if ( ! is_array( $list ) ) {
+			return null;
+		}
+		foreach ( $list as $f ) {
+			if ( empty( $f['folder'] ) ) {
+				$out[ (string) $f['filename'] ] = (string) $f['content'];
+			}
+		}
+		return $out;
 	}
 
 	public static function export_titles() {
