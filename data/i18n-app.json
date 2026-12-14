@@ -950,5 +950,9 @@
  "Fermer": {
   "de": "Schliessen",
   "it": "Chiudi"
+ },
+ "<h2>Vraiment quitter ?</h2><p>Tu quittes le plateau pour de bon : cette action ne peut pas être annulée.</p><button class=\"btn ko full\" data-y=\"ok\">Oui, je quitte le plateau</button><button class=\"btn full\" data-close>Non, je reste</button>": {
+  "de": "<h2>Wirklich verlassen?</h2><p>Du verlässt das Spielbrett endgültig: Das kann nicht rückgängig gemacht werden.</p><button class=\"btn ko full\" data-y=\"ok\">Ja, ich verlasse das Spielbrett</button><button class=\"btn full\" data-close>Nein, ich bleibe</button>",
+  "it": "<h2>Vuoi davvero uscire?</h2><p>Lasci il tabellone definitivamente: questa azione non può essere annullata.</p><button class=\"btn ko full\" data-y=\"ok\">Sì, lascio il tabellone</button><button class=\"btn full\" data-close>No, resto</button>"
  }
 }

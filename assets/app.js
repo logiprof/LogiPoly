@@ -513,13 +513,40 @@
 
   /* ------------------------------------------------------------ Feuilles */
 
+  /** Comme sur iPhone : tirer la fenêtre vers le bas (depuis le haut) la referme. */
+  function swipeClose(panel, onClose) {
+    if (!panel) return;
+    var y0 = 0, dy = 0, t0 = 0, on = false;
+    panel.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || (!e.target.closest('.grab') && panel.scrollTop > 0)) return;
+      y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); on = true; panel.style.transition = 'none';
+    }, { passive: true });
+    panel.addEventListener('touchmove', function (e) {
+      if (!on) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy <= 0) { panel.style.transform = ''; return; }
+      if (e.cancelable) e.preventDefault();
+      panel.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: false });
+    function end() {
+      if (!on) return; on = false;
+      var v = dy / Math.max(1, Date.now() - t0);
+      panel.style.transition = 'transform .22s ease';
+      if (dy > 110 || (dy > 40 && v > 0.6)) { panel.style.transform = 'translateY(110%)'; setTimeout(onClose, 200); }
+      else panel.style.transform = '';
+    }
+    panel.addEventListener('touchend', end); panel.addEventListener('touchcancel', end);
+  }
+
   function modal(html) {
     closeModal();
     var m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
-    m.innerHTML = '<div class="box"><button type="button" class="mx" aria-label="' + _t('Fermer') + '">×</button>' + html + '</div>';
+    m.innerHTML = '<div class="box"><div class="grab" aria-hidden="true"></div><button type="button" class="mx" aria-label="' + _t('Fermer') + '">×</button>' + html + '</div>';
     m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('.mx')) closeModal(); });
     document.body.appendChild(m);
-    var f = m.querySelector('.box > :not(.mx) button, .box > button:not(.mx), input'); if (f) f.focus();
+    swipeClose(m.querySelector('.box'), closeModal);
+    var f = m.querySelector('.box > :not(.mx) button, .box > button:not(.mx), input'); if (f) f.focus({ preventScroll: true });
+    m.querySelector('.box').scrollTop = 0;
     return m;
   }
   function closeModal() { var m = document.querySelector('.modal'); if (m) m.remove(); }
@@ -868,10 +895,16 @@
         break;
       case 'endturn': stopEnd(); delete S.sortieQ; save(); act('tour', { op: 'fin' }); break;
       case 'quit':
+        // Double validation : une première fenêtre explique, la seconde confirme.
         var xm = modal(_t('<h2>Quitter le plateau ?</h2><p>Tes titres et tes cartes en main seront retirés de la partie.</p><button class="btn ko full" data-x="ok">Quitter</button><button class="btn full" data-close>Annuler</button>'));
         xm.addEventListener('click', function (ev) {
           if (ev.target.closest('[data-close]')) { closeModal(); return; }
-          if (ev.target.closest('[data-x]')) { closeModal(); api('quitter').then(function () { var c = S.code; S = { code: c }; save(); stopPoll(); join(c); }).catch(fail); }
+          if (!ev.target.closest('[data-x]')) return;
+          var ym = modal(_t('<h2>Vraiment quitter ?</h2><p>Tu quittes le plateau pour de bon : cette action ne peut pas être annulée.</p><button class="btn ko full" data-y="ok">Oui, je quitte le plateau</button><button class="btn full" data-close>Non, je reste</button>'));
+          ym.addEventListener('click', function (e2) {
+            if (e2.target.closest('[data-close]')) { closeModal(); return; }
+            if (e2.target.closest('[data-y]')) { closeModal(); api('quitter').then(function () { var c = S.code; S = { code: c }; save(); stopPoll(); join(c); }).catch(fail); }
+          });
         });
         break;
       case 'code':

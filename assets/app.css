@@ -240,3 +240,7 @@ button.choice .mk{margin-left:auto;font-size:11px;text-transform:uppercase;lette
 .modal .box{position:relative}
 .modal .mx{position:sticky;top:-6px;align-self:flex-end;margin:-6px -4px -46px 0;z-index:3;width:40px;height:40px;flex:none;border-radius:50%;border:0;background:#23272D;color:#FFE500;font-size:24px;line-height:1;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .modal .box > h2:first-of-type{padding-right:48px}
+/* 1.9.5 : retour toujours visible, tirer vers le bas pour fermer */
+.qtop{position:sticky;top:0;z-index:6;background:inherit}
+.modal .grab{flex:none;width:44px;height:5px;border-radius:3px;background:#C9C4B8;margin:-8px auto -4px;touch-action:none}
+.modal .box{will-change:transform;overscroll-behavior:contain}
