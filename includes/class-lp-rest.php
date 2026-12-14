@@ -27,6 +27,29 @@ class LP_REST {
 				)
 			);
 		}
+		// Logos des entreprises (publics, comme sur le plateau imprimé) : animation Logi3D « Jouer à logiPOLY ».
+		register_rest_route(
+			self::NS,
+			'/logos',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'r_logos' ),
+				'permission_callback' => $open,
+			)
+		);
+	}
+
+	public static function r_logos() {
+		$out = array();
+		foreach ( LP_DB::titles( true ) as $t ) {
+			$u = LP_DB::logo_url( $t['logo'] ?? '' );
+			if ( $u && 'service' !== $t['type'] ) {
+				$out[ $t['nom'] ] = $u;
+			}
+		}
+		$r = new WP_REST_Response( $out );
+		$r->header( 'Cache-Control', 'public, max-age=3600' );
+		return $r;
 	}
 
 	/** Plateau de la requête en cours (pour le fichier de révision) et état enregistré avant l'action. */
