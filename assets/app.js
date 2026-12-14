@@ -121,9 +121,28 @@
     return '<div class="join end"><div class="hero">' + logo(true) + '<span style="color:#C9CDD3">' + esc(p.nom || '') + (p.table ? _t(' · plateau ') + esc(p.table) : '') + '</span></div>' +
       _t('<div class="card" style="display:flex;flex-direction:column;gap:12px;text-align:center"><h1 class="disp" style="margin:4px 0 0;font-size:26px;font-weight:800">Partie terminée</h1>') +
       '<p style="margin:0;color:#4A4F57">' + (d.nb ? '<b>' + esc(d.nb) + _tn(d.nb, '</b> question vue', '</b> questions vues') + _t(' sur ce plateau. Le PDF les reprend toutes, avec les réponses : garde-le pour réviser.') : _t('Aucune question n\'a été tirée sur ce plateau.')) + '</p>' +
+      viewRanking(d) +
       (d.pdf ? '<a class="btn yellow full dl" href="' + esc(d.pdf) + '" target="_blank" rel="noopener" download>' + svg('down', '#1B1E22', 20) + _t(' Télécharger le PDF des questions</a>') : _t('<p class="muted">Le PDF n\'a pas pu être créé : demande-le à ton enseignant.</p>')) +
       _t('<p class="muted" style="margin:0;font-size:13px">Ton enseignant a aussi ce document. Le lien reste disponible 14 jours.</p>') +
       _t('<button class="btn full" data-a="leave">Fermer</button></div>') + strip() + '</div>';
+  }
+  // Classement de fin : le banquier saisit l'argent (billets) de chacun ; ensuite rang, fortune et diplôme dans le PDF.
+  var endPoll = null;
+  function money(v) { return v === null || v === undefined ? '–' : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '’') + ' $'; }
+  function viewRanking(d) {
+    var rk = d.classement || {}, js = rk.joueurs || [];
+    clearTimeout(endPoll);
+    if (!js.length) return '';
+    if (!rk.complet && !(d.moi && d.moi.banquier)) endPoll = setTimeout(function () { if (screen === 'end') api('state').then(function (x) { if (x.fin) { D = x; render('end', { top: false }); } }).catch(function () {}); }, 6000);
+    if (!rk.complet && d.moi && d.moi.banquier) {
+      return '<form class="argent" data-f="argent" style="text-align:left">' + _t('<h2 style="margin:6px 0 4px;font-size:18px">Classement : l\'argent de chacun</h2><p class="muted" style="margin:0 0 8px;font-size:14px">Chacun compte ses billets. Tape le total de chaque joueur : l\'appli ajoute ses titres (prix d\'achat) et fait le classement et le diplôme du PDF.</p>') +
+        js.map(function (x) { return '<label class="arow"><i style="background:' + esc(x.couleur) + '"></i><span>' + esc(x.prenom) + '<small>' + _t('titres : ') + money(x.titres) + '</small></span><input type="text" inputmode="numeric" pattern="[0-9’\' ]*" name="' + x.id + '" value="' + (x.argent === null ? '' : x.argent) + '" placeholder="0" required aria-label="' + esc(x.prenom) + '"> $</label>'; }).join('') +
+        _t('<button class="btn teal full" type="submit">Valider le classement</button></form>');
+    }
+    if (!rk.complet) return _t('<p class="muted" style="margin:0">Le banquier saisit l\'argent de chacun pour le classement…</p>');
+    return '<div class="rank-end">' + js.map(function (x) {
+      return '<div class="rk' + (x.rang === 1 ? ' first' : '') + (d.moi && x.id === d.moi.id ? ' me' : '') + '"><b class="n">' + x.rang + '</b><i style="background:' + esc(x.couleur) + '"></i><span>' + esc(x.prenom) + '<small>' + money(x.argent) + _t(' + titres ') + money(x.titres) + ' · ' + x.justes + '/' + x.vues + _t(' justes') + '</small></span><b>' + money(x.fortune) + '</b></div>';
+    }).join('') + '</div>' + (d.moi && d.moi.banquier ? _t('<button class="linkbtn" data-a="argentedit">Corriger l\'argent</button>') : '');
   }
   function strip() {
     return '<div class="gstrip" aria-hidden="true">' + ['#591139', '#24BAED', '#E93B7A', '#F17F27', '#E73C2A', '#FEE906', '#08A45A'].map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</div>';
@@ -1034,6 +1053,13 @@
   root.addEventListener('submit', function (e) {
     e.preventDefault();
     if (e.target.id === 'f-join') { join(document.getElementById('code').value); return; }
+    if (e.target.getAttribute('data-f') === 'argent') {
+      var vals = {}, f = e.target, btn = f.querySelector('button');
+      f.querySelectorAll('input').forEach(function (i) { vals[i.name] = i.value.replace(/[^0-9]/g, ''); });
+      btn.disabled = true;
+      api('argent', { argent: vals }).then(function (d) { D = d; render('end', { top: false }); toast(_t('Classement enregistré : le PDF est à jour.')); }).catch(function (er) { btn.disabled = false; toast(er.message); });
+      return;
+    }
     if (e.target.id === 'f-reg') {
       var sel = root.querySelector('.color.sel');
       var prenom = document.getElementById('prenom').value.trim();
@@ -1063,7 +1089,8 @@
         });
         break;
       case 'lang': setLang(b.getAttribute('data-l')); break;
-      case 'leave': S = {}; save(); render('join'); break;
+      case 'leave': clearTimeout(endPoll); S = {}; save(); render('join'); break;
+      case 'argentedit': if (D && D.classement) { D.classement.complet = false; render('end', { top: false }); } break;
       case 'rules': rulesSheet(); break;
       case 'home': C = null; Q = null; go('home'); refresh(true); break;
       case 'titles': go('titles'); break;

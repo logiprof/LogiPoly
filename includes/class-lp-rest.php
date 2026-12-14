@@ -15,7 +15,7 @@ class LP_REST {
 		$open   = '__return_true';
 		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'before' ), 10, 3 );
 		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'after' ), 10, 3 );
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler' );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler', 'argent' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -1217,9 +1217,41 @@ class LP_REST {
 			'partie'  => self::public_partie( $p ),
 			'pdf'     => LP_Pdf::file_url( $p ),
 			'nb'      => count( LP_Pdf::questions( (int) $p['id'] ) ),
-			'moi'     => array( 'id' => (int) $j['id'], 'prenom' => $j['prenom'] ),
+			'moi'     => array( 'id' => (int) $j['id'], 'prenom' => $j['prenom'], 'banquier' => (int) $j['banquier'] ),
+			'classement' => LP_Pdf::ranking( $p ),
 			'journal' => array(),
 		);
+	}
+
+	/**
+	 * Fin de partie : le banquier saisit l'argent (billets) de chaque joueur, pour le classement du PDF.
+	 * Possible pendant les 14 jours où la partie reste visible.
+	 */
+	public static function r_argent( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req, false, true );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p, $j ) = $m;
+		if ( empty( $p['expired'] ) ) {
+			return new WP_Error( 'lp_argent', LP_I18N::t( 'L\'argent se saisit à la fin de la partie.' ), array( 'status' => 400 ) );
+		}
+		if ( ! (int) $j['banquier'] ) {
+			return new WP_Error( 'lp_argent', LP_I18N::t( 'Seul le banquier saisit l\'argent de chacun.' ), array( 'status' => 403 ) );
+		}
+		$vals = (array) $req->get_param( 'argent' );
+		$ids  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . LP_DB::t( 'joueurs' ) . ' WHERE partie_id = %d', (int) $p['id'] ) ) ); // phpcs:ignore
+		foreach ( $ids as $id ) {
+			if ( ! isset( $vals[ (string) $id ] ) || '' === trim( (string) $vals[ (string) $id ] ) ) {
+				return new WP_Error( 'lp_argent', LP_I18N::t( 'Saisis l\'argent de chaque joueur.' ), array( 'status' => 400 ) );
+			}
+			$v = (int) preg_replace( '/[^0-9]/', '', (string) $vals[ (string) $id ] );
+			$wpdb->update( LP_DB::t( 'joueurs' ), array( 'argent' => min( $v, 999999 ) ), array( 'id' => $id ) );
+		}
+		LP_Pdf::reset( $p );
+		$p = LP_DB::partie( (int) $p['id'] );
+		return self::out( self::end_state( $p, $j ) );
 	}
 
 	/**

@@ -32,6 +32,73 @@ class LP_Pdf {
 		return $rows;
 	}
 
+	/**
+	 * Classement d'un plateau : fortune = argent + prix d'achat des titres.
+	 * logiPOLY : l'argent (billets) est saisi par le banquier à la fin ; tant qu'il manque, pas de rang.
+	 * e-logiPOLY fournit son propre classement (filtre logipoly_classement).
+	 *
+	 * @return array { complet: bool, joueurs: [ { id, prenom, couleur, argent|null, titres, fortune|null, justes, vues, rang } ] }
+	 */
+	public static function ranking( $p ) {
+		global $wpdb;
+		$pid  = (int) $p['id'];
+		$js   = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'joueurs' ) . ' WHERE partie_id = %d ORDER BY ordre, id', $pid ), ARRAY_A ); // phpcs:ignore
+		$tit  = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT o.joueur_id, SUM(t.prix) AS v, COUNT(*) AS n FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.partie_id = %d GROUP BY o.joueur_id', $pid ), OBJECT_K ); // phpcs:ignore
+		$qs   = (array) $wpdb->get_results( $wpdb->prepare( "SELECT joueur_id, SUM(verdict = 'juste') AS j, COUNT(*) AS n FROM " . LP_DB::t( 'tirages' ) . " WHERE partie_id = %d AND type = 'question' AND verdict IN ('juste','faux') GROUP BY joueur_id", $pid ), OBJECT_K ); // phpcs:ignore
+		$cols = function_exists( 'lp_couleurs' ) ? lp_couleurs() : array();
+		$out  = array();
+		$full = (bool) $js;
+		foreach ( $js as $j ) {
+			$id    = (int) $j['id'];
+			$titres = isset( $tit[ $id ] ) ? (int) $tit[ $id ]->v : 0;
+			$argent = null === $j['argent'] || '' === $j['argent'] ? null : (int) $j['argent'];
+			if ( null === $argent ) {
+				$full = false;
+			}
+			$out[] = array(
+				'id'      => $id,
+				'prenom'  => $j['prenom'],
+				'couleur' => $cols[ $j['couleur'] ]['hex'] ?? '#8A8F98',
+				'argent'  => $argent,
+				'titres'  => $titres,
+				'nb_titres' => isset( $tit[ $id ] ) ? (int) $tit[ $id ]->n : 0,
+				'fortune' => null === $argent ? null : $argent + $titres,
+				'justes'  => isset( $qs[ $id ] ) ? (int) $qs[ $id ]->j : 0,
+				'vues'    => isset( $qs[ $id ] ) ? (int) $qs[ $id ]->n : 0,
+			);
+		}
+		$r = apply_filters( 'logipoly_classement', array( 'complet' => $full, 'joueurs' => $out ), $p );
+		if ( ! empty( $r['complet'] ) ) {
+			usort(
+				$r['joueurs'],
+				function ( $a, $b ) {
+					return array( ! empty( $a['elim'] ), -(int) $a['fortune'], -(int) $a['justes'] ) <=> array( ! empty( $b['elim'] ), -(int) $b['fortune'], -(int) $b['justes'] );
+				}
+			);
+			$prev = null;
+			foreach ( $r['joueurs'] as $k => &$x ) {
+				$key      = ( ! empty( $x['elim'] ) ? 'e' : '' ) . (int) $x['fortune'] . '/' . (int) $x['justes'];
+				$x['rang'] = ( null !== $prev && $prev[0] === $key ) ? $prev[1] : $k + 1;
+				$prev     = array( $key, $x['rang'] );
+			}
+			unset( $x );
+		}
+		return $r;
+	}
+
+	/**
+	 * Oublie le PDF d'un plateau : il sera recréé (avec le nouveau classement) à la prochaine demande.
+	 */
+	public static function reset( $p ) {
+		global $wpdb;
+		list( $dir ) = self::upload_dir();
+		$name        = (string) ( $p['pdf'] ?? '' );
+		if ( $name && file_exists( $dir . '/' . $name ) ) {
+			wp_delete_file( $dir . '/' . $name );
+		}
+		$wpdb->update( LP_DB::t( 'parties' ), array( 'pdf' => '' ), array( 'id' => (int) $p['id'] ) );
+	}
+
 	/* ------------------------------------------------------------ Fichier */
 
 	private static function upload_dir() {
@@ -124,6 +191,15 @@ class LP_Pdf {
 			self::date_fr( $p['created'] ) . ' · ' . ( $mods ? LP_I18N::t( 'modules ', $lang ) . implode( ', ', $mods ) : LP_I18N::t( 'tous les modules', $lang ) ),
 			count( $rows )
 		);
+		$rk = self::ranking( $p );
+		if ( ! empty( $rk['joueurs'] ) ) {
+			$doc->ranking( $rk );
+			$top = array_values( array_filter( $rk['joueurs'], function ( $x ) { return 1 === (int) ( $x['rang'] ?? 0 ); } ) );
+			if ( ! empty( $rk['complet'] ) && $top ) {
+				$doc->diploma( $top, $rk, $p['nom'] . LP_I18N::t( ' · plateau ', $lang ) . (int) $p['table_no'], self::date_fr( ! empty( $p['expired'] ) && ! empty( $p['expires'] ) && strtotime( $p['expires'] . ' UTC' ) < time() ? $p['expires'] : gmdate( 'Y-m-d H:i:s' ) ) );
+			}
+			$doc->AddPage();
+		}
 		if ( ! $rows ) {
 			$doc->para( LP_I18N::t( 'Aucune question n\'a été tirée sur ce plateau.', $lang ), 11, '5A606A' );
 			return;

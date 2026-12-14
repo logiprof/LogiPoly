@@ -1130,5 +1130,33 @@
  "<h3>Annuler, ordre de jeu</h3><ul><li>Une erreur ? Touche <b>Annuler</b> : tu peux annuler ta dernière action pendant ton tour (sauf un lancer de dés ou une réponse) ; le banquier peut annuler la dernière action du plateau.</li><li>L'ordre de jeu ne change pas et chacun joue le même nombre de tours. Quand le banquier termine la partie, on finit d'abord le tour de table.</li></ul>": {
   "de": "<h3>Rückgängig, Spielreihenfolge</h3><ul><li>Ein Fehler? Tippe auf <b>Rückgängig</b>: Du kannst deine letzte Aktion während deiner Runde rückgängig machen (ausser einen Würfelwurf oder eine Antwort); die Bank kann die letzte Aktion am Spielbrett rückgängig machen.</li><li>Die Spielreihenfolge ändert sich nicht und alle spielen gleich viele Runden. Beendet die Bank die Partie, wird zuerst die Runde fertig gespielt.</li></ul>",
   "it": "<h3>Annullare, ordine di gioco</h3><ul><li>Un errore? Tocca <b>Annulla</b>: puoi annullare la tua ultima azione durante il tuo turno (tranne un lancio di dadi o una risposta); il banchiere può annullare l’ultima azione del tabellone.</li><li>L’ordine di gioco non cambia e tutti giocano lo stesso numero di turni. Quando il banchiere termina la partita, si finisce prima il giro.</li></ul>"
+ },
+ "<h2 style=\"margin:6px 0 4px;font-size:18px\">Classement : l'argent de chacun</h2><p class=\"muted\" style=\"margin:0 0 8px;font-size:14px\">Chacun compte ses billets. Tape le total de chaque joueur : l'appli ajoute ses titres (prix d'achat) et fait le classement et le diplôme du PDF.</p>": {
+  "de": "<h2 style=\"margin:6px 0 4px;font-size:18px\">Rangliste: das Geld aller</h2><p class=\"muted\" style=\"margin:0 0 8px;font-size:14px\">Alle zählen ihre Noten. Tippe das Total jeder Person ein: Die App zählt ihre Titel (Kaufpreis) dazu und erstellt die Rangliste und das Diplom im PDF.</p>",
+  "it": "<h2 style=\"margin:6px 0 4px;font-size:18px\">Classifica: il denaro di ciascuno</h2><p class=\"muted\" style=\"margin:0 0 8px;font-size:14px\">Ognuno conta le sue banconote. Inserisci il totale di ogni giocatore: l'app aggiunge i suoi titoli (prezzo d'acquisto) e crea la classifica e il diploma del PDF.</p>"
+ },
+ "titres : ": {
+  "de": "Titel: ",
+  "it": "titoli: "
+ },
+ "<button class=\"btn teal full\" type=\"submit\">Valider le classement</button></form>": {
+  "de": "<button class=\"btn teal full\" type=\"submit\">Rangliste bestätigen</button></form>",
+  "it": "<button class=\"btn teal full\" type=\"submit\">Conferma la classifica</button></form>"
+ },
+ "<p class=\"muted\" style=\"margin:0\">Le banquier saisit l'argent de chacun pour le classement…</p>": {
+  "de": "<p class=\"muted\" style=\"margin:0\">Die Bank gibt das Geld aller für die Rangliste ein…</p>",
+  "it": "<p class=\"muted\" style=\"margin:0\">Il banchiere inserisce il denaro di ciascuno per la classifica…</p>"
+ },
+ " + titres ": {
+  "de": " + Titel ",
+  "it": " + titoli "
+ },
+ "<button class=\"linkbtn\" data-a=\"argentedit\">Corriger l'argent</button>": {
+  "de": "<button class=\"linkbtn\" data-a=\"argentedit\">Geld korrigieren</button>",
+  "it": "<button class=\"linkbtn\" data-a=\"argentedit\">Correggi il denaro</button>"
+ },
+ "Classement enregistré : le PDF est à jour.": {
+  "de": "Rangliste gespeichert: Das PDF ist aktuell.",
+  "it": "Classifica salvata: il PDF è aggiornato."
  }
 }

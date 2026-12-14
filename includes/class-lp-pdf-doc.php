@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class LP_Pdf_Doc extends tFPDF {
 
 	public $footer_text = 'logiPOLY';
+	public $plain       = false; // page sans en-tête (diplôme)
+	public $plain_pages = array(); // pages sans pied
 
 	const ML = 18; // marge gauche (mm)
 	const MR = 18;
@@ -87,6 +89,9 @@ class LP_Pdf_Doc extends tFPDF {
 	}
 
 	public function Header() {
+		if ( $this->plain ) {
+			return;
+		}
 		if ( $this->PageNo() > 1 ) {
 			$this->Image( LP_DIR . 'assets/logo-clair.png', self::ML, 9, 30 );
 			$this->SetY( 20 );
@@ -94,6 +99,9 @@ class LP_Pdf_Doc extends tFPDF {
 	}
 
 	public function Footer() {
+		if ( in_array( $this->PageNo(), $this->plain_pages, true ) ) {
+			return;
+		}
 		$this->strip( self::ML, 284, 28, 1.6 );
 		$this->SetXY( self::ML + 32, 282.2 );
 		$this->SetFont( 'Inter', '', 8 );
@@ -128,6 +136,146 @@ class LP_Pdf_Doc extends tFPDF {
 		$this->SetFont( 'Inter', '', 10 );
 		$this->Cell( self::W - 26, 9.6, LP_I18N::t( $count > 1 ? 'questions vues sur ce plateau, avec leurs réponses. À relire pour réviser.' : 'question vue sur ce plateau, avec sa réponse. À relire pour réviser.' ), 0, 1, 'L' );
 		$this->SetY( $y + 20 );
+	}
+
+	public static function money( $v ) {
+		return null === $v ? '–' : number_format( (int) $v, 0, '.', '’' ) . ' $';
+	}
+
+	/** Classement du plateau (page de titre). */
+	public function ranking( $rk ) {
+		$full = ! empty( $rk['complet'] );
+		$this->SetFont( 'Archivo', '', 14 );
+		$this->ink( '1B1E22' );
+		$this->Cell( self::W, 8, LP_Pdf::clean( LP_I18N::t( 'Classement' ) ), 0, 1 );
+		$this->Ln( 1 );
+		// Colonnes : rang, joueur, argent, titres, fortune, questions justes.
+		$w = array( 14, 52, 26, 28, 28, 26 );
+		$h = array( '', LP_I18N::t( 'Joueur' ), LP_I18N::t( 'Argent' ), LP_I18N::t( 'Titres' ), LP_I18N::t( 'Fortune' ), LP_I18N::t( 'Questions' ) );
+		$this->SetFont( 'InterSB', '', 8.5 );
+		$this->ink( '5A606A' );
+		foreach ( $h as $i => $t ) {
+			$this->Cell( $w[ $i ], 6, LP_Pdf::clean( $t ), 0, 0, $i > 1 ? 'R' : 'L' );
+		}
+		$this->Ln( 7 );
+		foreach ( $rk['joueurs'] as $x ) {
+			$y     = $this->GetY();
+			$first = $full && 1 === (int) ( $x['rang'] ?? 0 );
+			$this->fill( $first ? 'FFF7B3' : 'F4F2EC' );
+			$this->round_rect( self::ML, $y, self::W, 10, 2 );
+			if ( $first ) {
+				$this->line_color( 'FEE906' );
+				$this->SetLineWidth( 0.6 );
+				$this->round_rect( self::ML, $y, self::W, 10, 2, 'D' );
+			}
+			$this->SetXY( self::ML, $y + 0.2 );
+			$this->SetFont( 'Archivo', '', 12 );
+			$this->ink( '1B1E22' );
+			$this->Cell( $w[0], 9.6, $full ? ( (int) $x['rang'] ) . '.' : '', 0, 0, 'C' );
+			$this->fill( ltrim( $x['couleur'], '#' ) );
+			$this->round_rect( $this->GetX(), $y + 3.3, 3.4, 3.4, 1.7 );
+			$this->SetX( $this->GetX() + 5.5 );
+			$this->SetFont( 'InterSB', '', 10.5 );
+			$this->Cell( $w[1] - 5.5, 9.6, LP_Pdf::clean( $x['prenom'] ) . ( ! empty( $x['elim'] ) ? ' (' . LP_Pdf::clean( LP_I18N::t( 'faillite' ) ) . ')' : '' ), 0, 0, 'L' );
+			$this->SetFont( 'Inter', '', 10 );
+			$this->ink( '4A4F57' );
+			$this->Cell( $w[2], 9.6, self::money( $x['argent'] ), 0, 0, 'R' );
+			$this->Cell( $w[3], 9.6, self::money( $x['titres'] ), 0, 0, 'R' );
+			$this->SetFont( 'Inter', 'B', 10.5 );
+			$this->ink( '1B1E22' );
+			$this->Cell( $w[4], 9.6, self::money( $x['fortune'] ), 0, 0, 'R' );
+			$this->SetFont( 'Inter', '', 10 );
+			$this->ink( '0B5F67' );
+			$this->Cell( $w[5] - 3, 9.6, (int) $x['justes'] . ' / ' . (int) $x['vues'], 0, 0, 'R' );
+			$this->SetY( $y + 11.5 );
+		}
+		$this->Ln( 1 );
+		$this->para( $full ? LP_I18N::t( 'Fortune = argent + prix d’achat des titres ; à égalité, le plus de réponses justes passe devant. Questions : réponses justes / questions tirées par le joueur.' ) : LP_I18N::t( 'Classement incomplet : le banquier n’a pas encore saisi l’argent de chacun (écran de fin de partie). Questions : réponses justes / questions tirées par le joueur.' ), 8.5, '5A606A' );
+	}
+
+	/** Diplôme du (des) gagnant(s) : une page à imprimer ou à partager. */
+	public function diploma( $top, $rk, $line, $date ) {
+		$this->plain = true;
+		$this->AddPage();
+		$this->plain         = false;
+		$this->plain_pages[] = $this->PageNo();
+		$this->SetAutoPageBreak( false );
+		// Cadre aux couleurs des groupes.
+		$this->fill( '1B1E22' );
+		$this->round_rect( 10, 10, 190, 277, 6 );
+		$this->fill( 'FFFFFF' );
+		$this->round_rect( 16, 16, 178, 265, 4 );
+		$this->strip( 26, 24, 158, 3 );
+		$this->Image( LP_DIR . 'assets/logo-clair.png', 70, 38, 70 );
+		$this->SetY( 74 );
+		$this->SetFont( 'Archivo', '', 34 );
+		$this->ink( '1B1E22' );
+		$this->Cell( 0, 16, LP_Pdf::clean( LP_I18N::t( 'DIPLÔME' ) ), 0, 1, 'C' );
+		$this->SetFont( 'InterSB', '', 13 );
+		$this->ink( '4A4F57' );
+		$this->Cell( 0, 8, LP_Pdf::clean( count( $top ) > 1 ? LP_I18N::t( 'Champions de la partie de logiPOLY' ) : LP_I18N::t( 'Champion·ne de la partie de logiPOLY' ) ), 0, 1, 'C' );
+		$this->Ln( 10 );
+		// Médaille.
+		$cx = 105;
+		$cy = $this->GetY() + 15;
+		$this->fill( 'FEE906' );
+		$this->round_rect( $cx - 15, $cy - 15, 30, 30, 15 );
+		$this->fill( '1B1E22' );
+		$this->round_rect( $cx - 11, $cy - 11, 22, 22, 11 );
+		$this->SetXY( $cx - 11, $cy - 6 );
+		$this->SetFont( 'Archivo', '', 16 );
+		$this->ink( 'FEE906' );
+		$this->Cell( 22, 12, '1', 0, 0, 'C' );
+		$this->SetY( $cy + 22 );
+		$names = implode( ' & ', array_map( function ( $x ) { return LP_Pdf::clean( $x['prenom'] ); }, $top ) );
+		$size  = 40;
+		$this->SetFont( 'Archivo', '', $size );
+		while ( $size > 16 && $this->GetStringWidth( $names ) > 160 ) {
+			$size -= 2;
+			$this->SetFont( 'Archivo', '', $size );
+		}
+		$this->ink( '1B1E22' );
+		$this->Cell( 0, $size * 0.5, $names, 0, 1, 'C' );
+		$this->Ln( 4 );
+		$this->SetFont( 'Inter', '', 12 );
+		$this->ink( '4A4F57' );
+		$this->Cell( 0, 7, LP_Pdf::clean( sprintf( LP_I18N::t( '1er rang sur %d joueurs · fortune %s' ), count( $rk['joueurs'] ), self::money( $top[0]['fortune'] ) ) ), 0, 1, 'C' );
+		if ( 1 === count( $top ) && (int) $top[0]['vues'] > 0 ) {
+			$this->Cell( 0, 7, LP_Pdf::clean( sprintf( LP_I18N::t( '%1$d réponses justes sur %2$d questions' ), (int) $top[0]['justes'], (int) $top[0]['vues'] ) ), 0, 1, 'C' );
+		}
+		// Podium des autres joueurs.
+		$this->Ln( 10 );
+		$this->SetFont( 'InterSB', '', 9 );
+		$this->ink( '5A606A' );
+		$this->Cell( 0, 6, LP_Pdf::clean( LP_I18N::t( 'Classement final' ) ), 0, 1, 'C' );
+		$this->Ln( 1 );
+		foreach ( $rk['joueurs'] as $x ) {
+			$y = $this->GetY();
+			if ( $y > 238 ) {
+				break;
+			}
+			$this->fill( ltrim( $x['couleur'], '#' ) );
+			$this->round_rect( 66, $y + 1.6, 3, 3, 1.5 );
+			$this->SetXY( 56, $y );
+			$this->SetFont( 'InterSB', '', 10 );
+			$this->ink( '1B1E22' );
+			$this->Cell( 9, 6.2, (int) $x['rang'] . '.', 0, 0, 'R' );
+			$this->SetX( 71 );
+			$this->Cell( 50, 6.2, LP_Pdf::clean( $x['prenom'] ), 0, 0, 'L' );
+			$this->SetFont( 'Inter', '', 10 );
+			$this->Cell( 30, 6.2, self::money( $x['fortune'] ), 0, 1, 'R' );
+		}
+		// Pied : partie et date.
+		$this->SetXY( 16, 252 );
+		$this->SetFont( 'InterSB', '', 10.5 );
+		$this->ink( '1B1E22' );
+		$this->Cell( 178, 6, LP_Pdf::clean( $line ), 0, 1, 'C' );
+		$this->SetX( 16 );
+		$this->SetFont( 'Inter', '', 10 );
+		$this->ink( '5A606A' );
+		$this->Cell( 178, 6, LP_Pdf::clean( $date ), 0, 1, 'C' );
+		$this->strip( 26, 268, 158, 3 );
+		$this->SetAutoPageBreak( true, 20 );
 	}
 
 	public function para( $txt, $size = 10, $color = '4A4F57' ) {
