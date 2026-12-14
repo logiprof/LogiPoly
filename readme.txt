@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.12.2
+Stable tag: 1.12.3
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 

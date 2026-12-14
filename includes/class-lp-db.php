@@ -315,6 +315,49 @@ class LP_DB {
 		return preg_match( '#^https?://#i', $v ) ? esc_url_raw( $v ) : '';
 	}
 
+	/**
+	 * Logos téléversés dans la Médiathèque : une image nommée comme l'entreprise (migros.png, getaz-miauton.jpg…)
+	 * devient le logo du titre qui n'en a pas encore. Appelé à chaque téléversement d'image et, au plus toutes
+	 * les 10 minutes, dans l'administration et par la route logos.
+	 *
+	 * @return int Nombre de logos associés.
+	 */
+	public static function link_media_logos( $force = false ) {
+		global $wpdb;
+		if ( ! $force && get_transient( 'lp_media_logos' ) ) {
+			return 0;
+		}
+		set_transient( 'lp_media_logos', 1, 10 * MINUTE_IN_SECONDS );
+		$need = array();
+		foreach ( self::titles() as $t ) {
+			if ( 'service' !== $t['type'] && '' === (string) $t['logo'] ) {
+				$need[ sanitize_title( $t['nom'] ) ] = (int) $t['id'];
+			}
+		}
+		if ( ! $need ) {
+			return 0;
+		}
+		$rows = (array) $wpdb->get_results( "SELECT p.ID, m.meta_value AS f FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_wp_attached_file' WHERE p.post_type = 'attachment' AND p.post_mime_type IN ('image/png','image/jpeg','image/webp','image/svg+xml') ORDER BY p.ID", ARRAY_A ); // phpcs:ignore
+		$map  = array();
+		foreach ( $rows as $r ) {
+			$base = sanitize_title( remove_accents( pathinfo( (string) $r['f'], PATHINFO_FILENAME ) ) );
+			$base = preg_replace( '/-(scaled|logo|\d{1,2})$/', '', $base );
+			$base = preg_replace( '/^logo-/', '', $base );
+			$map[ $base ] = (int) $r['ID']; // le plus récent l'emporte
+		}
+		$n = 0;
+		foreach ( $need as $slug => $id ) {
+			if ( isset( $map[ $slug ] ) ) {
+				$url = wp_get_attachment_url( $map[ $slug ] );
+				if ( $url ) {
+					$wpdb->update( self::t( 'titres' ), array( 'logo' => esc_url_raw( $url ) ), array( 'id' => $id ) );
+					++$n;
+				}
+			}
+		}
+		return $n;
+	}
+
 	public static function logo_url( $v ) {
 		if ( '' === (string) $v ) {
 			return '';

@@ -13,6 +13,13 @@ class LP_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notice_logitour' ) );
+		add_action( 'admin_init', array( 'LP_DB', 'link_media_logos' ) );
+		add_action(
+			'add_attachment',
+			function () {
+				LP_DB::link_media_logos( true );
+			}
+		);
 		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings', 'pdf', 'update_partie', 'delete_partie' );
 		foreach ( $posts as $a ) {
 			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
@@ -915,7 +922,7 @@ class LP_Admin {
 		echo '<input type="hidden" name="action" value="lp_import_titles"><p class="lp-muted">CSV (point-virgule) avec les colonnes <code>nom;groupe;couleur;type;prix;frais;hypotheque;bareme;logo;actif</code>. Type : <code>entreprise</code> ou <code>service</code>. Couleur : code hexadécimal, ex. <code>#2F6FD6</code>.</p><p><input type="file" name="fichier" accept=".csv,text/csv" required></p><p><label><input type="checkbox" name="remplacer" value="1"> Remplacer tous les titres</label></p><p><button class="button">Importer</button> <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_export_titles' ), 'lp_export_titles' ) ) . '">Exporter (CSV)</a></p></form>';
 		echo '<h2 style="margin-top:18px">Logos des entreprises</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'lp_import_logos' );
-		echo '<input type="hidden" name="action" value="lp_import_logos"><p class="lp-muted">Fichier zip d’images PNG, JPG ou WebP nommées comme les entreprises (ex. <code>la-poste.png</code>, <code>getaz-miauton.png</code>). Chaque logo est rangé dans le dossier des téléversements et associé à son titre.</p><p><input type="file" name="fichier" accept=".zip,application/zip" required></p><p><button class="button">Importer les logos</button></p></form></div></div>';
+		echo '<input type="hidden" name="action" value="lp_import_logos"><p class="lp-muted">Fichier zip d’images PNG, JPG ou WebP nommées comme les entreprises (ex. <code>la-poste.png</code>, <code>getaz-miauton.png</code>). Chaque logo est rangé dans le dossier des téléversements et associé à son titre. Une image téléversée dans la Médiathèque avec le nom de l’entreprise (ex. <code>migros.png</code>) devient aussi le logo du titre qui n’en a pas.</p><p><input type="file" name="fichier" accept=".zip,application/zip" required></p><p><button class="button">Importer les logos</button></p></form></div></div>';
 
 		echo '<div class="lp-card"><h2>' . count( $all ) . ' titres</h2><table class="widefat striped lp-table"><thead><tr><th>Titre</th><th>Groupe</th><th>Prix</th><th>Frais</th><th>Hypothèque</th><th></th></tr></thead><tbody>';
 		foreach ( $all as $x ) {

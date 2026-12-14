@@ -40,6 +40,7 @@ class LP_REST {
 	}
 
 	public static function r_logos() {
+		LP_DB::link_media_logos();
 		$out = array();
 		foreach ( LP_DB::titles( true ) as $t ) {
 			$u = LP_DB::logo_url( $t['logo'] ?? '' );
