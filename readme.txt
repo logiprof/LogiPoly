@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.14.0
+Stable tag: 1.14.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,9 @@ Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanq
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.14.1 =
+* L'appli n'est plus gardée en cache par les extensions de cache (FlyingPress, WP Rocket…) et se recharge d'elle-même si elle est plus ancienne que l'extension.
 
 = 1.11.0 =
 * Questions de calcul : l'énoncé complet (texte avec les données, tableau, image) s'affiche aussi pendant un Battle ; un titre comme « M101 - Mathématiques - Ex4 » passe en petit au-dessus. Battle sur une question de calcul : 90 s.

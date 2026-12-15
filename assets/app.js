@@ -1012,10 +1012,19 @@
   }
   function go(name) { render(name, { top: true }); }
 
+  // Appli plus ancienne que l'extension (page gardée en cache) : on recharge une fois, adresse neuve.
+  function staleCheck(d) {
+    var v = d && (d.v || (d.partie && d.partie.v)); if (!v || !CFG.v || v === CFG.v) return false; d = { v: v };
+    var k = 'lp_reload_' + d.v;
+    try { if (sessionStorage.getItem(k)) return false; sessionStorage.setItem(k, '1'); } catch (e) { return false; }
+    var u = new URL(location.href); u.searchParams.set('v', d.v); location.replace(u.toString());
+    return true;
+  }
   function refresh(force) {
     if (!S.jeton) return Promise.resolve();
     lastFull = Date.now();
     return api('state').then(function (d) {
+      if (staleCheck(d)) return;
       D = d;
       if (d.fin) { stopPoll(); closeModal(); if (screen !== 'end') go('end'); return; }
       var sig = JSON.stringify([d.joueurs, d.tour, d.effets, d.moi, d.journal && d.journal[0], d.plateau, d.lancer, d.comptes]);

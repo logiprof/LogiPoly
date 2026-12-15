@@ -260,6 +260,7 @@ class LP_REST {
 			'table'   => (int) $p['table_no'],
 			'modules' => $mods,
 			'des'     => in_array( (string) ( $p['des'] ?? '' ), array( 'appli', 'physiques' ), true ) ? $p['des'] : '',
+			'v'       => LP_VERSION,
 		);
 	}
 

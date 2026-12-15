@@ -34,6 +34,9 @@ class LP_Front {
 			return;
 		}
 		nocache_headers();
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // extensions de cache (FlyingPress, WP Rocket…) : ne pas garder l'appli en cache
+		}
 		$code = isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : ''; // phpcs:ignore
 		/** Un plateau joué ailleurs (ex. e-logiPOLY) : adresse de son appli, ou vide. */
 		$to = $code ? (string) apply_filters( 'logipoly_app_redirect', '', $code ) : '';
@@ -51,6 +54,7 @@ class LP_Front {
 		}
 		$cfg = array(
 			'rest'  => esc_url_raw( rest_url( LP_REST::NS ) ),
+			'v'     => LP_VERSION,
 			'lang'  => $lang,
 			'code'  => isset( $_GET['code'] ) ? strtoupper( preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_GET['code'] ) ) ) : '', // phpcs:ignore
 			'logo'  => LP_URL . 'assets/logo-sombre.svg',
