@@ -302,8 +302,18 @@ class LP_Admin {
 		} else {
 			self::header( 'Nouvelle partie', 'Choisissez les modules : les cartes Question sont tirées au hasard dans leurs questions, toutes charges mélangées.' );
 		}
-		$mods   = LP_Bank::modules();
 		$chosen = $g ? LP_Draw::modules_of( $g ) : array();
+		// Seuls les modules qui ont des questions à tirer sont proposés (un module déjà choisi reste visible pour pouvoir le décocher).
+		$all    = LP_Bank::modules();
+		$mods   = array();
+		$vides  = 0;
+		foreach ( $all as $m ) {
+			if ( (int) $m['n'] || in_array( $m['code'], $chosen, true ) ) {
+				$mods[] = $m;
+			} else {
+				++$vides;
+			}
+		}
 		$qcm    = $g ? ( isset( $g['qcm'] ) ? (int) $g['qcm'] : 1 ) : 1;
 		echo '<form method="post" action="' . esc_url( self::post_url() ) . '" class="lp-card lp-form">';
 		wp_nonce_field( $g ? 'lp_update_partie' : 'lp_create_partie' );
@@ -361,7 +371,7 @@ class LP_Admin {
 		if ( ! $mods ) {
 			echo '<p class="lp-warn">' . ( LP_Bank::available() ? 'La banque de questions LogiQ est vide' : 'L’extension LogiQ (banque de questions) n’est pas active' ) . ' : ' . ( self::$front || ! current_user_can( 'manage_options' ) ? 'prévenez l’administrateur du site.' : '<a href="' . esc_url( LP_Bank::available() ? LP_Bank::admin_url() : admin_url( 'plugins.php' ) ) . '">voir ici</a>.' ) . '</p>';
 		} else {
-			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.</p>';
+			echo '<p class="lp-muted">Aucun module coché : toute la banque est utilisée.' . ( $vides ? ' ' . sprintf( '%d module(s) sans question dans LogiQ ne sont pas proposés.', (int) $vides ) : '' ) . '</p>';
 			$by   = array();
 			$oris = array();
 			foreach ( $mods as $m ) {
@@ -404,7 +414,7 @@ class LP_Admin {
 				foreach ( $list as $m ) {
 					$o   = self::ori_key( $m['orientation'] );
 					$tag = ( $o && 'tc' !== $o ) ? ' <span class="lp-ori lp-ori-' . esc_attr( $o ) . '">' . esc_html( ucfirst( $o ) ) . '</span>' : '';
-					echo '<label class="lp-mod"><input type="checkbox" name="modules[]" data-ori="' . esc_attr( $o ) . '" value="' . esc_attr( $m['code'] ) . '"' . ( in_array( $m['code'], $chosen, true ) ? ' checked' : '' ) . ( (int) $m['n'] ? '' : ' disabled' ) . '> <strong>' . esc_html( $m['code'] ) . '</strong> ' . esc_html( $m['titre'] ) . ' <span class="lp-muted">(' . (int) $m['n'] . ')</span>' . $tag . '</label>';
+					echo '<label class="lp-mod"><input type="checkbox" name="modules[]" data-ori="' . esc_attr( $o ) . '" value="' . esc_attr( $m['code'] ) . '"' . ( in_array( $m['code'], $chosen, true ) ? ' checked' : '' ) . '> <strong>' . esc_html( $m['code'] ) . '</strong> ' . esc_html( $m['titre'] ) . ' <span class="lp-muted">(' . ( (int) $m['n'] ? (int) $m['n'] : 'plus de question : à décocher' ) . ')</span>' . $tag . '</label>';
 				}
 				echo '</div></fieldset>';
 			}

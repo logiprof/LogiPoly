@@ -86,17 +86,32 @@ class LP_Bank {
 
 
 	/**
-	 * Modules actifs de la banque avec leur nombre de questions jouables (code, titre, annee, orientation, n).
+	 * Modules actifs de la banque avec leur nombre de questions jouables (code, titre, annee, orientation, n)
+	 * et de questions à propositions (choix). Les nombres viennent du même tirage que la partie (lb_pool) :
+	 * un module affiché avec des questions en a vraiment à tirer.
 	 */
 	public static function modules() {
+		static $cache = null;
+		if ( null !== $cache ) {
+			return $cache;
+		}
 		global $wpdb;
 		if ( ! self::available() ) {
 			return array();
 		}
-		$counts = array();
 		$tq     = LB_DB::t( 'questions' );
-		foreach ( (array) $wpdb->get_results( "SELECT q.module, COUNT(*) AS n FROM $tq q WHERE q.statut <> 'exclu' AND q.doublon_de = 0 AND q.contexte = 0 GROUP BY q.module", ARRAY_A ) as $r ) { // phpcs:ignore
-			$counts[ $r['module'] ] = (int) $r['n'];
+		$ids    = self::pool( array() );
+		$choix  = array_flip( self::with_choices( $ids ) );
+		$counts = array();
+		$nch    = array();
+		foreach ( array_chunk( $ids, 1000 ) as $chunk ) {
+			foreach ( (array) $wpdb->get_results( "SELECT question_id, module FROM $tq WHERE question_id IN (" . implode( ',', $chunk ) . ')', ARRAY_A ) as $r ) { // phpcs:ignore
+				$m            = (string) $r['module'];
+				$counts[ $m ] = ( $counts[ $m ] ?? 0 ) + 1;
+				if ( isset( $choix[ (int) $r['question_id'] ] ) ) {
+					$nch[ $m ] = ( $nch[ $m ] ?? 0 ) + 1;
+				}
+			}
 		}
 		$out = array();
 		foreach ( lb_modules( array() ) as $m ) {
@@ -106,9 +121,23 @@ class LP_Bank {
 				'annee'       => $m['annee'],
 				'orientation' => $m['orientation'],
 				'n'           => $counts[ $m['code'] ] ?? 0,
+				'choix'       => $nch[ $m['code'] ] ?? 0,
 			);
 		}
+		$cache = $out;
 		return $out;
+	}
+
+	/** Modules qui ont au moins une question à tirer (seulement à propositions si $choix). */
+	public static function modules_jouables( $choix = false ) {
+		return array_values(
+			array_filter(
+				self::modules(),
+				function ( $m ) use ( $choix ) {
+					return (int) $m[ $choix ? 'choix' : 'n' ] > 0;
+				}
+			)
+		);
 	}
 
 	/**
