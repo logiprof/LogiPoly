@@ -117,7 +117,8 @@ class LP_Moves {
 				$info['prix']  = (int) $c['prix'];
 				if ( ! $owner ) {
 					$info['action'] = 'acheter';
-					$info['msg']    = 'service' === $c['kind'] ? LP_I18N::f( '%1$s est libre : achète-la au banquier pour %2$d $. Sinon, elle part aux enchères.', $c['nom'], $c['prix'] ) : LP_I18N::f( '%1$s est libre. Pour l\'acheter, réponds à une question : juste, moitié prix (%2$d $) ; faux, prix plein (%3$d $). Sinon, elle part aux enchères.', $c['nom'], (int) floor( $c['prix'] / 2 ), $c['prix'] );
+					// 1.15.0 (alpEDIA 0.9.1) : un service libre s'achète aussi avec une question.
+					$info['msg']    = LP_I18N::f( '%1$s est libre. Pour l\'acheter, réponds à une question : juste, moitié prix (%2$d $) ; faux, prix plein (%3$d $). Sinon, elle part aux enchères.', $c['nom'], (int) floor( $c['prix'] / 2 ), $c['prix'] );
 					break;
 				}
 				$oj = LP_Game::joueur( (int) $owner['joueur_id'] );

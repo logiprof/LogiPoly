@@ -279,4 +279,9 @@ return array(
 	'Correction du banquier' => array( 'Korrektur der Bank', 'Correzione del banchiere' ),
 	'Le banquier corrige l\'argent de %1$s : %2$s $.' => array( 'Die Bank korrigiert das Geld von %1$s: %2$s $.', 'Il banchiere corregge il denaro di %1$s: %2$s $.' ),
 	'%1$s est libre. Pour l\'acheter, réponds à une question : juste, moitié prix (%2$d $) ; faux, prix plein (%3$d $). Sinon, elle part aux enchères.' => array( '%1$s ist frei. Um es zu kaufen, beantworte eine Frage: richtig, halber Preis (%2$d $); falsch, voller Preis (%3$d $). Sonst wird es versteigert.', '%1$s è libera. Per comprarla, rispondi a una domanda: giusta, metà prezzo (%2$d $); sbagliata, prezzo pieno (%3$d $). Altrimenti va all’asta.' ),
+	// 1.15.0
+	'Entreprise' => array( 'Unternehmen', 'Azienda' ),
+	'Langue inconnue.' => array( 'Unbekannte Sprache.', 'Lingua sconosciuta.' ),
+	'%1$s s\'est trompé : il verse %3$d $ à %2$s (la moitié des frais).' => array( '%1$s lag falsch: zahlt %2$s %3$d $ (die Hälfte der Gebühren).', '%1$s ha sbagliato: versa %3$d $ a %2$s (la metà delle spese).' ),
+	'Le propriétaire s\'est trompé : il verse au joueur de passage la moitié des frais logistiques de son titre.' => array( 'Die Besitzerin oder der Besitzer lag falsch: zahlt der Person auf dem Feld die Hälfte der Logistikgebühren der Besitzkarte.', 'Il proprietario ha sbagliato: versa al giocatore di passaggio la metà delle spese logistiche del suo titolo.' ),
 );

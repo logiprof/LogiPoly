@@ -461,7 +461,7 @@ class LP_Game {
 
 	public static function possessions( $p ) {
 		global $wpdb;
-		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT t.*, o.id AS possession_id, o.joueur_id, o.hypotheque AS hypotheque_flag FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.partie_id = %d ORDER BY t.ordre, t.id', $p['id'] ), ARRAY_A ); // phpcs:ignore
+		return array_map( array( 'LP_DB', 'mask' ), (array) $wpdb->get_results( $wpdb->prepare( 'SELECT t.*, o.id AS possession_id, o.joueur_id, o.hypotheque AS hypotheque_flag FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.partie_id = %d ORDER BY t.ordre, t.id', $p['id'] ), ARRAY_A ) ); // phpcs:ignore
 	}
 
 	/**
@@ -520,6 +520,8 @@ class LP_Game {
 				'hypotheque' => (int) $o['hypotheque'],
 				'bareme'     => $o['bareme'],
 				'logo'       => LP_DB::logo_url( $o['logo'] ?? '' ),
+				'flou'     => ! empty( $o['flou'] ),
+				'flou_nom' => (string) ( $o['flou_nom'] ?? '' ),
 				'hypothequee' => (bool) (int) $o['hypotheque_flag'],
 				'groupe_total' => $total,
 				'groupe_possedes' => $owned,
@@ -541,7 +543,7 @@ class LP_Game {
 			return new WP_Error( 'lp_banquier', LP_I18N::t( 'Seul le banquier vend les titres.' ), array( 'status' => 403 ) );
 		}
 		$titre_id = (int) $titre_id;
-		$t        = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d AND actif = 1', $titre_id ), ARRAY_A ); // phpcs:ignore
+		$t        = LP_DB::mask( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d AND actif = 1', $titre_id ), ARRAY_A ) ); // phpcs:ignore
 		if ( ! $t ) {
 			return new WP_Error( 'lp_titre', LP_I18N::t( 'Titre introuvable.' ), array( 'status' => 404 ) );
 		}
@@ -577,7 +579,7 @@ class LP_Game {
 	 */
 	public static function buy_after_question( $p, $j, $titre_id, $juste ) {
 		global $wpdb;
-		$t = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d AND actif = 1', (int) $titre_id ), ARRAY_A ); // phpcs:ignore
+		$t = LP_DB::mask( $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'titres' ) . ' WHERE id = %d AND actif = 1', (int) $titre_id ), ARRAY_A ) ); // phpcs:ignore
 		if ( ! $t ) {
 			return new WP_Error( 'lp_titre', LP_I18N::t( 'Titre introuvable.' ), array( 'status' => 404 ) );
 		}
@@ -605,7 +607,7 @@ class LP_Game {
 
 	private static function possession_row( $p, $possession_id ) {
 		global $wpdb;
-		return $wpdb->get_row( $wpdb->prepare( 'SELECT o.*, t.nom, t.type, t.hypotheque AS valeur FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.id = %d AND o.partie_id = %d', $possession_id, $p['id'] ), ARRAY_A ); // phpcs:ignore
+		return LP_DB::mask( $wpdb->get_row( $wpdb->prepare( 'SELECT o.*, t.nom, t.type, t.groupe, t.affichage, t.hypotheque AS valeur FROM ' . LP_DB::t( 'possessions' ) . ' o JOIN ' . LP_DB::t( 'titres' ) . ' t ON t.id = o.titre_id WHERE o.id = %d AND o.partie_id = %d', $possession_id, $p['id'] ), ARRAY_A ) ); // phpcs:ignore
 	}
 
 	/**

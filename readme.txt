@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.14.2
+Stable tag: 1.15.0
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,17 @@ Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanq
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.15.0 =
+Nouveautés reprises d'alpEDIA (0.9.1 à 0.11.7) :
+* Question vue par tous : quand un joueur répond à une question à choix, les autres la voient sur leur téléphone et peuvent répondre pour s'entraîner (sans effet sur la partie), puis voient la correction et leur score d'entraînement. Ceux qui n'ont pas encore choisi : « À toi de t'entraîner » avant la correction.
+* Correction : juste, seulement la bonne réponse ; faux, toutes les propositions en vert et en rouge.
+* Calculatrice sur les questions avec des nombres.
+* Chez un concurrent (dés de l'appli) : « Tu es chez … ! » et ce que le visiteur risque ; le propriétaire est prévenu dès que le pion arrive et a 10 s (au lieu de 7) pour répondre à sa place. Nouvelle règle : le propriétaire qui se trompe verse au visiteur la moitié des frais (au lieu de 100 $).
+* Langue de chaque joueur : chacun choisit la langue de son appli (français, allemand, italien), même si la partie est dans une autre langue ; questions et correction dans sa langue, avec les mêmes lettres. Changement possible dans l'aide (?).
+* Tout le journal du plateau, avec l'heure.
+* Un service libre s'achète aussi avec une question (juste : moitié prix).
+* Titres de propriété : lieu, logo choisi dans la Médiathèque, affichage Normal, Flouté ou Nom neutre ; « Flouter toutes les entreprises du plateau ». Le vrai nom d'une entreprise floutée n'est envoyé ni aux téléphones ni au beamer.
 
 = 1.14.2 =
 * Nouvelle partie : seuls les modules qui ont des questions à tirer sont proposés (comptés comme au tirage). Un module déjà choisi qui n'a plus de question reste visible pour pouvoir le décocher.

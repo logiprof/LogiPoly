@@ -77,7 +77,7 @@ class LP_Board {
 			return $cases;
 		}
 		$by = array();
-		foreach ( LP_DB::titles( true ) as $t ) {
+		foreach ( LP_DB::titles( true, true ) as $t ) {
 			$by[ self::norm( $t['nom'] ) ] = $t;
 		}
 		$labels = array(
@@ -97,7 +97,7 @@ class LP_Board {
 				$t = $by[ self::norm( $r[1] ) ] ?? null;
 				if ( $t ) {
 					$c['titre'] = (int) $t['id'];
-					$c['nom']   = $t['nom'];
+					$c['nom']   = LP_DB::mask( $t )['nom']; // 1.15.0 : nom neutre d'une entreprise floutée
 					$c['kind']  = $t['type'];
 					$c['prix']  = (int) $t['prix'];
 				} else {

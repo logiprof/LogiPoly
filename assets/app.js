@@ -4,6 +4,8 @@
   var CFG = window.LP_CFG || {};
   // Langue de l'appli (fr, de, it) : celle de la partie, choisie par l'enseignant. Textes traduits dans LP_I18N (data/i18n-app.json).
   var LANG = /^(de|it)$/.test(CFG.lang || '') ? CFG.lang : 'fr';
+  // 1.15.0 (alpEDIA 0.11.5) : langue choisie sur ce téléphone (?lang=) : elle reste, même si la partie est dans une autre langue.
+  var EXPLICIT = (function () { try { return new URLSearchParams(location.search).has('lang'); } catch (e) { return false; } })();
   var I18N = window.LP_I18N || {};
   function _t(s) { var d = LANG !== 'fr' && I18N[s]; return (d && d[LANG]) || s; }
   function _tn(n, one, many) { return _t(n > 1 ? many : one); }
@@ -113,6 +115,8 @@
     return lum > 0.4 ? '#1B1E22' : '#fff';
   }
   function logoTag(t, cls) {
+    // 1.15.0 : entreprise floutée : un faux nom flou à la place du logo (le vrai nom n'arrive jamais au téléphone).
+    if (t.flou) return '<span class="lg flou ' + (cls || '') + '" aria-hidden="true"><b>' + esc(t.flou_nom || '') + '</b></span>';
     if (!t.logo) return '';
     return '<span class="lg ' + (cls || '') + (t.type === 'service' ? _t(' svc') : '') + '"><img src="' + esc(t.logo) + '" alt="" loading="lazy"></span>';
   }
@@ -240,6 +244,7 @@
     if (D.battle && !D.battle.fini) h += '<button class="btn battle full" data-a="btopen">' + _t('Battle en cours : ouvrir la question') + '</button>';
     if (appli()) h += diceBlock(mine, inQ);
     if (D.en_cours) h += _t('<button class="btn teal full" data-a="resume">Reprendre ma question en cours</button>');
+    if (D.table_q && !D.table_q.verdict) h += '<button class="btn teal-line full" data-a="tq">' + _t('Question de ') + esc(D.table_q.prenom) + _t(' : t\'entraîner') + '</button>';
     if (inQ) {
       h += '<button class="big k" data-a="qq"' + (mine ? '' : _t(' disabled')) + '><span class="ic">' + svg('lock', '#fff', 24) + _t('</span><span><b>Sortir de quarantaine</b><span>Réponds juste à une question</span></span></button>');
       if (m.peut_payer) h += _t('<button class="btn yellow full" data-a="qpay">J\'ai payé ') + esc(m.prix_sortie) + _t(' $ : je sors</button>');
@@ -268,6 +273,7 @@
 
     if ((D.journal || []).length) {
       h += _t('<p class="sec-title">Sur le plateau</p><div class="journal">') + D.journal.slice(0, 5).map(function (l) { return '<span>• ' + esc(l.texte) + '</span>'; }).join('') + '</div>';
+      h += '<button class="linkbtn" data-a="journal" style="align-self:flex-start">' + _t('Tout le journal') + '</button>';
     }
     h += '<button class="btn full" data-a="players">' + _t('Joueurs et titres') + '</button>';
     h += _t('<div style="display:flex;justify-content:space-between;gap:8px"><button class="linkbtn" data-a="order">Ordre de jeu</button><button class="linkbtn" data-a="quit">Quitter le plateau</button></div>');
@@ -325,6 +331,7 @@
     var h = multi && !res ? _t('<p class="pick-hint">Plusieurs réponses sont justes : touche-les toutes, puis Valider.</p>') : '';
     h += '<div class="list" role="group" aria-label="Propositions de réponse">' + list.map(function (c) {
       var cls = _t('choice pick');
+      if (res && res.verdict === 'juste' && (res.bonnes || []).indexOf(c.lettre) < 0) return ''; // 1.15.0 : juste, seulement la bonne réponse
       if (res) {
         var good = (res.bonnes || []).indexOf(c.lettre) >= 0, mine = (res.choisis || []).indexOf(c.lettre) >= 0;
         cls += good ? _t(' good') : (mine ? _t(' bad') : _t(' dim'));
@@ -334,6 +341,7 @@
       return '<button type="button" class="' + cls + '" data-a="pick" data-l="' + esc(c.lettre) + '"' + (res ? _t(' disabled') : '') + (multi && !res ? ' aria-pressed="' + (sel.indexOf(c.lettre) >= 0) + '"' : '') + '><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + '</span>' + mark + '</button>';
     }).join('') + '</div>';
     if (multi && !res) h += '<button class="btn dark full" data-a="pickok"' + (sel.length ? '' : _t(' disabled')) + _t('>Valider ma réponse</button>');
+    if (!res) h += calcHtml(q);
     return h;
   }
 
@@ -444,21 +452,28 @@
       var who = player(L.j) || {}, c = L.case, sum = L.des[0] + L.des[1], moi = L.j === m.id;
       var txt = moi ? c.msg : (esc(who.prenom || '') + _t(' est sur ') + '<b>' + esc(c.nom) + '</b>.' + (c.owner && c.owner.id === m.id && c.action === 'question' ? ' ' + _t('C\'est ton entreprise : tu pourras répondre à sa place.') : ''));
       h += '<div class="card dicecard"><div class="dres">' + face(L.des[0]) + face(L.des[1]) + '<div><small>' + (moi ? _t('Tu fais') : esc(who.prenom || '') + _t(' fait')) + ' ' + sum + '</small><b>' + esc(c.nom) + '</b>' + (L.go ? '<em>' + _t('Passage par GO : +200 $ (banquier)') + '</em>' : '') + '</div></div><p>' + (moi ? esc(txt) : txt) + '</p>';
+      if (moi && c.action === 'question' && c.owner && c.owner.id !== m.id) h += chezHtml(c);
       if (moi && mine) {
         if (c.action === 'question' && !D.en_cours) h += '<button class="btn teal full" data-a="question">' + _t('Carte Question') + '</button>';
         if (c.action === 'chance') h += '<button class="btn chance full" data-a="chance">' + _t('Carte Chance') + '</button>';
         if (c.action === 'battle') h += '<button class="btn battle full" data-a="battle">Battle · ' + c.mise + ' $</button>';
-        if (c.action === 'acheter' && titreLibre(c.titre) && c.kind !== 'service' && !D.en_cours) h += buyBox(c.titre, c.nom, c.prix);
-        if (c.action === 'acheter' && titreLibre(c.titre) && c.kind === 'service') h += '<p class="muted" style="margin:0;font-size:13px">' + _t('Un service s\'achète au banquier, au prix plein.') + '</p>';
+        if (c.action === 'acheter' && titreLibre(c.titre) && !D.en_cours) h += buyBox(c.titre, c.nom, c.prix); // 1.15.0 : un service aussi
       }
       if (m.banquier && c.action === 'acheter' && titreLibre(c.titre)) {
-        h += '<div class="row2">' + (c.kind === 'service' ? '<button class="btn yellow" data-a="quicksell">' + _t('Vendre à ') + esc(who.prenom || '') + ' · ' + c.prix + ' $</button>' : '') + '<button class="btn" data-a="auction" data-id="' + c.titre + '">' + _t('Enchères') + '</button></div>';
+        h += '<div class="row2"><button class="btn" data-a="auction" data-id="' + c.titre + '">' + _t('Enchères') + '</button></div>';
       }
       h += '</div>';
     }
     return h;
   }
-  // 1.13.0 : entreprise libre : question avant l'achat (juste = moitié prix, faux = prix plein).
+  /** 1.15.0 (alpEDIA 0.11.2) · Le visiteur sait chez qui il est arrivé et ce qu'il risque. */
+  function chezHtml(c) {
+    var o = player(c.owner.id) || c.owner, half = Math.round((c.frais || 0) / 2);
+    return '<div class="chez"><span class="pion" style="background:' + esc(o.hex || '#888') + '"></span><div><small>' + esc(c.nom) + '</small><b class="disp">' + _t('Tu es chez ') + esc(o.prenom) + ' !</b></div></div>' +
+      '<ul class="pstakes"><li class="ok">' + _t('Juste : tu ne paies rien.') + '</li><li class="ko">' + _t('Faux : tu paies ') + '<b>' + (c.frais || 0) + ' $</b> ' + _t('à ') + esc(o.prenom) + '.</li></ul>' +
+      '<p class="muted" style="margin:0 0 8px;font-size:13px">' + esc(o.prenom) + _t(' peut répondre à ta place : juste, tu lui paies les frais ; faux, il te verse ') + half + ' $.</p>';
+  }
+  // 1.13.0 : entreprise libre : question avant l'achat (juste = moitié prix, faux = prix plein). 1.15.0 : service aussi.
   function buyBox(id, nom, prix) {
     return '<div class="buybox"><ul><li>' + _t('juste : moitié prix, ') + '<b>' + Math.floor(prix / 2) + ' $</b></li><li>' + _t('faux : prix plein, ') + '<b>' + prix + ' $</b></li></ul>' +
       '<button class="btn teal full" data-a="buyq" data-id="' + id + '">' + _t('J\'achète : Carte Question') + '</button><button class="btn full" data-a="nobuy" data-n="' + esc(nom) + '">' + _t('Je n\'achète pas : enchères') + '</button></div>';
@@ -504,7 +519,7 @@
   function ownerOffer(o) {
     offreOff = o.maintenant - Date.now() / 1000;
     var left = function () { return Math.max(0, Math.ceil(o.fin - (Date.now() / 1000 + offreOff))); };
-    var m = modal('<h2>' + esc(o.prenom) + _t(' est sur ') + esc(o.titre) + '</h2><p>' + _t('C\'est ton entreprise. Réponds à sa place : juste, il te verse ') + o.frais + _t(' $ ; faux, tu lui verses 100 $.') + '</p><p class="offcd"><b data-ocd>' + left() + '</b> s</p><button class="btn teal full" data-x="take">' + _t('Je réponds à sa place') + '</button><button class="btn full" data-x="pass">' + _t('Laisser ') + esc(o.prenom) + _t(' répondre') + '</button>');
+    var m = modal('<h2>' + esc(o.prenom) + _t(' est sur ') + esc(o.titre) + '</h2><p>' + _t('C\'est ton entreprise. Réponds à sa place :') + '</p><ul class="pstakes"><li class="ok">' + _t('Juste : il te verse ') + '<b>' + o.frais + ' $</b>.</li><li class="ko">' + _t('Faux : tu lui verses ') + '<b>' + Math.round(o.frais / 2) + ' $</b> ' + _t('(la moitié).') + '</li></ul><p class="muted" style="margin:0;font-size:13px">' + _t('Sinon, c\'est lui qui répond : s\'il se trompe, il te paie les frais.') + '</p><p class="offcd"><b data-ocd>' + left() + '</b> s</p><button class="btn teal full" data-x="take">' + _t('Je réponds à sa place') + '</button><button class="btn full" data-x="pass">' + _t('Laisser ') + esc(o.prenom) + _t(' répondre') + '</button>');
     try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch (e) {}
     var t = setInterval(function () { var el = m.querySelector('[data-ocd]'); if (!el || !document.body.contains(m)) { clearInterval(t); return; } el.textContent = left(); if (!left()) { clearInterval(t); closeModal(); } }, 250);
     m.addEventListener('click', function (e) {
@@ -514,6 +529,166 @@
         if (r && r.tirage) { stopEnd(); Q = { d: r, at: Date.now() }; render('question'); }
       }).catch(fail);
     });
+  }
+
+  /* ---------- 1.15.0 (alpEDIA 0.11.2) · Le propriétaire est prévenu dès qu'un concurrent arrive chez lui ---------- */
+  var arriveSeen = '';
+  function ownerArrive(d) {
+    var L = d.lancer, c = L && L.case, m = d.moi || {};
+    if (!c || !c.owner || c.owner.id !== m.id || L.j === m.id || c.action !== 'question') return;
+    var k = JSON.stringify([L.j, L.des, c.i]);
+    if (arriveSeen === k) return;
+    arriveSeen = k;
+    var who = player(L.j) || {};
+    toast((who.prenom || '') + _t(' arrive chez toi (') + c.nom + _t(') ! Tiens-toi prêt à répondre à sa place.'));
+    try { navigator.vibrate && navigator.vibrate([60, 60, 60]); } catch (e) {}
+  }
+
+  /* ---------- 1.15.0 (alpEDIA 0.11.3) · Calculatrice sur les questions avec des nombres ---------- */
+  function hasNumbers(q) { return /\d/.test([q.texte, String(q.contenu || '').replace(/<[^>]+>/g, ' ')].concat((q.choix || []).map(function (c) { return c.texte; })).join(' ')); }
+  function calcHtml(q) {
+    if (!q || !hasNumbers(q)) return '';
+    var keys = ['C', '(', ')', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '⌫', '='];
+    return '<div class="calcw"><button type="button" class="btn calcbtn" data-calc-open="1" aria-expanded="false">' + _t('Calculatrice') + '</button>' +
+      '<div class="calc" hidden><output class="calc-d" aria-live="polite">0</output><div class="calc-k">' +
+      keys.map(function (k) { return '<button type="button" data-calc="' + k + '" class="' + ('÷×−+='.indexOf(k) >= 0 ? 'op' : (k === 'C' || k === '⌫' ? 'fn' : '')) + '"' + (k === '⌫' ? ' aria-label="' + _t('Effacer') + '"' : '') + '>' + k + '</button>'; }).join('') + '</div></div></div>';
+  }
+  /** Calcul sans eval : nombres, + − × ÷, parenthèses, moins devant un nombre. */
+  function calcEval(str) {
+    var t = String(str).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/'/g, '').replace(/,/g, '.'), i = 0;
+    function sp() { while (t[i] === ' ') i++; }
+    function num() { sp(); var m = /^\d*\.?\d+(e[+-]?\d+)?/i.exec(t.slice(i)) || /^\d+\.?/.exec(t.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); }
+    function fac() { sp(); if (t[i] === '-') { i++; return -fac(); } if (t[i] === '+') { i++; return fac(); } if (t[i] === '(') { i++; var v = add(); sp(); if (t[i] === ')') i++; return v; } return num(); }
+    function mul() { var v = fac(); for (;;) { sp(); if (t[i] === '*') { i++; v *= fac(); } else if (t[i] === '/') { i++; v /= fac(); } else return v; } }
+    function add() { var v = mul(); for (;;) { sp(); if (t[i] === '+') { i++; v += mul(); } else if (t[i] === '-') { i++; v -= mul(); } else return v; } }
+    var v = add(); sp(); if (i < t.length || !isFinite(v)) throw 0;
+    return v;
+  }
+  function calcFmt(v) { var r = Math.round(v * 1e6) / 1e6, sgn = r < 0 ? '-' : '', a = Math.abs(r).toString().split('.'); return sgn + a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '’') + (a[1] ? '.' + a[1] : ''); }
+  function calcKey(btn) {
+    var box = btn.closest('.calc'), d = box.querySelector('.calc-d'), k = btn.getAttribute('data-calc'), cur = box.getAttribute('data-x') || '';
+    if (box.getAttribute('data-done') && /[0-9.(]/.test(k)) cur = '';
+    box.removeAttribute('data-done');
+    if (k === 'C') cur = '';
+    else if (k === '⌫') cur = cur.slice(0, -1);
+    else if (k === '=') {
+      try { var v = calcEval(cur); cur = String(Math.round(v * 1e6) / 1e6); box.setAttribute('data-x', cur); box.setAttribute('data-done', '1'); d.textContent = calcFmt(v); return; }
+      catch (e) { d.textContent = _t('Erreur'); box.setAttribute('data-x', ''); return; }
+    } else cur += k;
+    box.setAttribute('data-x', cur);
+    d.textContent = cur ? cur.replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1’') : '0';
+  }
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-calc-open]');
+    if (o) { var cw = o.parentNode.querySelector('.calc'); cw.hidden = !cw.hidden; o.setAttribute('aria-expanded', cw.hidden ? 'false' : 'true'); return; }
+    var k = e.target.closest('[data-calc]'); if (k) calcKey(k);
+  });
+
+  /* ---------- 1.15.0 (alpEDIA 0.11.1, 0.11.6) · La question d'un autre joueur sur tous les téléphones, entraînement ---------- */
+  var tqSeen = {}, tqPick = {};
+  function practKey() { return 'lp_entr_' + (S.code || '') + '_' + (S.jeton || '').slice(0, 8); }
+  function pract() { try { return JSON.parse(localStorage.getItem(practKey()) || 'null') || { ok: 0, n: 0, vu: {} }; } catch (e) { return { ok: 0, n: 0, vu: {} }; } }
+  function tqFree() { return (screen === 'home' || screen === 'titles' || screen === 'players' || screen === 'bank') && !document.querySelector('.modal'); }
+  function tableQ(d) {
+    var t = d.table_q;
+    if (!t) return;
+    var open = document.querySelector('.modal [data-tqs]');
+    if (!t.verdict) {
+      if (!tqSeen[t.tirage] && tqFree()) { tqSeen[t.tirage] = 'q'; spectSheet(t); }
+      return;
+    }
+    if (open && +open.getAttribute('data-tqs') === t.tirage && open.getAttribute('data-k') === 'q') closeModal();
+    var st = tqSeen[t.tirage];
+    if (st === 'c' || st === 'l' || !tqFree()) return;
+    if (tqPick[t.tirage] && tqPick[t.tirage].done) { tqSeen[t.tirage] = 'c'; tqCorr(t); }
+    else { tqSeen[t.tirage] = 'l'; tqLate(t); }
+  }
+  function tqChoices(q, pick, attr, done) {
+    return '<div class="list" role="group">' + (q.choix || []).map(function (c) {
+      var on = pick && pick.l.indexOf(c.lettre) >= 0;
+      return '<button type="button" class="choice pick' + (on ? ' sel' : '') + '" ' + attr + '="' + esc(c.lettre) + '"' + (done ? ' disabled' : '') + '><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function spectSheet(t) {
+    var q = t.question, pick = tqPick[t.tirage], done = pick && pick.done, multi = (q.nb_bonnes || 1) > 1;
+    var mine = t.visiteur === me().id;
+    var h = '<div data-tqs="' + t.tirage + '" data-k="q"><p class="sec-title" style="margin:0">' + esc(t.prenom) + _t(' répond') + '</p>' +
+      (mine ? '<div class="band warn"><span>' + esc(t.prenom) + _t(' répond à ta place ! Juste : tu lui paies les frais. Faux : il te verse la moitié des frais.') + '</span></div>' : '') +
+      '<div class="band info"><span>' + _t('Toi aussi, réponds pour t\'entraîner : ça ne compte pas dans la partie. La correction arrive quand il a répondu.') + '</span></div>' +
+      qStatement(q) + tqChoices(q, pick, 'data-tqc', done);
+    if (multi && !done) h += '<p class="pick-hint">' + _t('Plusieurs réponses sont justes : touche-les toutes, puis Valider.') + '</p><button class="btn dark full" data-tqv="1">' + _t('Valider ma réponse') + '</button>';
+    if (done) h += '<div class="band info"><span>' + _t('Ta réponse est notée. Attends la correction.') + '</span></div>';
+    h += calcHtml(q);
+    var sc = pract();
+    if (sc.n) h += '<p class="muted" style="margin:6px 0 0;font-size:13px">' + _t('Ton entraînement dans cette partie : ') + sc.ok + _t(' sur ') + sc.n + '</p>';
+    var m = modal(h + '</div><button class="btn full" data-close>' + _t('Fermer') + '</button>');
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      var b = e.target.closest('[data-tqc]'), v = e.target.closest('[data-tqv]');
+      var p = tqPick[t.tirage] = tqPick[t.tirage] || { l: [], done: false };
+      if (b && !p.done) {
+        var l = b.getAttribute('data-tqc');
+        if (multi) { var i = p.l.indexOf(l); if (i >= 0) p.l.splice(i, 1); else p.l.push(l); b.classList.toggle('sel'); return; }
+        p.l = [l]; p.done = true; spectSheet(t); return;
+      }
+      if (v && !p.done) { if (!p.l.length) { toast(_t('Touche au moins une proposition.')); return; } p.done = true; spectSheet(t); }
+    });
+  }
+  /** Le joueur a répondu, toi pas encore : il a juste ou faux, et toi ? La correction après ton choix. */
+  function tqLate(t) {
+    var q = t.question, multi = (t.bonnes || []).length > 1, pick = { l: [], done: false };
+    var h = '<div data-tqs="' + t.tirage + '" data-k="l"><p class="sec-title" style="margin:0">' + _t('À toi de t\'entraîner') + '</p>' +
+      '<div class="result ' + (t.verdict === 'juste' ? 'ok' : 'ko') + '">' + esc(t.prenom) + (t.verdict === 'juste' ? _t(' a répondu juste.') : _t(' s\'est trompé.')) + ' ' + _t('Et toi ? Choisis ta réponse, puis tu verras la correction. Ça ne compte pas dans la partie.') + '</div>' +
+      qStatement(q) + tqChoices(q, pick, 'data-tql', false);
+    if (multi) h += '<p class="pick-hint">' + _t('Plusieurs réponses sont justes : touche-les toutes, puis Valider.') + '</p><button class="btn dark full" data-tqlv="1">' + _t('Valider ma réponse') + '</button>';
+    h += calcHtml(q) + '</div><button class="btn full" data-tqskip="1">' + _t('Voir la correction sans répondre') + '</button>';
+    var m = modal(h);
+    m.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tql]');
+      if (b) {
+        var l = b.getAttribute('data-tql');
+        if (multi) { var i = pick.l.indexOf(l); if (i >= 0) pick.l.splice(i, 1); else pick.l.push(l); b.classList.toggle('sel'); return; }
+        pick.l = [l]; pick.done = true;
+      } else if (e.target.closest('[data-tqlv]')) { if (!pick.l.length) { toast(_t('Touche au moins une proposition.')); return; } pick.done = true; }
+      else if (!e.target.closest('[data-tqskip]')) return;
+      if (pick.done) tqPick[t.tirage] = pick;
+      tqSeen[t.tirage] = 'c'; tqCorr(t);
+    });
+  }
+  /** Correction pour les autres joueurs : la bonne en vert ; la réponse fausse du joueur (et la tienne) en rouge. */
+  function tqCorr(t) {
+    var q = t.question, good = t.bonnes || [], his = t.choisis || [], pk = tqPick[t.tirage], mine = pk && pk.done ? pk.l : [];
+    var h = '<div class="result ' + (t.verdict === 'juste' ? 'ok' : 'ko') + '"><b>' + esc(t.prenom) + (t.verdict === 'juste' ? _t(' : juste !') : _t(' : faux')) + '</b></div>' + qStatement(q);
+    h += '<div class="list">' + (q.choix || []).map(function (c) {
+      var ok = good.indexOf(c.lettre) >= 0, bad = !ok && (his.indexOf(c.lettre) >= 0 || mine.indexOf(c.lettre) >= 0), tags = [];
+      if (his.indexOf(c.lettre) >= 0) tags.push(_t('Réponse de ') + t.prenom);
+      if (mine.indexOf(c.lettre) >= 0) tags.push(_t('Ta réponse'));
+      return '<button type="button" disabled class="choice pick' + (ok ? ' good' : (bad ? ' bad' : ' dim')) + (tags.length ? ' mine' : '') + '"><i>' + esc(c.lettre) + '</i><span>' + esc(c.texte) + (tags.length ? '<small class="tarep">' + esc(tags.join(' · ')) + '</small>' : '') + '</span>' + (ok ? '<b class="mk">✓</b>' : (bad ? '<b class="mk">✗</b>' : '')) + '</button>';
+    }).join('') + '</div>';
+    if (mine.length) {
+      var okMe = mine.length === good.length && mine.every(function (l) { return good.indexOf(l) >= 0; }), sc = pract();
+      if (!sc.vu[t.tirage]) { sc.vu[t.tirage] = 1; sc.n++; if (okMe) sc.ok++; try { localStorage.setItem(practKey(), JSON.stringify(sc)); } catch (e) {} }
+      h += '<div class="result ' + (okMe ? 'ok' : 'ko') + '"><b>' + (okMe ? _t('Toi : juste !') : _t('Toi : faux.')) + '</b> ' + _t('Ton entraînement dans cette partie : ') + sc.ok + _t(' sur ') + sc.n + '</div>';
+    }
+    if (t.explication) h += '<p class="expl">' + esc(t.explication) + '</p>';
+    var m = modal('<div data-tqs="' + t.tirage + '" data-k="c">' + h + '</div><button class="btn dark full" data-close>OK</button>');
+    m.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeModal(); });
+  }
+
+  /* ---------- 1.15.0 (alpEDIA 0.11.4) · Tout le journal du plateau, avec l'heure ---------- */
+  var JR = [];
+  function hhmm(ts) { var d = new Date(ts * 1000); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function journalSheet(avant) {
+    api('journal', { avant: avant || 0 }).then(function (r) {
+      JR = avant ? JR.concat(r.lignes) : r.lignes;
+      var off = (r.maintenant || 0) - Date.now() / 1000;
+      var m = modal('<h2>' + _t('Journal du plateau') + '</h2><ul class="logl">' + JR.map(function (l) { return '<li><time>' + hhmm(l.t - off) + '</time>' + esc(l.texte) + '</li>'; }).join('') + '</ul>' +
+        (r.plus && JR.length ? '<button class="btn full" data-jplus="' + JR[JR.length - 1].id + '">' + _t('Lignes plus anciennes') + '</button>' : '') + '<button class="btn dark full" data-close>' + _t('Fermer') + '</button>');
+      m.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close]')) { closeModal(); return; }
+        var p = e.target.closest('[data-jplus]'); if (p) journalSheet(+p.getAttribute('data-jplus'));
+      });
+    }).catch(fail);
   }
 
   /* ------------------------------------------------------------ Battle sur les deux téléphones */
@@ -845,7 +1020,7 @@
 
   // Sans les dés de l'appli : le joueur choisit l'entreprise libre sur laquelle il est.
   function buyPick() {
-    var free = (D.catalogue || []).filter(function (t) { return t.libre && t.type !== 'service'; });
+    var free = (D.catalogue || []).filter(function (t) { return t.libre; }); // 1.15.0 : services aussi
     if (!free.length) { toast(_t('Plus aucune entreprise libre.')); return; }
     var html = _t('<h2>Sur quelle entreprise es-tu ?</h2><p class="muted" style="margin:0;font-size:13px">Tu réponds à une question : juste, tu l\'achètes à moitié prix ; faux, au prix plein.</p>');
     groupsOf(free).forEach(function (g) {
@@ -979,15 +1154,25 @@
   }
 
   function rulesSheet() {
-    var m = modal(_t('<h2>Règles et aide</h2><a class="btn full dl" href="') + esc(CFG.livret) + '" target="_blank" rel="noopener">' + svg('down', '#23272D', 18) + _t(' Livret de règles complet (PDF)</a><div class="rules">') +
-      (appli() ? _t('<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l\'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : pour l\'acheter, touche <b>J\'achète</b> et réponds à une question. Juste : moitié prix ; faux : prix plein. L\'appli te l\'ajoute ; donne l\'argent au banquier. Si tu ne l\'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L\'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l\'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n\'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>') : _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : pour l\'acheter, touche <b>Acheter une entreprise</b>, choisis-la et réponds à une question. Juste : moitié prix ; faux : prix plein. Donne l\'argent au banquier. Si tu ne l\'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse 100 $.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>')) +
+    var langs = '<p class="sec-title">' + _t('Langue de l\'appli et des questions') + '</p><nav class="langs inl">' + [['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano']].map(function (l) {
+      return '<button type="button" data-lang2="' + l[0] + '" lang="' + l[0] + '"' + (l[0] === LANG ? ' aria-current="true"' : '') + '>' + l[1] + '</button>';
+    }).join('') + '</nav>';
+    var m = modal(_t('<h2>Règles et aide</h2>') + langs + _t('<a class="btn full dl" href="') + esc(CFG.livret) + '" target="_blank" rel="noopener">' + svg('down', '#23272D', 18) + _t(' Livret de règles complet (PDF)</a><div class="rules">') +
+      (appli() ? _t('<h3>À ton tour</h3><ul><li>Touche <b>Lancer les dés</b> : l\'appli lance les dés et te dit sur quelle case poser ton pion. Double 6 au premier lancer : tu rejoues.</li><li>Entreprise libre : pour l\'acheter, touche <b>J\'achète</b> et réponds à une question. Juste : moitié prix ; faux : prix plein. L\'appli te l\'ajoute ; donne l\'argent au banquier. Si tu ne l\'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Le propriétaire a quelques secondes pour répondre à ta place sur son propre téléphone. L\'appli calcule les frais.</li><li>Case Chance : touche <b>Carte Chance</b>. Si la carte te déplace, l\'appli te dit où poser ton pion.</li><li>Case Battle : touche <b>Battle</b>. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>. Un pion n\'est pas sur la bonne case ? Corrige-le dans « Ordre de jeu ».</li></ul>') : _t('<h3>À ton tour</h3><ul><li>Lance les dés et avance ton pion sur le plateau.</li><li>Entreprise libre : pour l\'acheter, touche <b>Acheter une entreprise</b>, choisis-la et réponds à une question. Juste : moitié prix ; faux : prix plein. Donne l\'argent au banquier. Si tu ne l\'achètes pas, elle part aux enchères (sans question).</li><li>Entreprise d\'un concurrent : touche <b>Carte Question</b>. Bonne réponse : tu ne paies rien et l\'appli passe au joueur suivant. Mauvaise : tu paies les frais du titre.</li><li>Le propriétaire peut répondre à ta place : touche « Le propriétaire répond » et passe-lui ton téléphone. S\'il a juste, tu paies les frais ; s\'il se trompe, il te verse la moitié des frais.</li><li>Case Chance : touche <b>Carte Chance</b>.</li><li>Case Battle : touche <b>Battle</b>, choisis le montant et ton adversaire. La question s\'affiche sur vos deux téléphones après 3-2-1 : le premier qui touche la bonne réponse gagne.</li><li>Termine avec <b>Fin de mon tour</b>.</li></ul>')) +
       _t('<h3>Banquier</h3><ul><li>Un joueur est aussi le banquier. Il vend les titres, verse l\'argent des hypothèques et encaisse leur levée (valeur hypothécaire + ') + esc(me().frais_dossier || 50) + _t(' $ de frais de dossier).</li><li>Il garde l\'argent de la banque séparé du sien.</li><li>Entre joueurs, vous pouvez vous céder un titre vous-mêmes.</li><li>À la fin, le banquier touche « Terminer la partie » et confirme deux fois : chacun peut alors télécharger le PDF de toutes les questions vues, avec les réponses.</li></ul>') +
       _t('<h3>Chrono et réponses</h3><ul><li>60 secondes, ou 120 secondes pour les questions de maths et de calcul.</li><li>Si les propositions s\'affichent, touche ta réponse : l\'appli dit tout de suite si c\'est juste. Sans réponse à la fin du chrono, c\'est faux.</li><li>Sinon, réponds à voix haute, puis touche « Voir la réponse » : la table valide Juste ou Faux.</li></ul>') +
       _t('<h3>Zone quarantaine</h3><ul><li>Touche <b>Quarantaine</b> quand tu y arrives. À ton tour suivant, réponds juste à une question pour sortir : lance alors les dés et joue la case où tu arrives.</li><li>Après 2 échecs, tu peux payer 200 $. La quarantaine dure 3 tours au maximum.</li></ul>') +
       _t('<h3>Annuler, ordre de jeu</h3><ul><li>Une erreur ? Touche <b>Annuler</b> : tu peux annuler ta dernière action pendant ton tour (sauf un lancer de dés ou une réponse) ; le banquier peut annuler la dernière action du plateau.</li><li>L\'ordre de jeu ne change pas et chacun joue le même nombre de tours. Quand le banquier termine la partie, on finit d\'abord le tour de table.</li></ul>') +
       _t('<h3>Codes à activer</h3><ul><li>Certaines cartes Chance restent dans ton téléphone. Touche-les au bon moment pour les activer, ou cède-les à un autre joueur.</li></ul>') +
-      _t('<h3>Groupe complet</h3><ul><li>Tu possèdes toutes les entreprises d\'une couleur : tu encaisses le double des frais sur chacune.</li></ul></div><button class="btn dark full" data-close>Fermer</button>'));
-    m.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeModal(); });
+      _t('<h3>Groupe complet</h3><ul><li>Tu possèdes toutes les entreprises d\'une couleur : tu encaisses le double des frais sur chacune.</li></ul>') +
+      _t('<h3>T\'entraîner</h3><ul><li>Quand un autre joueur répond à une question à choix, tu la vois aussi sur ton téléphone : choisis ta réponse pour t\'entraîner. Ça ne compte pas dans la partie.</li><li>Après sa réponse, tu vois la correction et ton score d\'entraînement de la partie.</li><li>Chaque joueur voit les questions dans la langue de son appli, avec les mêmes lettres A, B, C, D.</li></ul>') +
+      _t('</div><button class="btn dark full" data-close>Fermer</button>'));
+    m.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) closeModal();
+      var lb = e.target.closest('[data-lang2]'); if (!lb) return;
+      var l = lb.getAttribute('data-lang2'); if (l === LANG) return;
+      api('langue', { l: l }).then(function () { setLang(l); }).catch(fail);
+    });
   }
 
   /* ------------------------------------------------------------ Navigation */
@@ -1037,6 +1222,8 @@
       if (autoEnd && d.tour !== d.moi.id) stopEnd();
       if (S.sortieQ && d.tour !== d.moi.id) { delete S.sortieQ; save(); }
       if (onLive(d)) return;
+      ownerArrive(d);
+      tableQ(d);
       if (screen === 'bank' && !(d.moi && d.moi.banquier)) { closeModal(); go('home'); return; }
       document.title = (d.tour === d.moi.id ? _t('● À toi · ') : '') + _t('LogiPoly');
       var ids = (d.moi.titres || []).map(function (t) { return t.possession; });
@@ -1094,7 +1281,9 @@
     keepAwake();
     return refresh(true).then(function () {
       if (!D) return;
-      if (D.partie && (D.partie.langue || 'fr') !== LANG) { setLang(D.partie.langue || 'fr'); return; }
+      var want = (D.moi && D.moi.langue) || (EXPLICIT ? LANG : ((D.partie && D.partie.langue) || 'fr'));
+      if (want !== LANG) { setLang(want); return; }
+      if (D.moi && !D.moi.langue) api('langue', { l: LANG }).catch(function () {});
       startPoll();
       if (D.en_cours) { Q = { d: D.en_cours, at: Date.now() }; render('question'); } else go('home');
     });
@@ -1105,7 +1294,7 @@
     return api('join', { code: code, lang: LANG }).then(function (j) {
       if (j.redirect) { location.href = j.redirect; return; }
       S = { code: code }; save();
-      if (((j.partie || {}).langue || 'fr') !== LANG) { setLang(j.partie.langue || 'fr', code); return; }
+      if (!EXPLICIT && ((j.partie || {}).langue || 'fr') !== LANG) { setLang(j.partie.langue || 'fr', code); return; }
       render('register', j);
     }).catch(function (e) { render('join', { error: e.message }); });
   }
@@ -1168,7 +1357,7 @@
       if (!prenom) { toast(_t('Écris ton prénom.')); return; }
       if (!sel) { toast(_t('Choisis la couleur de ton pion.')); return; }
       var bk = document.getElementById('banquier');
-      api('register', { code: S.code, prenom: prenom, couleur: sel.getAttribute('data-c'), banquier: !!(bk && bk.checked) }).then(function (r) {
+      api('register', { code: S.code, prenom: prenom, couleur: sel.getAttribute('data-c'), banquier: !!(bk && bk.checked), lang: LANG }).then(function (r) {
         S.jeton = r.jeton; save(); enter();
       }).catch(function (err) { toast(err.message); if (err.status === 409) join(S.code); });
     }
@@ -1187,7 +1376,7 @@
           if (ev.target.closest('[data-close]')) { closeModal(); return; }
           if (!ev.target.closest('[data-x]')) return;
           closeModal();
-          api('reclaim', { code: S.code, joueur: id }).then(function (r) { S.jeton = r.jeton; save(); enter(); }).catch(fail);
+          api('reclaim', { code: S.code, joueur: id, lang: LANG }).then(function (r) { S.jeton = r.jeton; save(); enter(); }).catch(fail);
         });
         break;
       case 'lang': setLang(b.getAttribute('data-l')); break;
@@ -1209,6 +1398,8 @@
       case 'buypick': buyPick(); break;
       case 'auction': var at = (D.catalogue || []).filter(function (t) { return t.id === id; })[0]; if (at) sellTo(at, true); break;
       case 'players': go('players'); break;
+      case 'journal': journalSheet(0); break;
+      case 'tq': if (D.table_q && !D.table_q.verdict) { closeModal(); spectSheet(D.table_q); } break;
       case 'pcorr': moneySheet(id); break;
       case 'qq': stopEnd(); Q = null; drawQuestion('quarantaine'); break;
       case 'qpay': act('quarantaine', { op: 'payer' }); break;

@@ -15,7 +15,7 @@ class LP_REST {
 		$open   = '__return_true';
 		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'before' ), 10, 3 );
 		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'after' ), 10, 3 );
-		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler', 'argent', 'compte' );
+		$routes = array( 'join', 'register', 'reclaim', 'state', 'question', 'answer', 'verdict', 'owner', 'chance', 'apply', 'code', 'tour', 'quarantaine', 'titre', 'quitter', 'terminer', 'choisir', 'battle', 'des', 'proprio', 'annuler', 'argent', 'compte', 'journal', 'langue' );
 		foreach ( $routes as $r ) {
 			register_rest_route(
 				self::NS,
@@ -42,9 +42,9 @@ class LP_REST {
 	public static function r_logos() {
 		LP_DB::link_media_logos();
 		$out = array();
-		foreach ( LP_DB::titles( true ) as $t ) {
+		foreach ( LP_DB::titles( true, true ) as $t ) {
 			$u = LP_DB::logo_url( $t['logo'] ?? '' );
-			if ( $u && 'service' !== $t['type'] ) {
+			if ( $u && 'service' !== $t['type'] && 'normal' === LP_DB::affichage( $t ) ) {
 				$out[ $t['nom'] ] = $u;
 			}
 		}
@@ -76,7 +76,7 @@ class LP_REST {
 			return $response;
 		}
 		self::$pid     = (int) $p['id'];
-		LP_I18N::$lang = LP_I18N::of( $p );
+		LP_I18N::$lang = ! empty( $j['langue'] ) ? LP_I18N::clean( $j['langue'] ) : LP_I18N::of( $p ); // 1.15.0 : langue du joueur
 		$label         = self::undo_label( $r, $request, $p, $j );
 		if ( '' !== $label ) {
 			global $wpdb;
@@ -234,7 +234,8 @@ class LP_REST {
 		}
 		$p = LP_DB::partie( $j['partie_id'] );
 		if ( $p ) {
-			LP_I18N::$lang = LP_I18N::of( $p );
+			// 1.15.0 (alpEDIA 0.11.5) : chaque joueur joue dans sa langue (appli, questions, correction).
+			LP_I18N::$lang = ! empty( $j['langue'] ) ? LP_I18N::clean( $j['langue'] ) : LP_I18N::of( $p );
 		}
 		if ( ! $p ) {
 			return new WP_Error( 'lp_fin', LP_I18N::t( 'Cette partie est terminée.' ), array( 'status' => 410 ) );
@@ -329,6 +330,7 @@ class LP_REST {
 		if ( is_wp_error( $j ) ) {
 			return $j;
 		}
+		self::set_lang( $j, $req->get_param( 'lang' ) );
 		LP_Rev::bump( (int) $p['id'] ); // les autres téléphones voient tout de suite le nouveau joueur
 		return self::out( array( 'jeton' => $j['jeton'] ) );
 	}
@@ -342,8 +344,108 @@ class LP_REST {
 		if ( is_wp_error( $j ) ) {
 			return $j;
 		}
+		self::set_lang( $j, $req->get_param( 'lang' ) );
 		LP_Rev::bump( (int) $p['id'] ); // les autres téléphones voient tout de suite le nouveau joueur
 		return self::out( array( 'jeton' => $j['jeton'] ) );
+	}
+
+	/** 1.15.0 : langue choisie sur ce téléphone (fr, de, it). */
+	private static function set_lang( $j, $l ) {
+		global $wpdb;
+		if ( null === $l || '' === (string) $l ) {
+			return;
+		}
+		$wpdb->update( LP_DB::t( 'joueurs' ), array( 'langue' => LP_I18N::clean( $l ) ), array( 'id' => (int) $j['id'] ) );
+	}
+
+	/** Changer la langue de son appli en cours de partie. */
+	public static function r_langue( WP_REST_Request $req ) {
+		$m = self::me( $req );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( , $j ) = $m;
+		$l = sanitize_key( (string) $req->get_param( 'l' ) );
+		if ( ! isset( LP_I18N::LANGS[ $l ] ) ) {
+			return new WP_Error( 'lp_langue', LP_I18N::t( 'Langue inconnue.' ), array( 'status' => 400 ) );
+		}
+		self::set_lang( $j, $l );
+		return self::out( array( 'ok' => true, 'langue' => $l ) );
+	}
+
+	/**
+	 * 1.15.0 (alpEDIA 0.11.4) · Tout le journal du plateau, avec l'heure, du plus récent au plus ancien,
+	 * par pages de 300 lignes (« avant » = id de la dernière ligne reçue).
+	 */
+	public static function r_journal( WP_REST_Request $req ) {
+		global $wpdb;
+		$m = self::me( $req, true, true );
+		if ( is_wp_error( $m ) ) {
+			return $m;
+		}
+		list( $p ) = $m;
+		$avant = (int) $req->get_param( 'avant' );
+		$t     = LP_DB::t( 'journal' );
+		$rows  = (array) ( $avant
+			? $wpdb->get_results( $wpdb->prepare( "SELECT id, texte, created FROM $t WHERE partie_id = %d AND id < %d ORDER BY id DESC LIMIT 301", $p['id'], $avant ), ARRAY_A ) // phpcs:ignore
+			: $wpdb->get_results( $wpdb->prepare( "SELECT id, texte, created FROM $t WHERE partie_id = %d ORDER BY id DESC LIMIT 301", $p['id'] ), ARRAY_A ) ); // phpcs:ignore
+		$out = array();
+		foreach ( array_slice( $rows, 0, 300 ) as $r ) {
+			$out[] = array(
+				'id'    => (int) $r['id'],
+				't'     => strtotime( $r['created'] . ' UTC' ),
+				'texte' => $r['texte'],
+			);
+		}
+		return self::out( array( 'lignes' => $out, 'plus' => count( $rows ) > 300, 'maintenant' => time() ) );
+	}
+
+	/**
+	 * 1.15.0 (alpEDIA 0.11.1, 0.11.6) · La question à choix d'un autre joueur du plateau : tout le monde la voit
+	 * et peut répondre pour s'entraîner (sans effet sur la partie). Après le verdict (2 minutes) : la correction.
+	 * La question est dans la langue de celui qui regarde, avec les mêmes lettres.
+	 */
+	private static function table_q( $p, $j ) {
+		global $wpdb;
+		$t = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . LP_DB::t( 'tirages' ) . " WHERE partie_id = %d AND type = 'question' AND joueur_id <> %d AND verdict <> 'annule' AND contexte <> 'battle' AND drawn_at > %s ORDER BY id DESC LIMIT 1", $p['id'], $j['id'], gmdate( 'Y-m-d H:i:s', time() - 600 ) ), ARRAY_A ); // phpcs:ignore
+		if ( ! $t ) {
+			return null;
+		}
+		$meta = json_decode( (string) $t['meta'], true );
+		$meta = is_array( $meta ) ? $meta : array();
+		if ( ! empty( $meta['proprio_offre'] ) && strtotime( $t['drawn_at'] . ' UTC' ) > time() ) {
+			return null; // fenêtre du propriétaire : la question n'est pas encore montrée
+		}
+		$done = in_array( $t['verdict'], array( 'juste', 'faux' ), true );
+		if ( $done && time() - (int) ( $meta['verdict_at'] ?? 0 ) > 120 ) {
+			return null;
+		}
+		$r = LP_Draw::result( $t, $done );
+		$q = $r['question'];
+		if ( empty( $q['cliquable'] ) || 'ordering' === ( $q['type'] ?? '' ) ) {
+			return null;
+		}
+		$who = LP_Game::joueur( (int) $t['joueur_id'] );
+		$out = array(
+			'tirage'     => (int) $t['id'],
+			'joueur'     => (int) $t['joueur_id'],
+			'prenom'     => $who ? $who['prenom'] : '?',
+			'contexte'   => $t['contexte'],
+			'chrono'     => (int) $t['chrono'],
+			'debut'      => $r['debut'],
+			'maintenant' => time(),
+			'verdict'    => $done ? $t['verdict'] : '',
+			'visiteur'   => (int) ( $meta['visiteur'] ?? 0 ),
+		);
+		if ( $done ) {
+			$out['bonnes']      = LP_Draw::good_letters( $q );
+			$out['choisis']     = array_values( (array) ( $meta['choisis'] ?? array() ) );
+			$out['explication'] = (string) ( $q['explication'] ?? '' );
+			unset( $q['reponse'] );
+		}
+		unset( $q['explication'] );
+		$out['question'] = $q;
+		return $out;
 	}
 
 	/* ------------------------------------------------------------- État */
@@ -376,6 +478,8 @@ class LP_REST {
 				'type'    => $t['type'],
 				'prix'    => (int) $t['prix'],
 				'logo'    => LP_DB::logo_url( $t['logo'] ?? '' ),
+				'flou'     => ! empty( $t['flou'] ),
+				'flou_nom' => (string) ( $t['flou_nom'] ?? '' ),
 				'libre'   => empty( $owned[ (int) $t['id'] ] ),
 			);
 		}
@@ -390,6 +494,8 @@ class LP_REST {
 				'nom'         => $o['nom'],
 				'couleur'     => $o['couleur'],
 				'logo'        => LP_DB::logo_url( $o['logo'] ?? '' ),
+				'flou'     => ! empty( $o['flou'] ),
+				'flou_nom' => (string) ( $o['flou_nom'] ?? '' ),
 				'type'        => $o['type'],
 				'joueur'      => (int) $o['joueur_id'],
 				'prenom'      => $names[ (int) $o['joueur_id'] ] ?? '',
@@ -420,10 +526,12 @@ class LP_REST {
 					'frais_dossier' => (int) $s['frais_dossier'],
 					'q_max'       => (int) $s['quarantaine_max'],
 					'sauter'      => (int) $j['sauter'],
+					'langue'      => (string) ( $j['langue'] ?? '' ),
 					'main'        => LP_Game::main( $j['id'] ),
 					'titres'      => LP_Game::titles_of( $p, $j['id'], $pos ),
 				),
 				'en_cours'  => $pending && 'battle' !== $pending['contexte'] ? LP_Draw::result( $pending, false ) : null,
+				'table_q'   => self::table_q( $p, $j ),
 				'lancer'    => LP_Moves::on( $p ) ? LP_Moves::public_state( $p, (int) ( LP_Game::current( $p )['id'] ?? 0 ) ) : null,
 				'cases'     => LP_Moves::on( $p ) ? LP_Board::names() : array(),
 				'offre_proprio' => self::offre_for( $p, $j ),
@@ -485,7 +593,7 @@ class LP_REST {
 				return new WP_Error( 'lp_tour', LP_I18N::t( 'Tu achètes une entreprise libre pendant ton tour.' ), array( 'status' => 409 ) );
 			}
 			$achat = LP_DB::title( (int) $req->get_param( 'titre' ) );
-			if ( ! $achat || 'service' === $achat['type'] ) {
+			if ( ! $achat ) { // 1.15.0 (alpEDIA 0.9.1) : un service libre s'achète aussi avec une question.
 				return new WP_Error( 'lp_titre', LP_I18N::t( 'Choisis une entreprise libre.' ), array( 'status' => 400 ) );
 			}
 			foreach ( LP_Game::possessions( $p ) as $o ) {
@@ -530,7 +638,7 @@ class LP_REST {
 			return $r;
 		}
 		if ( $case ) {
-			// Le propriétaire a 5 secondes (+ le temps du polling) pour prendre la question sur son téléphone.
+			// Le propriétaire a 10 secondes (+ le temps du polling) pour prendre la question sur son téléphone.
 			global $wpdb;
 			$t    = LP_Draw::tirage( $p, (int) $r['tirage'] );
 			$meta = json_decode( (string) $t['meta'], true );
@@ -553,8 +661,8 @@ class LP_REST {
 		return self::out( $r );
 	}
 
-	/** Fenêtre du propriétaire pour prendre la question (secondes). */
-	const OFFRE_S = 7;
+	/** Fenêtre du propriétaire pour prendre la question (secondes ; 1.15.0 : 10 s, comme alpEDIA 0.11.2). */
+	const OFFRE_S = 10;
 
 	/** Pour le propriétaire : une question qu'il peut prendre à la place du joueur de passage. */
 	private static function offre_for( $p, $j ) {
@@ -737,16 +845,16 @@ class LP_REST {
 				$vis   = ! empty( $meta['visiteur'] ) ? LP_Game::joueur( (int) $meta['visiteur'] ) : null;
 				$owner_id = (int) ( $meta['owner'] ?? 0 );
 				if ( ! empty( $meta['proprietaire'] ) && $vis ) {
-					$juste ? LP_Compte::pay( $p['id'], $vis['id'], $j['id'], $frais, LP_I18N::f( 'Frais logistiques : %s', $meta['titre_nom'] ?? '' ) ) : LP_Compte::pay( $p['id'], $j['id'], $vis['id'], 100, LP_I18N::t( 'Le propriétaire s\'est trompé' ) );
+					$juste ? LP_Compte::pay( $p['id'], $vis['id'], $j['id'], $frais, LP_I18N::f( 'Frais logistiques : %s', $meta['titre_nom'] ?? '' ) ) : LP_Compte::pay( $p['id'], $j['id'], $vis['id'], (int) round( $frais / 2 ), LP_I18N::t( 'Le propriétaire s\'est trompé' ) ); // 1.15.0 : la moitié des frais
 				} elseif ( $owner_id && $frais && ! $juste ) {
 					LP_Compte::pay( $p['id'], $j['id'], $owner_id, $frais, LP_I18N::f( 'Frais logistiques : %s', $meta['titre_nom'] ?? '' ) );
 				} elseif ( $owner_id && $frais && $juste && ! empty( $meta['promo'] ) ) {
 					LP_Compte::pay( $p['id'], $owner_id, $j['id'], 2 * $frais, LP_I18N::t( 'Code promo' ) );
 				}
 				if ( ! empty( $meta['proprietaire'] ) && $vis && $frais ) {
-					$out['message'] = $juste ? LP_I18N::f( '%1$s a répondu juste : %2$s lui verse %3$d $ de frais logistiques.', $j['prenom'], $vis['prenom'], $frais ) : LP_I18N::f( '%1$s s\'est trompé : il verse 100 $ à %2$s.', $j['prenom'], $vis['prenom'] );
+					$out['message'] = $juste ? LP_I18N::f( '%1$s a répondu juste : %2$s lui verse %3$d $ de frais logistiques.', $j['prenom'], $vis['prenom'], $frais ) : LP_I18N::f( '%1$s s\'est trompé : il verse %3$d $ à %2$s (la moitié des frais).', $j['prenom'], $vis['prenom'], (int) round( $frais / 2 ) );
 				} elseif ( ! empty( $meta['proprietaire'] ) ) {
-					$out['message'] = LP_I18N::t( $juste ? 'Le propriétaire a répondu juste : le joueur de passage paie les frais logistiques du titre.' : 'Le propriétaire s\'est trompé : il verse 100 $ au joueur de passage.' );
+					$out['message'] = LP_I18N::t( $juste ? 'Le propriétaire a répondu juste : le joueur de passage paie les frais logistiques du titre.' : 'Le propriétaire s\'est trompé : il verse au joueur de passage la moitié des frais logistiques de son titre.' );
 				} elseif ( $juste && ! empty( $meta['promo'] ) ) {
 					$out['message'] = $frais && $onom ? LP_I18N::f( 'Bravo ! Code promo : %1$s te verse %2$d $ (le double des frais).', $onom, 2 * $frais ) : LP_I18N::t( 'Bravo ! Code promo : le propriétaire te verse le double des frais logistiques indiqués sur son titre.' );
 				} elseif ( $juste ) {
@@ -763,6 +871,9 @@ class LP_REST {
 			LP_Compte::pay( $p['id'], 0, $j['id'], 100, LP_I18N::t( 'Flux tendu' ) );
 			$out['message'] .= ' ' . LP_I18N::t( 'Flux tendu réussi : la banque te verse 100 $ en plus.' );
 		}
+
+		// 1.15.0 : heure du verdict (correction montrée aux autres joueurs du plateau pendant 2 minutes).
+		LP_Draw::set_meta( LP_Draw::tirage( $p, (int) $t['id'] ), array( 'verdict_at' => time() ) );
 
 		// Bonne réponse à une Carte Question pendant son tour : la partie le note et passe au joueur suivant.
 		if ( $juste && in_array( $t['contexte'], array( 'normal', 'seconde' ), true ) ) {
@@ -818,6 +929,7 @@ class LP_REST {
 		}
 		$out['choisis']     = $letters;
 		$out['bonnes']      = $good;
+		LP_Draw::set_meta( LP_Draw::tirage( $p, (int) $t['id'] ), array( 'choisis' => $letters ) );
 		$out['reponse']     = $q['reponse'] ?? array();
 		$out['explication'] = $q['explication'] ?? '';
 		return self::out( $out );

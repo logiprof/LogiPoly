@@ -20,7 +20,7 @@ class LP_Admin {
 				LP_DB::link_media_logos( true );
 			}
 		);
-		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings', 'pdf', 'update_partie', 'delete_partie', 'set_banquier' );
+		$posts = array( 'create_partie', 'end_partie', 'fiches', 'export_bilan', 'save_card', 'delete_card', 'import_cards', 'export_cards', 'reset_cards', 'save_title', 'flou', 'delete_title', 'import_titles', 'export_titles', 'import_logos', 'save_settings', 'pdf', 'update_partie', 'delete_partie', 'set_banquier' );
 		foreach ( $posts as $a ) {
 			add_action( 'admin_post_lp_' . $a, array( __CLASS__, $a ) );
 		}
@@ -924,7 +924,7 @@ class LP_Admin {
 	public static function page_titles() {
 		global $wpdb;
 		self::header( 'Titres de propriété', 'Les entreprises et services du plateau : les joueurs les retrouvent dans l’appli après les avoir achetés.' );
-		$all     = LP_DB::titles();
+		$all     = LP_DB::titles( false, true );
 		$missing = array_filter( $all, function ( $t ) {
 			return $t['actif'] && ( ! (int) $t['prix'] || ( 'entreprise' === $t['type'] && '' === $t['groupe'] ) );
 		} );
@@ -951,6 +951,11 @@ class LP_Admin {
 		echo '<p><label>Barème des services (1 à 5 services possédés)<br><input type="text" name="bareme" class="widefat" value="' . esc_attr( $t['bareme'] ) . '" placeholder="Ex. 25,50,100,200,400"></label><span class="lp-muted">Seulement pour les services complémentaires : frais selon le nombre de services du propriétaire.</span></p>';
 		$lu = LP_DB::logo_url( $t['logo'] ?? '' );
 		echo '<p><label>Logo (adresse de l’image)<br><input type="text" name="logo" class="widefat" value="' . esc_attr( $t['logo'] ?? '' ) . '" placeholder="https://…/logo.png"></label><span class="lp-muted">Copiez l’adresse d’une image de la Médiathèque, ou importez tous les logos d’un coup avec un fichier zip.</span>' . ( $lu ? '<br><img src="' . esc_url( $lu ) . '" alt="" class="lp-logo-prev' . ( 'service' === $t['type'] ? ' dark' : '' ) . '">' : '' ) . '</p>';
+		// 1.15.0 (alpEDIA 0.11.0) : lieu, logo choisi dans la Médiathèque, affichage normal, flouté ou nom neutre.
+		echo '<p><label>Lieu (facultatif)<br><input type="text" name="lieu" class="widefat" value="' . esc_attr( $t['lieu'] ?? '' ) . '" placeholder="Ex. Aclens"></label></p>';
+		echo '<p><button type="button" class="button" id="lp-media">Choisir dans la Médiathèque</button> <button type="button" class="button-link" id="lp-media-x">Retirer le logo</button></p>';
+		$af = (string) ( $t['affichage'] ?? 'normal' );
+		echo '<p><label>Affichage pour les joueurs<br><select name="affichage"><option value="normal"' . selected( $af, 'normal', false ) . '>Normal : nom et logo</option><option value="flou"' . selected( $af, 'flou', false ) . '>Flouté : faux nom flou, sans logo</option><option value="neutre"' . selected( $af, 'neutre', false ) . '>Nom neutre : « Entreprise A · Groupe bleu »</option></select></label><span class="lp-muted">Pour une entreprise qui n’a pas (encore) donné son accord. Le vrai nom n’est envoyé ni aux téléphones ni au beamer. Les services restent toujours visibles.</span></p>';
 		echo '<p><label><input type="checkbox" name="actif" value="1"' . checked( (int) $t['actif'], 1, false ) . '> Titre actif</label></p>';
 		echo '<p><button class="button button-primary lp-yellow">' . ( $t['id'] ? 'Enregistrer' : 'Ajouter le titre' ) . '</button>';
 		if ( $t['id'] ) {
@@ -965,12 +970,38 @@ class LP_Admin {
 		wp_nonce_field( 'lp_import_logos' );
 		echo '<input type="hidden" name="action" value="lp_import_logos"><p class="lp-muted">Fichier zip d’images PNG, JPG ou WebP nommées comme les entreprises (ex. <code>la-poste.png</code>, <code>getaz-miauton.png</code>). Chaque logo est rangé dans le dossier des téléversements et associé à son titre. Une image téléversée dans la Médiathèque avec le nom de l’entreprise (ex. <code>migros.png</code>) devient aussi le logo du titre qui n’en a pas.</p><p><input type="file" name="fichier" accept=".zip,application/zip" required></p><p><button class="button">Importer les logos</button></p></form></div></div>';
 
-		echo '<div class="lp-card"><h2>' . count( $all ) . ' titres</h2><table class="widefat striped lp-table"><thead><tr><th>Titre</th><th>Groupe</th><th>Prix</th><th>Frais</th><th>Hypothèque</th><th></th></tr></thead><tbody>';
+		// 1.15.0 : flouter toutes les entreprises d'un coup, ou mettre toutes les cases sur Flouté ou sur Normal.
+		$tout = LP_DB::flou_tout();
+		echo '<div class="lp-card"><h2>Entreprises partenaires</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">';
+		wp_nonce_field( 'lp_flou' );
+		echo '<input type="hidden" name="action" value="lp_flou"><label style="margin-right:12px"><input type="checkbox" name="tout" value="1"' . checked( $tout, true, false ) . ' onchange="this.form.submit()"> <strong>Flouter toutes les entreprises du plateau</strong></label>';
+		echo '<button class="button" name="toutes" value="flou">Toutes sur Flouté</button> <button class="button" name="toutes" value="normal">Toutes sur Normal</button></form>';
+		echo '<p class="lp-muted" style="margin:8px 0 0">Une entreprise floutée apparaît avec un faux nom flou, sans logo, sur le plateau et les cartes de titre ; ailleurs (journal, messages), avec son nom neutre. Elle n’apparaît pas dans l’animation Logi3D.</p></div>';
+		echo '<div class="lp-card"><h2>' . count( $all ) . ' titres</h2><table class="widefat striped lp-table"><thead><tr><th>Titre</th><th>Groupe</th><th>Prix</th><th>Frais</th><th>Hypothèque</th><th>Affichage</th><th></th></tr></thead><tbody>';
 		foreach ( $all as $x ) {
-			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><span class="lp-swatch" style="background:' . esc_attr( $x['couleur'] ) . '"></span>' . ( $x['logo'] ? '<img class="lp-logo-mini' . ( 'service' === $x['type'] ? ' dark' : '' ) . '" src="' . esc_url( LP_DB::logo_url( $x['logo'] ) ) . '" alt="">' : '' ) . '<strong>' . esc_html( $x['nom'] ) . '</strong>' . ( 'service' === $x['type'] ? ' <span class="lp-muted">(service)</span>' : '' ) . '</td><td>' . esc_html( $x['groupe'] ? $x['groupe'] : '—' ) . '</td><td>' . ( (int) $x['prix'] ? (int) $x['prix'] . ' $' : '<span class="lp-warn">à compléter</span>' ) . '</td><td>' . ( 'service' === $x['type'] && $x['bareme'] ? esc_html( str_replace( ',', ' / ', $x['bareme'] ) ) . ' $' : (int) $x['frais'] . ' $' ) . '</td><td>' . (int) $x['hypotheque'] . ' $</td>';
+			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><span class="lp-swatch" style="background:' . esc_attr( $x['couleur'] ) . '"></span>' . ( $x['logo'] ? '<img class="lp-logo-mini' . ( 'service' === $x['type'] ? ' dark' : '' ) . '" src="' . esc_url( LP_DB::logo_url( $x['logo'] ) ) . '" alt="">' : '' ) . '<strong>' . esc_html( $x['nom'] ) . '</strong>' . ( 'service' === $x['type'] ? ' <span class="lp-muted">(service)</span>' : '' ) . '</td><td>' . esc_html( $x['groupe'] ? $x['groupe'] : '—' ) . '</td><td>' . ( (int) $x['prix'] ? (int) $x['prix'] . ' $' : '<span class="lp-warn">à compléter</span>' ) . '</td><td>' . ( 'service' === $x['type'] && $x['bareme'] ? esc_html( str_replace( ',', ' / ', $x['bareme'] ) ) . ' $' : (int) $x['frais'] . ' $' ) . '</td><td>' . (int) $x['hypotheque'] . ' $</td><td>' . esc_html( array( 'normal' => 'Normal', 'flou' => 'Flouté', 'neutre' => 'Nom neutre' )[ LP_DB::affichage( $x ) ] ) . ( ! empty( $x['lieu'] ) ? '<br><span class="lp-muted">' . esc_html( $x['lieu'] ) . '</span>' : '' ) . '</td>';
 			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-titres&edit=' . (int) $x['id'] . '#lp-edit' ) ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer ce titre ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_title&id=' . (int) $x['id'] ), 'lp_delete_title' ) ) . '">Supprimer</a></td></tr>';
 		}
 		echo '</tbody></table></div></div>';
+		wp_enqueue_media();
+		// Logo choisi dans la Médiathèque : l'adresse de l'image va dans le champ Logo.
+		echo '<script>(function(){var b=document.getElementById("lp-media"),x=document.getElementById("lp-media-x"),f=document.querySelector("#lp-edit input[name=logo]");if(!b||!f)return;var fr=null;b.addEventListener("click",function(){if(!window.wp||!wp.media){return;}if(!fr){fr=wp.media({title:"Logo de l’entreprise",button:{text:"Choisir ce logo"},library:{type:"image"},multiple:false});fr.on("select",function(){var a=fr.state().get("selection").first().toJSON();f.value=a.url;});}fr.open();});if(x)x.addEventListener("click",function(){f.value="";});})();</script>';
+	}
+
+	/** 1.15.0 : flouter toutes les entreprises, ou mettre toutes les entreprises sur Flouté ou sur Normal. */
+	public static function flou() {
+		global $wpdb;
+		self::check( 'lp_flou' );
+		$all = sanitize_key( (string) ( $_POST['toutes'] ?? '' ) ); // phpcs:ignore
+		if ( in_array( $all, array( 'flou', 'normal' ), true ) ) {
+			$wpdb->query( $wpdb->prepare( 'UPDATE ' . LP_DB::t( 'titres' ) . " SET affichage = %s WHERE type = 'entreprise'", $all ) ); // phpcs:ignore
+			if ( 'normal' === $all ) {
+				update_option( 'lp_flou_tout', false );
+			}
+			self::back( 'logipoly-titres', 'flou' === $all ? 'Toutes les entreprises sont floutées.' : 'Toutes les entreprises sont affichées normalement.' );
+		}
+		update_option( 'lp_flou_tout', ! empty( $_POST['tout'] ) ); // phpcs:ignore
+		self::back( 'logipoly-titres', ! empty( $_POST['tout'] ) ? 'Toutes les entreprises du plateau sont floutées.' : 'Chaque entreprise suit son propre réglage d’affichage.' ); // phpcs:ignore
 	}
 
 	public static function save_title() {
@@ -1025,7 +1056,7 @@ class LP_Admin {
 			self::back( 'logipoly-titres', 'Fichier zip introuvable ou illisible.' );
 		}
 		$titles = array();
-		foreach ( LP_DB::titles() as $t ) {
+		foreach ( LP_DB::titles( false, true ) as $t ) {
 			$titles[ sanitize_title( $t['nom'] ) ] = $t;
 		}
 		$up  = wp_upload_dir();
@@ -1098,7 +1129,7 @@ class LP_Admin {
 		}
 		check_admin_referer( 'lp_export_titles' );
 		$rows = array();
-		foreach ( LP_DB::titles() as $t ) {
+		foreach ( LP_DB::titles( false, true ) as $t ) {
 			$rows[] = array( $t['nom'], $t['groupe'], $t['couleur'], $t['type'], $t['prix'], $t['frais'], $t['hypotheque'], $t['bareme'], $t['logo'], $t['actif'] );
 		}
 		self::csv( 'logipoly-titres.csv', array( 'nom', 'groupe', 'couleur', 'type', 'prix', 'frais', 'hypotheque', 'bareme', 'logo', 'actif' ), $rows );
