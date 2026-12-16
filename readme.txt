@@ -1,7 +1,7 @@
 === LogiPoly – cartes numériques ===
 Requires at least: 6.5
 Requires PHP: 8.1
-Stable tag: 1.15.0
+Stable tag: 1.15.1
 
 Les cartes du jeu de plateau LogiPOLY sur smartphone, pour les apprentis logisticiens CFC.
 
@@ -32,6 +32,9 @@ Nécessite l'extension LogiQ (banque de questions commune, anciennement LogiBanq
 Les nouvelles versions publiées sur GitHub (logiprof/LogiPoly) s'installent automatiquement.
 
 == Changelog ==
+
+= 1.15.1 =
+* Filtre logipoly_admin_page : e-logiPOLY affiche les pages Cartes Chance, Banque de questions, Titres de propriété et Réglages dans son propre menu, liens et retours compris.
 
 = 1.15.0 =
 Nouveautés reprises d'alpEDIA (0.9.1 à 0.11.7) :

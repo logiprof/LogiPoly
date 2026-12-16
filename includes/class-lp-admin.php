@@ -37,6 +37,8 @@ class LP_Admin {
 
 	/** Lien vers une page de LogiPoly (administration ou espace enseignant). */
 	public static function page_url( $page, $args = array() ) {
+		// 1.15.1 : e-logiPOLY affiche les mêmes pages dans son menu (Cartes Chance, Banque, Titres, Réglages) et garde ses adresses.
+		$page = (string) apply_filters( 'logipoly_admin_page', $page );
 		if ( self::$front ) {
 			return add_query_arg( array_merge( array( 'lp' => self::VIEWS[ $page ] ?? 'parties' ), $args ), self::$front );
 		}
@@ -781,7 +783,7 @@ class LP_Admin {
 		echo '<p><label>Exemplaires dans le paquet <input type="number" name="exemplaires" min="1" max="9" value="' . (int) $c['exemplaires'] . '"></label> <label><input type="checkbox" name="actif" value="1"' . checked( (int) $c['actif'], 1, false ) . '> Carte active</label></p>';
 		echo '<p><button class="button button-primary lp-yellow">' . ( $c['id'] ? 'Enregistrer' : 'Ajouter la carte' ) . '</button>';
 		if ( $c['id'] ) {
-			echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-cartes' ) ) . '">Annuler</a>';
+			echo ' <a class="button" href="' . esc_url( self::page_url( 'logipoly-cartes' ) ) . '">Annuler</a>';
 		}
 		echo '</p></form>';
 
@@ -801,7 +803,7 @@ class LP_Admin {
 		foreach ( $cards as $k => $x ) {
 			$t = lp_card_type( $x['action'] );
 			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><strong>' . esc_html( $x['titre'] ) . '</strong><br><span class="lp-muted">' . esc_html( $x['texte'] ) . '</span></td><td><span class="lp-pill lp-' . esc_attr( $t ) . '">' . esc_html( $types[ $t ] ) . '</span>' . ( $x['action'] ? '<br><span class="lp-muted" style="font-size:12px">' . esc_html( lp_actions()[ $x['action'] ]['label'] ?? '' ) . '</span>' : '' ) . '</td><td>' . (int) $x['exemplaires'] . '</td><td>' . ( $x['actif'] ? 'Oui' : 'Non' ) . '</td>';
-			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-cartes&edit=' . (int) $x['id'] . '#lp-edit' ) ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer cette carte ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_card&id=' . (int) $x['id'] ), 'lp_delete_card' ) ) . '">Supprimer</a></td></tr>';
+			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( self::page_url( 'logipoly-cartes', array( 'edit' => (int) $x['id'] ) ) . '#lp-edit' ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer cette carte ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_card&id=' . (int) $x['id'] ), 'lp_delete_card' ) ) . '">Supprimer</a></td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 	}
@@ -959,7 +961,7 @@ class LP_Admin {
 		echo '<p><label><input type="checkbox" name="actif" value="1"' . checked( (int) $t['actif'], 1, false ) . '> Titre actif</label></p>';
 		echo '<p><button class="button button-primary lp-yellow">' . ( $t['id'] ? 'Enregistrer' : 'Ajouter le titre' ) . '</button>';
 		if ( $t['id'] ) {
-			echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-titres' ) ) . '">Annuler</a>';
+			echo ' <a class="button" href="' . esc_url( self::page_url( 'logipoly-titres' ) ) . '">Annuler</a>';
 		}
 		echo '</p></form>';
 
@@ -980,7 +982,7 @@ class LP_Admin {
 		echo '<div class="lp-card"><h2>' . count( $all ) . ' titres</h2><table class="widefat striped lp-table"><thead><tr><th>Titre</th><th>Groupe</th><th>Prix</th><th>Frais</th><th>Hypothèque</th><th>Affichage</th><th></th></tr></thead><tbody>';
 		foreach ( $all as $x ) {
 			echo '<tr' . ( $x['actif'] ? '' : ' class="lp-off"' ) . '><td><span class="lp-swatch" style="background:' . esc_attr( $x['couleur'] ) . '"></span>' . ( $x['logo'] ? '<img class="lp-logo-mini' . ( 'service' === $x['type'] ? ' dark' : '' ) . '" src="' . esc_url( LP_DB::logo_url( $x['logo'] ) ) . '" alt="">' : '' ) . '<strong>' . esc_html( $x['nom'] ) . '</strong>' . ( 'service' === $x['type'] ? ' <span class="lp-muted">(service)</span>' : '' ) . '</td><td>' . esc_html( $x['groupe'] ? $x['groupe'] : '—' ) . '</td><td>' . ( (int) $x['prix'] ? (int) $x['prix'] . ' $' : '<span class="lp-warn">à compléter</span>' ) . '</td><td>' . ( 'service' === $x['type'] && $x['bareme'] ? esc_html( str_replace( ',', ' / ', $x['bareme'] ) ) . ' $' : (int) $x['frais'] . ' $' ) . '</td><td>' . (int) $x['hypotheque'] . ' $</td><td>' . esc_html( array( 'normal' => 'Normal', 'flou' => 'Flouté', 'neutre' => 'Nom neutre' )[ LP_DB::affichage( $x ) ] ) . ( ! empty( $x['lieu'] ) ? '<br><span class="lp-muted">' . esc_html( $x['lieu'] ) . '</span>' : '' ) . '</td>';
-			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( admin_url( 'admin.php?page=logipoly-titres&edit=' . (int) $x['id'] . '#lp-edit' ) ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer ce titre ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_title&id=' . (int) $x['id'] ), 'lp_delete_title' ) ) . '">Supprimer</a></td></tr>';
+			echo '<td class="lp-nowrap"><a class="button" href="' . esc_url( self::page_url( 'logipoly-titres', array( 'edit' => (int) $x['id'] ) ) . '#lp-edit' ) . '">Modifier</a> <a class="button-link lp-danger" onclick="return confirm(\'Supprimer ce titre ?\')" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=lp_delete_title&id=' . (int) $x['id'] ), 'lp_delete_title' ) ) . '">Supprimer</a></td></tr>';
 		}
 		echo '</tbody></table></div></div>';
 		wp_enqueue_media();
